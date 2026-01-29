@@ -13,6 +13,10 @@ import ExploreProjects from "./pages/explore/Projects";
 import ExploreTalents from "./pages/explore/Talents";
 import ExploreLobby from "./pages/explore/Lobby";
 import Pricing from "./pages/Pricing";
+import Terms from "./pages/rules/Terms";
+import Privacy from "./pages/rules/Privacy";
+import EscrowPolicy from "./pages/rules/EscrowPolicy";
+import AntiCheat from "./pages/rules/AntiCheat";
 
 const queryClient = new QueryClient();
 
@@ -42,6 +46,13 @@ const App = () => (
           
           {/* Static Pages */}
           <Route path="/pricing" element={<Pricing />} />
+          
+          {/* Rules/Policy Pages */}
+          <Route path="/rules" element={<Navigate to="/rules/terms" replace />} />
+          <Route path="/rules/terms" element={<Terms />} />
+          <Route path="/rules/privacy" element={<Privacy />} />
+          <Route path="/rules/escrow-policy" element={<EscrowPolicy />} />
+          <Route path="/rules/anti-cheat" element={<AntiCheat />} />
           
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
