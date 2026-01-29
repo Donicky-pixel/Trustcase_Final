@@ -2,13 +2,16 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Register from "./pages/auth/Register";
 import Login from "./pages/auth/Login";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import VerifyEmail from "./pages/auth/VerifyEmail";
+import ExploreProjects from "./pages/explore/Projects";
+import ExploreTalents from "./pages/explore/Talents";
+import ExploreLobby from "./pages/explore/Lobby";
 
 const queryClient = new QueryClient();
 
@@ -20,10 +23,22 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
+          
+          {/* Auth Routes */}
           <Route path="/auth/register" element={<Register />} />
           <Route path="/auth/login" element={<Login />} />
           <Route path="/auth/forgot-password" element={<ForgotPassword />} />
           <Route path="/auth/verify-email" element={<VerifyEmail />} />
+          
+          {/* Explore Routes */}
+          <Route path="/explore" element={<Navigate to="/explore/projects" replace />} />
+          <Route path="/explore/projects" element={<ExploreProjects />} />
+          <Route path="/explore/talents" element={<ExploreTalents />} />
+          <Route path="/explore/lobby" element={<ExploreLobby />} />
+          <Route path="/projects" element={<Navigate to="/explore/projects" replace />} />
+          <Route path="/talents" element={<Navigate to="/explore/talents" replace />} />
+          <Route path="/raid-lobby" element={<Navigate to="/explore/lobby" replace />} />
+          
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

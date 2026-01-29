@@ -14,6 +14,60 @@ export type Database = {
   }
   public: {
     Tables: {
+      freelancer_profiles: {
+        Row: {
+          average_rating: number | null
+          completed_projects: number | null
+          created_at: string
+          first_pass_rate: number | null
+          hourly_rate: number | null
+          id: string
+          is_available: boolean
+          location: string | null
+          on_time_rate: number | null
+          rank_tier: Database["public"]["Enums"]["rank_tier"]
+          role: Database["public"]["Enums"]["freelancer_role"]
+          skills: string[] | null
+          total_reviews: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          average_rating?: number | null
+          completed_projects?: number | null
+          created_at?: string
+          first_pass_rate?: number | null
+          hourly_rate?: number | null
+          id?: string
+          is_available?: boolean
+          location?: string | null
+          on_time_rate?: number | null
+          rank_tier?: Database["public"]["Enums"]["rank_tier"]
+          role?: Database["public"]["Enums"]["freelancer_role"]
+          skills?: string[] | null
+          total_reviews?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          average_rating?: number | null
+          completed_projects?: number | null
+          created_at?: string
+          first_pass_rate?: number | null
+          hourly_rate?: number | null
+          id?: string
+          is_available?: boolean
+          location?: string | null
+          on_time_rate?: number | null
+          rank_tier?: Database["public"]["Enums"]["rank_tier"]
+          role?: Database["public"]["Enums"]["freelancer_role"]
+          skills?: string[] | null
+          total_reviews?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -53,6 +107,63 @@ export type Database = {
         }
         Relationships: []
       }
+      projects: {
+        Row: {
+          budget_max: number | null
+          budget_min: number | null
+          budget_range: Database["public"]["Enums"]["budget_range"] | null
+          category: Database["public"]["Enums"]["project_category"]
+          client_id: string
+          created_at: string
+          deadline_at: string | null
+          description: string
+          duration_weeks: number | null
+          id: string
+          is_anonymous: boolean
+          project_type: Database["public"]["Enums"]["project_type"]
+          skills: string[] | null
+          status: Database["public"]["Enums"]["project_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          budget_max?: number | null
+          budget_min?: number | null
+          budget_range?: Database["public"]["Enums"]["budget_range"] | null
+          category?: Database["public"]["Enums"]["project_category"]
+          client_id: string
+          created_at?: string
+          deadline_at?: string | null
+          description: string
+          duration_weeks?: number | null
+          id?: string
+          is_anonymous?: boolean
+          project_type?: Database["public"]["Enums"]["project_type"]
+          skills?: string[] | null
+          status?: Database["public"]["Enums"]["project_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          budget_max?: number | null
+          budget_min?: number | null
+          budget_range?: Database["public"]["Enums"]["budget_range"] | null
+          category?: Database["public"]["Enums"]["project_category"]
+          client_id?: string
+          created_at?: string
+          deadline_at?: string | null
+          description?: string
+          duration_weeks?: number | null
+          id?: string
+          is_anonymous?: boolean
+          project_type?: Database["public"]["Enums"]["project_type"]
+          skills?: string[] | null
+          status?: Database["public"]["Enums"]["project_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -61,6 +172,45 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
+      budget_range:
+        | "under_10k"
+        | "range_10k_30k"
+        | "range_30k_100k"
+        | "range_100k_300k"
+        | "over_300k"
+      freelancer_role:
+        | "frontend"
+        | "backend"
+        | "fullstack"
+        | "ui_ux"
+        | "pm"
+        | "devops"
+        | "qa"
+      project_category:
+        | "web_development"
+        | "app_development"
+        | "ui_ux"
+        | "backend_api"
+        | "database"
+        | "devops"
+        | "ai_ml"
+        | "other"
+      project_status:
+        | "draft"
+        | "matching"
+        | "in_progress"
+        | "completed"
+        | "cancelled"
+      project_type: "solo" | "team"
+      rank_tier:
+        | "iron"
+        | "bronze"
+        | "silver"
+        | "gold"
+        | "platinum"
+        | "diamond"
+        | "master"
+        | "grandmaster"
       user_role: "client" | "freelancer"
     }
     CompositeTypes: {
@@ -189,6 +339,50 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      budget_range: [
+        "under_10k",
+        "range_10k_30k",
+        "range_30k_100k",
+        "range_100k_300k",
+        "over_300k",
+      ],
+      freelancer_role: [
+        "frontend",
+        "backend",
+        "fullstack",
+        "ui_ux",
+        "pm",
+        "devops",
+        "qa",
+      ],
+      project_category: [
+        "web_development",
+        "app_development",
+        "ui_ux",
+        "backend_api",
+        "database",
+        "devops",
+        "ai_ml",
+        "other",
+      ],
+      project_status: [
+        "draft",
+        "matching",
+        "in_progress",
+        "completed",
+        "cancelled",
+      ],
+      project_type: ["solo", "team"],
+      rank_tier: [
+        "iron",
+        "bronze",
+        "silver",
+        "gold",
+        "platinum",
+        "diamond",
+        "master",
+        "grandmaster",
+      ],
       user_role: ["client", "freelancer"],
     },
   },
