@@ -12,6 +12,7 @@ import VerifyEmail from "./pages/auth/VerifyEmail";
 import ExploreProjects from "./pages/explore/Projects";
 import ExploreTalents from "./pages/explore/Talents";
 import ExploreLobby from "./pages/explore/Lobby";
+import Pricing from "./pages/Pricing";
 
 const queryClient = new QueryClient();
 
@@ -38,6 +39,9 @@ const App = () => (
           <Route path="/projects" element={<Navigate to="/explore/projects" replace />} />
           <Route path="/talents" element={<Navigate to="/explore/talents" replace />} />
           <Route path="/raid-lobby" element={<Navigate to="/explore/lobby" replace />} />
+          
+          {/* Static Pages */}
+          <Route path="/pricing" element={<Pricing />} />
           
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
