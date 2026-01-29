@@ -17,6 +17,8 @@ import Terms from "./pages/rules/Terms";
 import Privacy from "./pages/rules/Privacy";
 import EscrowPolicy from "./pages/rules/EscrowPolicy";
 import AntiCheat from "./pages/rules/AntiCheat";
+import LeaderboardOverall from "./pages/leaderboard/Overall";
+import LeaderboardRoles from "./pages/leaderboard/Roles";
 
 const queryClient = new QueryClient();
 
@@ -53,6 +55,11 @@ const App = () => (
           <Route path="/rules/privacy" element={<Privacy />} />
           <Route path="/rules/escrow-policy" element={<EscrowPolicy />} />
           <Route path="/rules/anti-cheat" element={<AntiCheat />} />
+          
+          {/* Leaderboard Routes */}
+          <Route path="/leaderboard" element={<Navigate to="/leaderboard/overall" replace />} />
+          <Route path="/leaderboard/overall" element={<LeaderboardOverall />} />
+          <Route path="/leaderboard/roles" element={<LeaderboardRoles />} />
           
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
