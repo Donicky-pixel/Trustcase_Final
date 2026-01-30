@@ -14,6 +14,198 @@ export type Database = {
   }
   public: {
     Tables: {
+      acceptance_criteria: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          is_ai_generated: boolean | null
+          order_index: number
+          project_id: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          is_ai_generated?: boolean | null
+          order_index?: number
+          project_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_ai_generated?: boolean | null
+          order_index?: number
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acceptance_criteria_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bids: {
+        Row: {
+          created_at: string
+          freelancer_id: string
+          id: string
+          portfolio_links: string[] | null
+          project_id: string
+          proposal_summary: string
+          proposed_amount: number
+          proposed_duration_weeks: number
+          status: Database["public"]["Enums"]["bid_status"]
+          updated_at: string
+          viewed_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          freelancer_id: string
+          id?: string
+          portfolio_links?: string[] | null
+          project_id: string
+          proposal_summary: string
+          proposed_amount: number
+          proposed_duration_weeks: number
+          status?: Database["public"]["Enums"]["bid_status"]
+          updated_at?: string
+          viewed_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          freelancer_id?: string
+          id?: string
+          portfolio_links?: string[] | null
+          project_id?: string
+          proposal_summary?: string
+          proposed_amount?: number
+          proposed_duration_weeks?: number
+          status?: Database["public"]["Enums"]["bid_status"]
+          updated_at?: string
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bids_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      change_requests: {
+        Row: {
+          additional_budget: number | null
+          additional_days: number | null
+          created_at: string
+          description: string
+          id: string
+          impact_assessment: string | null
+          project_id: string
+          requested_by: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["change_request_status"]
+          title: string
+        }
+        Insert: {
+          additional_budget?: number | null
+          additional_days?: number | null
+          created_at?: string
+          description: string
+          id?: string
+          impact_assessment?: string | null
+          project_id: string
+          requested_by: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["change_request_status"]
+          title: string
+        }
+        Update: {
+          additional_budget?: number | null
+          additional_days?: number | null
+          created_at?: string
+          description?: string
+          id?: string
+          impact_assessment?: string | null
+          project_id?: string
+          requested_by?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["change_request_status"]
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "change_requests_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      disputes: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          initiated_by: string
+          milestone_id: string | null
+          project_id: string
+          resolution: string | null
+          resolved_at: string | null
+          status: Database["public"]["Enums"]["dispute_status"]
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          initiated_by: string
+          milestone_id?: string | null
+          project_id: string
+          resolution?: string | null
+          resolved_at?: string | null
+          status?: Database["public"]["Enums"]["dispute_status"]
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          initiated_by?: string
+          milestone_id?: string | null
+          project_id?: string
+          resolution?: string | null
+          resolved_at?: string | null
+          status?: Database["public"]["Enums"]["dispute_status"]
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "disputes_milestone_id_fkey"
+            columns: ["milestone_id"]
+            isOneToOne: false
+            referencedRelation: "milestones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "disputes_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       freelancer_profiles: {
         Row: {
           average_rating: number | null
@@ -68,6 +260,112 @@ export type Database = {
         }
         Relationships: []
       }
+      milestone_deliveries: {
+        Row: {
+          attachments: string[] | null
+          description: string
+          id: string
+          milestone_id: string
+          review_notes: string | null
+          reviewed_at: string | null
+          status: Database["public"]["Enums"]["delivery_status"]
+          submitted_at: string
+          submitted_by: string
+        }
+        Insert: {
+          attachments?: string[] | null
+          description: string
+          id?: string
+          milestone_id: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          status?: Database["public"]["Enums"]["delivery_status"]
+          submitted_at?: string
+          submitted_by: string
+        }
+        Update: {
+          attachments?: string[] | null
+          description?: string
+          id?: string
+          milestone_id?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          status?: Database["public"]["Enums"]["delivery_status"]
+          submitted_at?: string
+          submitted_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "milestone_deliveries_milestone_id_fkey"
+            columns: ["milestone_id"]
+            isOneToOne: false
+            referencedRelation: "milestones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      milestones: {
+        Row: {
+          amount: number
+          approved_at: string | null
+          created_at: string
+          deadline_at: string | null
+          delivered_at: string | null
+          description: string | null
+          estimated_days: number | null
+          id: string
+          order_index: number
+          paid_at: string | null
+          percentage: number
+          project_id: string
+          status: Database["public"]["Enums"]["milestone_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          approved_at?: string | null
+          created_at?: string
+          deadline_at?: string | null
+          delivered_at?: string | null
+          description?: string | null
+          estimated_days?: number | null
+          id?: string
+          order_index?: number
+          paid_at?: string | null
+          percentage: number
+          project_id: string
+          status?: Database["public"]["Enums"]["milestone_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          approved_at?: string | null
+          created_at?: string
+          deadline_at?: string | null
+          delivered_at?: string | null
+          description?: string | null
+          estimated_days?: number | null
+          id?: string
+          order_index?: number
+          paid_at?: string | null
+          percentage?: number
+          project_id?: string
+          status?: Database["public"]["Enums"]["milestone_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "milestones_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -107,6 +405,181 @@ export type Database = {
         }
         Relationships: []
       }
+      project_favorites: {
+        Row: {
+          created_at: string
+          id: string
+          project_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          project_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_favorites_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_members: {
+        Row: {
+          id: string
+          joined_at: string
+          project_id: string
+          role: Database["public"]["Enums"]["freelancer_role"] | null
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          joined_at?: string
+          project_id: string
+          role?: Database["public"]["Enums"]["freelancer_role"] | null
+          user_id: string
+        }
+        Update: {
+          id?: string
+          joined_at?: string
+          project_id?: string
+          role?: Database["public"]["Enums"]["freelancer_role"] | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_members_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_messages: {
+        Row: {
+          attachments: string[] | null
+          content: string
+          created_at: string
+          id: string
+          project_id: string
+          sender_id: string
+        }
+        Insert: {
+          attachments?: string[] | null
+          content: string
+          created_at?: string
+          id?: string
+          project_id: string
+          sender_id: string
+        }
+        Update: {
+          attachments?: string[] | null
+          content?: string
+          created_at?: string
+          id?: string
+          project_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_messages_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_qa: {
+        Row: {
+          answer: string | null
+          answered_at: string | null
+          answered_by: string | null
+          asked_by: string
+          created_at: string
+          id: string
+          project_id: string
+          question: string
+        }
+        Insert: {
+          answer?: string | null
+          answered_at?: string | null
+          answered_by?: string | null
+          asked_by: string
+          created_at?: string
+          id?: string
+          project_id: string
+          question: string
+        }
+        Update: {
+          answer?: string | null
+          answered_at?: string | null
+          answered_by?: string | null
+          asked_by?: string
+          created_at?: string
+          id?: string
+          project_id?: string
+          question?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_qa_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_team_roles: {
+        Row: {
+          created_at: string
+          headcount: number
+          id: string
+          min_on_time_rate: number | null
+          min_rank_tier: Database["public"]["Enums"]["rank_tier"] | null
+          project_id: string
+          role: Database["public"]["Enums"]["freelancer_role"]
+        }
+        Insert: {
+          created_at?: string
+          headcount?: number
+          id?: string
+          min_on_time_rate?: number | null
+          min_rank_tier?: Database["public"]["Enums"]["rank_tier"] | null
+          project_id: string
+          role: Database["public"]["Enums"]["freelancer_role"]
+        }
+        Update: {
+          created_at?: string
+          headcount?: number
+          id?: string
+          min_on_time_rate?: number | null
+          min_rank_tier?: Database["public"]["Enums"]["rank_tier"] | null
+          project_id?: string
+          role?: Database["public"]["Enums"]["freelancer_role"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_team_roles_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       projects: {
         Row: {
           budget_max: number | null
@@ -117,6 +590,7 @@ export type Database = {
           created_at: string
           deadline_at: string | null
           description: string
+          difficulty: Database["public"]["Enums"]["project_difficulty"] | null
           duration_weeks: number | null
           id: string
           is_anonymous: boolean
@@ -135,6 +609,7 @@ export type Database = {
           created_at?: string
           deadline_at?: string | null
           description: string
+          difficulty?: Database["public"]["Enums"]["project_difficulty"] | null
           duration_weeks?: number | null
           id?: string
           is_anonymous?: boolean
@@ -153,6 +628,7 @@ export type Database = {
           created_at?: string
           deadline_at?: string | null
           description?: string
+          difficulty?: Database["public"]["Enums"]["project_difficulty"] | null
           duration_weeks?: number | null
           id?: string
           is_anonymous?: boolean
@@ -172,12 +648,21 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
+      bid_status:
+        | "pending"
+        | "shortlisted"
+        | "accepted"
+        | "rejected"
+        | "withdrawn"
       budget_range:
         | "under_10k"
         | "range_10k_30k"
         | "range_30k_100k"
         | "range_100k_300k"
         | "over_300k"
+      change_request_status: "pending" | "approved" | "rejected"
+      delivery_status: "pending" | "submitted" | "approved" | "rejected"
+      dispute_status: "open" | "under_review" | "resolved" | "escalated"
       freelancer_role:
         | "frontend"
         | "backend"
@@ -186,6 +671,13 @@ export type Database = {
         | "pm"
         | "devops"
         | "qa"
+      milestone_status:
+        | "pending"
+        | "in_progress"
+        | "delivered"
+        | "revision_requested"
+        | "approved"
+        | "paid"
       project_category:
         | "web_development"
         | "app_development"
@@ -195,6 +687,7 @@ export type Database = {
         | "devops"
         | "ai_ml"
         | "other"
+      project_difficulty: "easy" | "medium" | "hard" | "complex"
       project_status:
         | "draft"
         | "matching"
@@ -339,6 +832,13 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      bid_status: [
+        "pending",
+        "shortlisted",
+        "accepted",
+        "rejected",
+        "withdrawn",
+      ],
       budget_range: [
         "under_10k",
         "range_10k_30k",
@@ -346,6 +846,9 @@ export const Constants = {
         "range_100k_300k",
         "over_300k",
       ],
+      change_request_status: ["pending", "approved", "rejected"],
+      delivery_status: ["pending", "submitted", "approved", "rejected"],
+      dispute_status: ["open", "under_review", "resolved", "escalated"],
       freelancer_role: [
         "frontend",
         "backend",
@@ -354,6 +857,14 @@ export const Constants = {
         "pm",
         "devops",
         "qa",
+      ],
+      milestone_status: [
+        "pending",
+        "in_progress",
+        "delivered",
+        "revision_requested",
+        "approved",
+        "paid",
       ],
       project_category: [
         "web_development",
@@ -365,6 +876,7 @@ export const Constants = {
         "ai_ml",
         "other",
       ],
+      project_difficulty: ["easy", "medium", "hard", "complex"],
       project_status: [
         "draft",
         "matching",
