@@ -12,7 +12,10 @@ import ForgotPassword from "./pages/auth/ForgotPassword";
 import VerifyEmail from "./pages/auth/VerifyEmail";
 import ExploreProjects from "./pages/explore/Projects";
 import ExploreTalents from "./pages/explore/Talents";
-import ExploreLobby from "./pages/explore/Lobby";
+// Lobby Module
+import LobbyBrowse from "./pages/lobby/Browse";
+import LobbyDetail from "./pages/lobby/Detail";
+import LobbyCreate from "./pages/lobby/Create";
 import Pricing from "./pages/Pricing";
 import Terms from "./pages/rules/Terms";
 import Privacy from "./pages/rules/Privacy";
@@ -59,7 +62,12 @@ const App = () => (
           <Route path="/explore" element={<Navigate to="/explore/projects" replace />} />
           <Route path="/explore/projects" element={<ExploreProjects />} />
           <Route path="/explore/talents" element={<ExploreTalents />} />
-          <Route path="/explore/lobby" element={<ExploreLobby />} />
+          
+          {/* Lobby Module (組隊大廳) */}
+          <Route path="/lobby" element={<Navigate to="/lobby/browse" replace />} />
+          <Route path="/lobby/browse" element={<LobbyBrowse />} />
+          <Route path="/lobby/create" element={<LobbyCreate />} />
+          <Route path="/lobby/:id" element={<LobbyDetail />} />
           
           {/* Projects Module (Protected) */}
           <Route path="/projects" element={<Navigate to="/projects/browse" replace />} />
@@ -95,7 +103,8 @@ const App = () => (
           
           {/* Legacy redirects */}
           <Route path="/talents" element={<Navigate to="/explore/talents" replace />} />
-          <Route path="/raid-lobby" element={<Navigate to="/explore/lobby" replace />} />
+          <Route path="/raid-lobby" element={<Navigate to="/lobby/browse" replace />} />
+          <Route path="/explore/lobby" element={<Navigate to="/lobby/browse" replace />} />
           
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

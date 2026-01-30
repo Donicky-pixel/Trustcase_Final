@@ -260,6 +260,214 @@ export type Database = {
         }
         Relationships: []
       }
+      lobby_applications: {
+        Row: {
+          applicant_id: string
+          created_at: string
+          id: string
+          introduction: string
+          portfolio_links: string[] | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          room_id: string
+          status: Database["public"]["Enums"]["lobby_application_status"]
+          target_role: Database["public"]["Enums"]["freelancer_role"]
+        }
+        Insert: {
+          applicant_id: string
+          created_at?: string
+          id?: string
+          introduction: string
+          portfolio_links?: string[] | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          room_id: string
+          status?: Database["public"]["Enums"]["lobby_application_status"]
+          target_role: Database["public"]["Enums"]["freelancer_role"]
+        }
+        Update: {
+          applicant_id?: string
+          created_at?: string
+          id?: string
+          introduction?: string
+          portfolio_links?: string[] | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          room_id?: string
+          status?: Database["public"]["Enums"]["lobby_application_status"]
+          target_role?: Database["public"]["Enums"]["freelancer_role"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lobby_applications_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "lobby_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lobby_room_members: {
+        Row: {
+          id: string
+          is_ready: boolean
+          joined_at: string
+          role: Database["public"]["Enums"]["freelancer_role"]
+          room_id: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          is_ready?: boolean
+          joined_at?: string
+          role: Database["public"]["Enums"]["freelancer_role"]
+          room_id: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          is_ready?: boolean
+          joined_at?: string
+          role?: Database["public"]["Enums"]["freelancer_role"]
+          room_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lobby_room_members_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "lobby_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lobby_room_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          room_id: string
+          sender_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          room_id: string
+          sender_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          room_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lobby_room_messages_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "lobby_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lobby_room_roles: {
+        Row: {
+          created_at: string
+          headcount: number
+          id: string
+          min_on_time_rate: number | null
+          min_rank_tier: Database["public"]["Enums"]["rank_tier"] | null
+          profit_share_percentage: number
+          role: Database["public"]["Enums"]["freelancer_role"]
+          room_id: string
+        }
+        Insert: {
+          created_at?: string
+          headcount?: number
+          id?: string
+          min_on_time_rate?: number | null
+          min_rank_tier?: Database["public"]["Enums"]["rank_tier"] | null
+          profit_share_percentage?: number
+          role: Database["public"]["Enums"]["freelancer_role"]
+          room_id: string
+        }
+        Update: {
+          created_at?: string
+          headcount?: number
+          id?: string
+          min_on_time_rate?: number | null
+          min_rank_tier?: Database["public"]["Enums"]["rank_tier"] | null
+          profit_share_percentage?: number
+          role?: Database["public"]["Enums"]["freelancer_role"]
+          room_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lobby_room_roles_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "lobby_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lobby_rooms: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          min_first_pass_rate: number | null
+          min_on_time_rate: number | null
+          min_rank_tier: Database["public"]["Enums"]["rank_tier"] | null
+          name: string
+          owner_id: string
+          status: Database["public"]["Enums"]["lobby_room_status"]
+          target_project_id: string | null
+          updated_at: string
+          visibility: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          min_first_pass_rate?: number | null
+          min_on_time_rate?: number | null
+          min_rank_tier?: Database["public"]["Enums"]["rank_tier"] | null
+          name: string
+          owner_id: string
+          status?: Database["public"]["Enums"]["lobby_room_status"]
+          target_project_id?: string | null
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          min_first_pass_rate?: number | null
+          min_on_time_rate?: number | null
+          min_rank_tier?: Database["public"]["Enums"]["rank_tier"] | null
+          name?: string
+          owner_id?: string
+          status?: Database["public"]["Enums"]["lobby_room_status"]
+          target_project_id?: string | null
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lobby_rooms_target_project_id_fkey"
+            columns: ["target_project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       milestone_deliveries: {
         Row: {
           attachments: string[] | null
@@ -671,6 +879,17 @@ export type Database = {
         | "pm"
         | "devops"
         | "qa"
+      lobby_application_status:
+        | "pending"
+        | "accepted"
+        | "rejected"
+        | "withdrawn"
+      lobby_room_status:
+        | "recruiting"
+        | "almost_full"
+        | "full"
+        | "bidding"
+        | "closed"
       milestone_status:
         | "pending"
         | "in_progress"
@@ -857,6 +1076,19 @@ export const Constants = {
         "pm",
         "devops",
         "qa",
+      ],
+      lobby_application_status: [
+        "pending",
+        "accepted",
+        "rejected",
+        "withdrawn",
+      ],
+      lobby_room_status: [
+        "recruiting",
+        "almost_full",
+        "full",
+        "bidding",
+        "closed",
       ],
       milestone_status: [
         "pending",
