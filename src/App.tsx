@@ -16,6 +16,9 @@ import ExploreTalents from "./pages/explore/Talents";
 import LobbyBrowse from "./pages/lobby/Browse";
 import LobbyDetail from "./pages/lobby/Detail";
 import LobbyCreate from "./pages/lobby/Create";
+// Teams Module
+import TeamsIndex from "./pages/teams/Index";
+import TeamsManage from "./pages/teams/Manage";
 import Pricing from "./pages/Pricing";
 import Terms from "./pages/rules/Terms";
 import Privacy from "./pages/rules/Privacy";
@@ -68,6 +71,10 @@ const App = () => (
           <Route path="/lobby/browse" element={<LobbyBrowse />} />
           <Route path="/lobby/create" element={<LobbyCreate />} />
           <Route path="/lobby/:id" element={<LobbyDetail />} />
+          
+          {/* Teams Module (我的隊伍) */}
+          <Route path="/teams" element={<TeamsIndex />} />
+          <Route path="/teams/:id/manage" element={<TeamsManage />} />
           
           {/* Projects Module (Protected) */}
           <Route path="/projects" element={<Navigate to="/projects/browse" replace />} />
