@@ -81,10 +81,10 @@ export default function Login() {
 
       toast({
         title: "登入成功！",
-        description: "歡迎回到 TrustCase",
+        description: "正在前往您的 Dashboard",
       });
 
-      const redirect = searchParams.get("redirect") || "/";
+      const redirect = searchParams.get("redirect") || "/dashboard";
       navigate(redirect);
     } catch (error) {
       toast({
