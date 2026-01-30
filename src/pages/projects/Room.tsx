@@ -2,12 +2,13 @@ import { useState, useEffect } from "react";
 import { useParams, Link, useLocation, Outlet } from "react-router-dom";
 import { ProjectsLayout } from "@/components/projects/ProjectsLayout";
 import { ProjectStatusBadge } from "@/components/projects/ProjectStatusBadge";
+import { RoomSidebar } from "@/components/projects/room/RoomSidebar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Settings, ChevronRight } from "lucide-react";
+import { Settings, ChevronRight, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Project } from "@/types/projects";
+import type { Project, Milestone } from "@/types/projects";
 
 // Mock project data
 const mockProject: Project = {
@@ -29,12 +30,29 @@ const mockProject: Project = {
   updated_at: "2026-01-28T10:00:00Z",
 };
 
+// Mock milestones
+const mockMilestones: Milestone[] = [
+  { id: "m1", project_id: "1", title: "需求確認", description: "", percentage: 10, amount: 10000, estimated_days: 5, order_index: 1, status: "paid", deadline_at: null, delivered_at: "2026-01-20", approved_at: "2026-01-20", paid_at: "2026-01-21", created_at: "", updated_at: "" },
+  { id: "m2", project_id: "1", title: "UI設計", description: "", percentage: 20, amount: 20000, estimated_days: 10, order_index: 2, status: "paid", deadline_at: null, delivered_at: "2026-01-28", approved_at: "2026-01-29", paid_at: "2026-01-30", created_at: "", updated_at: "" },
+  { id: "m3", project_id: "1", title: "前端開發", description: "", percentage: 25, amount: 25000, estimated_days: 14, order_index: 3, status: "in_progress", deadline_at: "2026-02-15", delivered_at: null, approved_at: null, paid_at: null, created_at: "", updated_at: "" },
+  { id: "m4", project_id: "1", title: "後端開發", description: "", percentage: 30, amount: 30000, estimated_days: 14, order_index: 4, status: "pending", deadline_at: null, delivered_at: null, approved_at: null, paid_at: null, created_at: "", updated_at: "" },
+  { id: "m5", project_id: "1", title: "測試與上線", description: "", percentage: 15, amount: 15000, estimated_days: 7, order_index: 5, status: "pending", deadline_at: null, delivered_at: null, approved_at: null, paid_at: null, created_at: "", updated_at: "" },
+];
+
+// Mock members
+const mockMembers = [
+  { id: "1", user_id: "client-1", display_name: "TechCorp", role: undefined, is_client: true },
+  { id: "2", user_id: "freelancer-1", display_name: "王小明", role: "fullstack", is_client: false },
+];
+
 const ROOM_TABS = [
   { value: "overview", label: "總覽", path: "" },
+  { value: "candidates", label: "候選", path: "/candidates" },
+  { value: "contract", label: "合約", path: "/contract" },
   { value: "milestones", label: "里程碑", path: "/milestones" },
   { value: "messages", label: "討論", path: "/messages" },
-  { value: "contract", label: "合約", path: "/contract" },
   { value: "changes", label: "變更", path: "/changes" },
+  { value: "dispute", label: "爭議", path: "/dispute" },
   { value: "settings", label: "設定", path: "/settings" },
 ];
 
@@ -100,25 +118,45 @@ export default function ProjectRoom() {
             <ProjectStatusBadge status={project.status} />
           </div>
         </div>
-        <Button variant="outline" size="sm">
-          <Settings className="w-4 h-4 mr-2" />
-          設定
+        <Button variant="outline" size="sm" asChild>
+          <Link to={`/projects/${id}/room/settings`}>
+            <Settings className="w-4 h-4 mr-2" />
+            設定
+          </Link>
         </Button>
       </div>
 
       {/* Navigation Tabs */}
       <Tabs value={activeTab} className="mb-6">
-        <TabsList>
-          {ROOM_TABS.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value} asChild>
-              <Link to={`/projects/${id}/room${tab.path}`}>{tab.label}</Link>
-            </TabsTrigger>
-          ))}
+        <TabsList className="flex-wrap h-auto gap-1">
+          {ROOM_TABS.map((tab) => {
+            // Hide candidates tab if not in matching status
+            if (tab.value === "candidates" && project.status !== "matching") {
+              return null;
+            }
+            return (
+              <TabsTrigger key={tab.value} value={tab.value} asChild>
+                <Link to={`/projects/${id}/room${tab.path}`}>{tab.label}</Link>
+              </TabsTrigger>
+            );
+          })}
         </TabsList>
       </Tabs>
 
-      {/* Content */}
-      <Outlet context={{ project }} />
+      {/* Main Content with Sidebar */}
+      <div className="flex gap-6">
+        {/* Sidebar */}
+        <RoomSidebar
+          project={project}
+          milestones={mockMilestones}
+          members={mockMembers}
+        />
+
+        {/* Content Area */}
+        <main className="flex-1 min-w-0">
+          <Outlet context={{ project, milestones: mockMilestones }} />
+        </main>
+      </div>
     </ProjectsLayout>
   );
 }

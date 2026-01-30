@@ -27,8 +27,13 @@ import ProjectsMine from "./pages/projects/Mine";
 import ProjectCreate from "./pages/projects/Create";
 import ProjectRoom from "./pages/projects/Room";
 import RoomOverview from "./pages/projects/room/Overview";
+import RoomCandidates from "./pages/projects/room/Candidates";
+import RoomContract from "./pages/projects/room/Contract";
 import RoomMilestones from "./pages/projects/room/Milestones";
 import RoomMessages from "./pages/projects/room/Messages";
+import RoomChanges from "./pages/projects/room/Changes";
+import RoomDispute from "./pages/projects/room/Dispute";
+import RoomSettings from "./pages/projects/room/Settings";
 
 const queryClient = new QueryClient();
 
@@ -64,8 +69,13 @@ const App = () => (
           <Route path="/projects/:id" element={<ProjectDetail />} />
           <Route path="/projects/:id/room" element={<ProjectRoom />}>
             <Route index element={<RoomOverview />} />
+            <Route path="candidates" element={<RoomCandidates />} />
+            <Route path="contract" element={<RoomContract />} />
             <Route path="milestones" element={<RoomMilestones />} />
             <Route path="messages" element={<RoomMessages />} />
+            <Route path="changes" element={<RoomChanges />} />
+            <Route path="dispute" element={<RoomDispute />} />
+            <Route path="settings" element={<RoomSettings />} />
           </Route>
           
           {/* Static Pages */}

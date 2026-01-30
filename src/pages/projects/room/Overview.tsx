@@ -1,9 +1,10 @@
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   CheckCircle,
   Clock,
@@ -13,9 +14,14 @@ import {
   AlertTriangle,
   Users,
   ArrowRight,
+  Package,
 } from "lucide-react";
-import type { Milestone, MilestoneStatus } from "@/types/projects";
-import { milestoneStatusLabels } from "@/types/projects";
+import { format, differenceInDays } from "date-fns";
+import type { Project, Milestone, MilestoneStatus } from "@/types/projects";
+import { milestoneStatusLabels, projectStatusLabels } from "@/types/projects";
+import { MilestoneTimeline } from "@/components/projects/room/MilestoneTimeline";
+import { HealthIndicators } from "@/components/projects/room/HealthIndicators";
+import { EscrowCard } from "@/components/projects/room/EscrowCard";
 
 // Mock data
 const mockMilestones: Milestone[] = [
@@ -57,13 +63,24 @@ function getCurrentMilestone(milestones: Milestone[]) {
 }
 
 export default function RoomOverview() {
+  const { project } = useOutletContext<{ project: Project }>();
   const currentMilestone = getCurrentMilestone(mockMilestones);
   const progress = getMilestoneProgress(mockMilestones);
   const paidAmount = mockMilestones
     .filter((m) => m.status === "paid")
     .reduce((sum, m) => sum + m.amount, 0);
   const totalAmount = mockMilestones.reduce((sum, m) => sum + m.amount, 0);
-
+  
+  // Get next deadline
+  const nextDeadline = currentMilestone?.deadline_at
+    ? new Date(currentMilestone.deadline_at)
+    : null;
+  const daysRemaining = nextDeadline
+    ? differenceInDays(nextDeadline, new Date())
+    : null;
+  
+  // Mock: determine if current user is freelancer
+  const isFreelancer = true;
   return (
     <div className="space-y-6">
       {/* Quick Stats */}
