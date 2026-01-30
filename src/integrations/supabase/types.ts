@@ -200,6 +200,94 @@ export type Database = {
           },
         ]
       }
+      conversation_participants: {
+        Row: {
+          conversation_id: string
+          id: string
+          joined_at: string
+          last_read_at: string | null
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          id?: string
+          joined_at?: string
+          last_read_at?: string | null
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          id?: string
+          joined_at?: string
+          last_read_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_participants_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          created_at: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      direct_messages: {
+        Row: {
+          attachments: string[] | null
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          is_read: boolean | null
+          sender_id: string
+        }
+        Insert: {
+          attachments?: string[] | null
+          content: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          is_read?: boolean | null
+          sender_id: string
+        }
+        Update: {
+          attachments?: string[] | null
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          is_read?: boolean | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "direct_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       disputes: {
         Row: {
           created_at: string
@@ -622,6 +710,92 @@ export type Database = {
           },
         ]
       }
+      notification_settings: {
+        Row: {
+          created_at: string
+          desktop_notifications: boolean | null
+          email_daily_digest: boolean | null
+          email_new_bid: boolean | null
+          email_new_message: boolean | null
+          email_payment: boolean | null
+          id: string
+          notification_frequency: string | null
+          sound_enabled: boolean | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          desktop_notifications?: boolean | null
+          email_daily_digest?: boolean | null
+          email_new_bid?: boolean | null
+          email_new_message?: boolean | null
+          email_payment?: boolean | null
+          id?: string
+          notification_frequency?: string | null
+          sound_enabled?: boolean | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          desktop_notifications?: boolean | null
+          email_daily_digest?: boolean | null
+          email_new_bid?: boolean | null
+          email_new_message?: boolean | null
+          email_payment?: boolean | null
+          id?: string
+          notification_frequency?: string | null
+          sound_enabled?: boolean | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          id: string
+          is_read: boolean | null
+          message: string
+          related_project_id: string | null
+          related_url: string | null
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_read?: boolean | null
+          message: string
+          related_project_id?: string | null
+          related_url?: string | null
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_read?: boolean | null
+          message?: string
+          related_project_id?: string | null
+          related_url?: string | null
+          title?: string
+          type?: Database["public"]["Enums"]["notification_type"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_related_project_id_fkey"
+            columns: ["related_project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -974,6 +1148,19 @@ export type Database = {
         | "revision_requested"
         | "approved"
         | "paid"
+      notification_type:
+        | "bid_received"
+        | "bid_accepted"
+        | "bid_rejected"
+        | "project_status"
+        | "payment_received"
+        | "payment_sent"
+        | "milestone_approved"
+        | "milestone_rejected"
+        | "team_invite"
+        | "team_accepted"
+        | "system_announcement"
+        | "account_security"
       project_category:
         | "web_development"
         | "app_development"
@@ -1174,6 +1361,20 @@ export const Constants = {
         "revision_requested",
         "approved",
         "paid",
+      ],
+      notification_type: [
+        "bid_received",
+        "bid_accepted",
+        "bid_rejected",
+        "project_status",
+        "payment_received",
+        "payment_sent",
+        "milestone_approved",
+        "milestone_rejected",
+        "team_invite",
+        "team_accepted",
+        "system_announcement",
+        "account_security",
       ],
       project_category: [
         "web_development",
