@@ -12,6 +12,9 @@ import ForgotPassword from "./pages/auth/ForgotPassword";
 import VerifyEmail from "./pages/auth/VerifyEmail";
 import ExploreProjects from "./pages/explore/Projects";
 import ExploreTalents from "./pages/explore/Talents";
+// Talents Module (已登入版)
+import TalentsIndex from "./pages/talents/Index";
+import TalentDetail from "./pages/talents/Detail";
 // Lobby Module
 import LobbyBrowse from "./pages/lobby/Browse";
 import LobbyDetail from "./pages/lobby/Detail";
@@ -66,6 +69,9 @@ const App = () => (
           <Route path="/explore/projects" element={<ExploreProjects />} />
           <Route path="/explore/talents" element={<ExploreTalents />} />
           
+          {/* Talents Module (已登入版人才庫) */}
+          <Route path="/talents" element={<TalentsIndex />} />
+          <Route path="/talents/:id" element={<TalentDetail />} />
           {/* Lobby Module (組隊大廳) */}
           <Route path="/lobby" element={<Navigate to="/lobby/browse" replace />} />
           <Route path="/lobby/browse" element={<LobbyBrowse />} />

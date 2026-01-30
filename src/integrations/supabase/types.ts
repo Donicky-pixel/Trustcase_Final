@@ -49,6 +49,54 @@ export type Database = {
           },
         ]
       }
+      bid_invitations: {
+        Row: {
+          created_at: string
+          freelancer_id: string
+          id: string
+          inviter_id: string
+          message: string | null
+          project_id: string
+          responded_at: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          freelancer_id: string
+          id?: string
+          inviter_id: string
+          message?: string | null
+          project_id: string
+          responded_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          freelancer_id?: string
+          id?: string
+          inviter_id?: string
+          message?: string | null
+          project_id?: string
+          responded_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bid_invitations_freelancer_id_fkey"
+            columns: ["freelancer_id"]
+            isOneToOne: false
+            referencedRelation: "freelancer_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_invitations_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bids: {
         Row: {
           created_at: string
@@ -847,6 +895,35 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      talent_favorites: {
+        Row: {
+          created_at: string
+          freelancer_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          freelancer_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          freelancer_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "talent_favorites_freelancer_id_fkey"
+            columns: ["freelancer_id"]
+            isOneToOne: false
+            referencedRelation: "freelancer_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
