@@ -22,6 +22,11 @@ import LobbyCreate from "./pages/lobby/Create";
 // Teams Module
 import TeamsIndex from "./pages/teams/Index";
 import TeamsManage from "./pages/teams/Manage";
+// Messages Module
+import MessagesInbox from "./pages/messages/Inbox";
+import MessagesNotifications from "./pages/messages/Notifications";
+import MessagesThreads from "./pages/messages/Threads";
+import MessagesSettings from "./pages/messages/Settings";
 import Pricing from "./pages/Pricing";
 import Terms from "./pages/rules/Terms";
 import Privacy from "./pages/rules/Privacy";
@@ -82,10 +87,16 @@ const App = () => (
           <Route path="/teams" element={<TeamsIndex />} />
           <Route path="/teams/:id/manage" element={<TeamsManage />} />
           
+          {/* Messages Module (訊息中心) */}
+          <Route path="/messages" element={<Navigate to="/messages/inbox" replace />} />
+          <Route path="/messages/inbox" element={<MessagesInbox />} />
+          <Route path="/messages/notifications" element={<MessagesNotifications />} />
+          <Route path="/messages/threads" element={<MessagesThreads />} />
+          <Route path="/messages/settings" element={<MessagesSettings />} />
+          
           {/* Projects Module (Protected) */}
           <Route path="/projects" element={<Navigate to="/projects/browse" replace />} />
           <Route path="/projects/browse" element={<ProjectsBrowse />} />
-          <Route path="/projects/create" element={<ProjectCreate />} />
           <Route path="/projects/mine" element={<ProjectsMine />} />
           <Route path="/projects/:id" element={<ProjectDetail />} />
           <Route path="/projects/:id/room" element={<ProjectRoom />}>
@@ -115,9 +126,11 @@ const App = () => (
           <Route path="/leaderboard/roles" element={<LeaderboardRoles />} />
           
           {/* Legacy redirects */}
-          <Route path="/talents" element={<Navigate to="/explore/talents" replace />} />
           <Route path="/raid-lobby" element={<Navigate to="/lobby/browse" replace />} />
           <Route path="/explore/lobby" element={<Navigate to="/lobby/browse" replace />} />
+          
+          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route path="*" element={<NotFound />} />
           
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
