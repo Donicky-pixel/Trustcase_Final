@@ -48,6 +48,11 @@ import RoomMessages from "./pages/projects/room/Messages";
 import RoomChanges from "./pages/projects/room/Changes";
 import RoomDispute from "./pages/projects/room/Dispute";
 import RoomSettings from "./pages/projects/room/Settings";
+// Finance Module
+import FinanceOverview from "./pages/finance/Overview";
+import FinanceTransactions from "./pages/finance/Transactions";
+import FinanceAccounts from "./pages/finance/Accounts";
+import FinanceReports from "./pages/finance/Reports";
 
 const queryClient = new QueryClient();
 
@@ -112,6 +117,13 @@ const App = () => (
           
           {/* Static Pages */}
           <Route path="/pricing" element={<Pricing />} />
+          
+          {/* Finance Module */}
+          <Route path="/finance" element={<Navigate to="/finance/overview" replace />} />
+          <Route path="/finance/overview" element={<FinanceOverview />} />
+          <Route path="/finance/transactions" element={<FinanceTransactions />} />
+          <Route path="/finance/accounts" element={<FinanceAccounts />} />
+          <Route path="/finance/reports" element={<FinanceReports />} />
           
           {/* Rules/Policy Pages */}
           <Route path="/rules" element={<Navigate to="/rules/terms" replace />} />
