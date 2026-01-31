@@ -342,6 +342,51 @@ export type Database = {
           },
         ]
       }
+      escrow_accounts: {
+        Row: {
+          available_balance: number
+          balance: number
+          created_at: string
+          id: string
+          pending_receive: number
+          pending_release: number
+          total_deposited: number
+          total_received: number
+          total_released: number
+          total_withdrawn: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          available_balance?: number
+          balance?: number
+          created_at?: string
+          id?: string
+          pending_receive?: number
+          pending_release?: number
+          total_deposited?: number
+          total_received?: number
+          total_released?: number
+          total_withdrawn?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          available_balance?: number
+          balance?: number
+          created_at?: string
+          id?: string
+          pending_receive?: number
+          pending_release?: number
+          total_deposited?: number
+          total_received?: number
+          total_released?: number
+          total_withdrawn?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       freelancer_profiles: {
         Row: {
           average_rating: number | null
@@ -391,6 +436,75 @@ export type Database = {
           role?: Database["public"]["Enums"]["freelancer_role"]
           skills?: string[] | null
           total_reviews?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      generated_reports: {
+        Row: {
+          created_at: string
+          date_from: string
+          date_to: string
+          file_format: string
+          file_url: string | null
+          id: string
+          report_name: string
+          report_type: Database["public"]["Enums"]["report_type"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          date_from: string
+          date_to: string
+          file_format?: string
+          file_url?: string | null
+          id?: string
+          report_name: string
+          report_type: Database["public"]["Enums"]["report_type"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          date_from?: string
+          date_to?: string
+          file_format?: string
+          file_url?: string | null
+          id?: string
+          report_name?: string
+          report_type?: Database["public"]["Enums"]["report_type"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      invoice_settings: {
+        Row: {
+          company_name: string | null
+          created_at: string
+          id: string
+          invoice_address: string | null
+          invoice_type: string
+          tax_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          company_name?: string | null
+          created_at?: string
+          id?: string
+          invoice_address?: string | null
+          invoice_type?: string
+          tax_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          company_name?: string | null
+          created_at?: string
+          id?: string
+          invoice_address?: string | null
+          invoice_type?: string
+          tax_id?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -796,6 +910,63 @@ export type Database = {
           },
         ]
       }
+      payment_methods: {
+        Row: {
+          account_last_four: string | null
+          account_name: string | null
+          bank_code: string | null
+          bank_name: string | null
+          card_brand: string | null
+          card_expiry_month: number | null
+          card_expiry_year: number | null
+          card_last_four: string | null
+          created_at: string
+          id: string
+          is_default: boolean
+          is_verified: boolean
+          nickname: string | null
+          type: Database["public"]["Enums"]["payment_method_type"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_last_four?: string | null
+          account_name?: string | null
+          bank_code?: string | null
+          bank_name?: string | null
+          card_brand?: string | null
+          card_expiry_month?: number | null
+          card_expiry_year?: number | null
+          card_last_four?: string | null
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          is_verified?: boolean
+          nickname?: string | null
+          type: Database["public"]["Enums"]["payment_method_type"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_last_four?: string | null
+          account_name?: string | null
+          bank_code?: string | null
+          bank_name?: string | null
+          card_brand?: string | null
+          card_expiry_month?: number | null
+          card_expiry_year?: number | null
+          card_last_four?: string | null
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          is_verified?: boolean
+          nickname?: string | null
+          type?: Database["public"]["Enums"]["payment_method_type"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1099,6 +1270,114 @@ export type Database = {
           },
         ]
       }
+      transactions: {
+        Row: {
+          amount: number
+          completed_at: string | null
+          counterparty_id: string | null
+          counterparty_name: string | null
+          created_at: string
+          description: string | null
+          fee: number
+          id: string
+          metadata: Json | null
+          net_amount: number
+          payment_method_id: string | null
+          related_milestone_id: string | null
+          related_project_id: string | null
+          status: Database["public"]["Enums"]["transaction_status"]
+          transaction_number: string
+          type: Database["public"]["Enums"]["transaction_type"]
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          completed_at?: string | null
+          counterparty_id?: string | null
+          counterparty_name?: string | null
+          created_at?: string
+          description?: string | null
+          fee?: number
+          id?: string
+          metadata?: Json | null
+          net_amount: number
+          payment_method_id?: string | null
+          related_milestone_id?: string | null
+          related_project_id?: string | null
+          status?: Database["public"]["Enums"]["transaction_status"]
+          transaction_number: string
+          type: Database["public"]["Enums"]["transaction_type"]
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          completed_at?: string | null
+          counterparty_id?: string | null
+          counterparty_name?: string | null
+          created_at?: string
+          description?: string | null
+          fee?: number
+          id?: string
+          metadata?: Json | null
+          net_amount?: number
+          payment_method_id?: string | null
+          related_milestone_id?: string | null
+          related_project_id?: string | null
+          status?: Database["public"]["Enums"]["transaction_status"]
+          transaction_number?: string
+          type?: Database["public"]["Enums"]["transaction_type"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transactions_related_milestone_id_fkey"
+            columns: ["related_milestone_id"]
+            isOneToOne: false
+            referencedRelation: "milestones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_related_project_id_fkey"
+            columns: ["related_project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      withdrawal_settings: {
+        Row: {
+          auto_withdraw: boolean
+          created_at: string
+          id: string
+          identity_type: string
+          updated_at: string
+          user_id: string
+          withdraw_frequency: string
+          withdraw_threshold: number
+        }
+        Insert: {
+          auto_withdraw?: boolean
+          created_at?: string
+          id?: string
+          identity_type?: string
+          updated_at?: string
+          user_id: string
+          withdraw_frequency?: string
+          withdraw_threshold?: number
+        }
+        Update: {
+          auto_withdraw?: boolean
+          created_at?: string
+          id?: string
+          identity_type?: string
+          updated_at?: string
+          user_id?: string
+          withdraw_frequency?: string
+          withdraw_threshold?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -1161,6 +1440,11 @@ export type Database = {
         | "team_accepted"
         | "system_announcement"
         | "account_security"
+      payment_method_type:
+        | "credit_card"
+        | "bank_transfer"
+        | "atm"
+        | "convenience"
       project_category:
         | "web_development"
         | "app_development"
@@ -1187,6 +1471,22 @@ export type Database = {
         | "diamond"
         | "master"
         | "grandmaster"
+      report_type:
+        | "income_expense"
+        | "project_reconcile"
+        | "monthly_summary"
+        | "annual_income"
+        | "invoice_list"
+      transaction_status: "pending" | "completed" | "failed" | "cancelled"
+      transaction_type:
+        | "deposit"
+        | "escrow"
+        | "release"
+        | "receive"
+        | "withdraw"
+        | "refund"
+        | "fee"
+        | "adjustment"
       user_role: "client" | "freelancer"
     }
     CompositeTypes: {
@@ -1376,6 +1676,12 @@ export const Constants = {
         "system_announcement",
         "account_security",
       ],
+      payment_method_type: [
+        "credit_card",
+        "bank_transfer",
+        "atm",
+        "convenience",
+      ],
       project_category: [
         "web_development",
         "app_development",
@@ -1404,6 +1710,24 @@ export const Constants = {
         "diamond",
         "master",
         "grandmaster",
+      ],
+      report_type: [
+        "income_expense",
+        "project_reconcile",
+        "monthly_summary",
+        "annual_income",
+        "invoice_list",
+      ],
+      transaction_status: ["pending", "completed", "failed", "cancelled"],
+      transaction_type: [
+        "deposit",
+        "escrow",
+        "release",
+        "receive",
+        "withdraw",
+        "refund",
+        "fee",
+        "adjustment",
       ],
       user_role: ["client", "freelancer"],
     },
