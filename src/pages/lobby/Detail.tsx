@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, Link, useSearchParams } from "react-router-dom";
+import { useParams, Link, useSearchParams, useLocation } from "react-router-dom";
 import { format } from "date-fns";
 import { zhTW } from "date-fns/locale";
 import {
@@ -180,11 +180,17 @@ const mockMessages = [
 export default function LobbyDetail() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const [room] = useState<LobbyRoom>(mockRoom);
   const [messages, setMessages] = useState(mockMessages);
   const [newMessage, setNewMessage] = useState("");
   const [applyModalOpen, setApplyModalOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState<FreelancerRole | null>(null);
+
+  // Determine back link based on referrer
+  const fromTeams = searchParams.get("from") === "teams" || location.state?.from === "teams";
+  const backLink = fromTeams ? "/teams" : "/lobby/browse";
+  const backLabel = fromTeams ? "返回我的隊伍" : "返回組隊大廳";
 
   // Mock current user (in real app, get from auth)
   const currentUserId = "user-1";
@@ -240,7 +246,7 @@ export default function LobbyDetail() {
   });
 
   return (
-    <LobbyRoomLayout backLink="/lobby/browse" backLabel="返回組隊大廳">
+    <LobbyRoomLayout backLink={backLink} backLabel={backLabel}>
       {/* Room Header */}
       <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
         <div className="flex items-start justify-between">

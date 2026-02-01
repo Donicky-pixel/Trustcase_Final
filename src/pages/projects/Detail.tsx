@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useSearchParams, useLocation } from "react-router-dom";
 import { ProjectsLayout } from "@/components/projects/ProjectsLayout";
 import { ProjectStatusBadge } from "@/components/projects/ProjectStatusBadge";
 import { MilestoneCard } from "@/components/projects/MilestoneCard";
@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  ChevronRight,
+  ArrowLeft,
   Heart,
   Share2,
   Clock,
@@ -205,11 +205,18 @@ const mockQA: ProjectQA[] = [
 
 export default function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
   const { toast } = useToast();
   const [project, setProject] = useState<Project | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isFavorited, setIsFavorited] = useState(false);
   const [showBidModal, setShowBidModal] = useState(false);
+
+  // Determine back link based on referrer
+  const fromMine = searchParams.get("from") === "mine" || location.state?.from === "mine";
+  const backLink = fromMine ? "/projects/mine" : "/projects/browse";
+  const backLabel = fromMine ? "返回我的案件" : "返回案件大廳";
 
   // Bid form state
   const [bidAmount, setBidAmount] = useState("");
@@ -299,14 +306,15 @@ export default function ProjectDetail() {
 
   return (
     <ProjectsLayout>
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-sm text-gray-500 mb-6">
-        <Link to="/projects/browse" className="hover:text-primary-600">
-          案件大廳
-        </Link>
-        <ChevronRight className="w-4 h-4" />
-        <span className="text-gray-900 truncate max-w-[200px]">{project.title}</span>
-      </nav>
+      {/* Back Button */}
+      <div className="mb-4">
+        <Button variant="ghost" size="sm" asChild className="gap-1 text-gray-500 hover:text-gray-900 -ml-2">
+          <Link to={backLink}>
+            <ArrowLeft className="w-4 h-4" />
+            {backLabel}
+          </Link>
+        </Button>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Content */}
