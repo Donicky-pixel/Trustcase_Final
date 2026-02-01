@@ -3,7 +3,6 @@ import { useParams, Link, useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 import { zhTW } from "date-fns/locale";
 import {
-  ChevronRight,
   Users,
   Target,
   DollarSign,
@@ -14,8 +13,7 @@ import {
   MessageCircle,
   Send,
 } from "lucide-react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { LobbyRoomLayout } from "@/components/lobby/LobbyRoomLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -242,356 +240,374 @@ export default function LobbyDetail() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Header />
-
-      <main className="flex-1">
-        {/* Breadcrumb */}
-        <div className="bg-background border-b border-gray-200">
-          <div className="container-tight py-3">
-            <nav className="flex items-center gap-2 text-sm text-gray-500">
-              <Link to="/lobby/browse" className="hover:text-primary">
-                組隊大廳
-              </Link>
-              <ChevronRight className="w-4 h-4" />
-              <span className="text-gray-900">{room.name}</span>
-            </nav>
+    <LobbyRoomLayout backLink="/lobby/browse" backLabel="返回組隊大廳">
+      {/* Room Header */}
+      <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
+        <div className="flex items-start justify-between">
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <Target className="w-6 h-6 text-primary" />
+              <h1 className="text-2xl font-bold text-gray-900">{room.name}</h1>
+              <RoomStatusBadge status={room.status} />
+            </div>
+            <p className="text-gray-600">
+              由 @{room.owner_profile?.display_name} 建立 ·{" "}
+              {format(new Date(room.created_at), "yyyy-MM-dd", {
+                locale: zhTW,
+              })}
+            </p>
           </div>
         </div>
+      </div>
 
-        {/* Room Header */}
-        <div className="bg-background border-b border-gray-200">
-          <div className="container-tight py-6">
-            <div className="flex items-start justify-between">
-              <div>
-                <div className="flex items-center gap-3 mb-2">
-                  <Target className="w-6 h-6 text-primary" />
-                  <h1 className="text-h2 text-gray-900">{room.name}</h1>
-                  <RoomStatusBadge status={room.status} />
+      {/* Main Content */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Left Column */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Project & Owner Info */}
+          <div className="grid gap-6 md:grid-cols-2">
+            {/* Target Project */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">目標案件資訊</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div>
+                  <p className="font-medium text-gray-900">
+                    {room.target_project?.title}
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    案主：{room.target_project?.client_name || "匿名"}
+                  </p>
                 </div>
-                <p className="text-body text-gray-600">
-                  由 @{room.owner_profile?.display_name} 建立 ·{" "}
-                  {format(new Date(room.created_at), "yyyy-MM-dd", {
-                    locale: zhTW,
-                  })}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+                <div className="text-sm text-gray-600">
+                  <p>
+                    預算：NT${" "}
+                    {(room.target_project?.budget_min || 0).toLocaleString()}{" "}
+                    ~{" "}
+                    {(room.target_project?.budget_max || 0).toLocaleString()}
+                  </p>
+                  <p>工期：{room.target_project?.duration_weeks} 週</p>
+                </div>
+                <Button variant="outline" size="sm" className="w-full" asChild>
+                  <Link to={`/projects/${room.target_project_id}`}>
+                    查看案件詳情
+                    <ExternalLink className="w-4 h-4 ml-2" />
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
 
-        {/* Main Content */}
-        <div className="container-tight py-8">
-          <div className="grid gap-6 lg:grid-cols-3">
-            {/* Left Column */}
-            <div className="lg:col-span-2 space-y-6">
-              {/* Project & Owner Info */}
-              <div className="grid gap-6 md:grid-cols-2">
-                {/* Target Project */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">目標案件資訊</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div>
-                      <p className="font-medium text-gray-900">
-                        {room.target_project?.title}
-                      </p>
-                      <p className="text-sm text-gray-500">
-                        案主：{room.target_project?.client_name || "匿名"}
-                      </p>
-                    </div>
-                    <div className="text-sm text-gray-600">
-                      <p>
-                        預算：NT${" "}
-                        {(room.target_project?.budget_min || 0).toLocaleString()}{" "}
-                        ~{" "}
-                        {(room.target_project?.budget_max || 0).toLocaleString()}
-                      </p>
-                      <p>工期：{room.target_project?.duration_weeks} 週</p>
-                    </div>
-                    <Button variant="outline" size="sm" className="w-full" asChild>
-                      <Link to={`/projects/${room.target_project_id}`}>
-                        查看案件詳情
-                        <ExternalLink className="w-4 h-4 ml-2" />
-                      </Link>
-                    </Button>
-                  </CardContent>
-                </Card>
-
-                {/* Owner Info */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">房主資訊</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="flex items-center gap-3">
-                      <Avatar className="h-12 w-12">
-                        <AvatarImage
-                          src={room.owner_profile?.avatar_url || undefined}
-                        />
-                        <AvatarFallback>
-                          {room.owner_profile?.display_name?.[0] || "?"}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="font-medium text-gray-900">
-                          {room.owner_profile?.display_name}
-                        </p>
-                        <p className="text-sm text-gray-500">
-                          {rankTierEmoji[room.owner_freelancer_profile?.rank_tier || "iron"]}{" "}
-                          {rankTierLabels[room.owner_freelancer_profile?.rank_tier || "iron"]} ·
-                          準時率 {room.owner_freelancer_profile?.on_time_rate}%
-                        </p>
-                      </div>
-                    </div>
-                    <p className="text-sm text-gray-600">
-                      完成 {room.owner_freelancer_profile?.completed_projects} 案
+            {/* Owner Info */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">房主資訊</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <Avatar className="h-12 w-12">
+                    <AvatarImage
+                      src={room.owner_profile?.avatar_url || undefined}
+                    />
+                    <AvatarFallback>
+                      {room.owner_profile?.display_name?.[0] || "?"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-medium text-gray-900">
+                      {room.owner_profile?.display_name}
                     </p>
-                    <Button variant="outline" size="sm" className="w-full">
-                      查看資料
-                    </Button>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Members Table */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">
-                    成員配置 ({filledSlots}/{totalSlots})
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>角色</TableHead>
-                        <TableHead>成員</TableHead>
-                        <TableHead>牌位</TableHead>
-                        <TableHead>準時率</TableHead>
-                        <TableHead>分潤</TableHead>
-                        <TableHead>操作</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {room.roles?.map((roleSlot) => {
-                        const member = room.members?.find(
-                          (m) => m.role === roleSlot.role
-                        );
-                        const isFilled = !!member;
-
-                        return (
-                          <TableRow key={roleSlot.id}>
-                            <TableCell>
-                              <RoleSlot
-                                role={roleSlot.role}
-                                filled={isFilled}
-                                member={member}
-                                size="sm"
-                              />
-                            </TableCell>
-                            <TableCell>
-                              {isFilled ? (
-                                <span className="font-medium">
-                                  @{member.profile?.display_name}
-                                </span>
-                              ) : (
-                                <span className="text-gray-400">[缺口]</span>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              {isFilled ? (
-                                <span>
-                                  {rankTierEmoji[member.freelancer_profile?.rank_tier || "iron"]}{" "}
-                                  {rankTierLabels[member.freelancer_profile?.rank_tier || "iron"]}
-                                </span>
-                              ) : (
-                                <span className="text-gray-500">
-                                  要求 {rankTierEmoji[roleSlot.min_rank_tier]}+
-                                </span>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              {isFilled ? (
-                                <span>
-                                  {member.freelancer_profile?.on_time_rate}%
-                                </span>
-                              ) : (
-                                <span className="text-gray-500">
-                                  ≥{roleSlot.min_on_time_rate}%
-                                </span>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              {roleSlot.profit_share_percentage}%
-                            </TableCell>
-                            <TableCell>
-                              {isFilled ? (
-                                member.user_id === room.owner_id ? (
-                                  <Badge variant="outline">房主</Badge>
-                                ) : isOwner ? (
-                                  <Button variant="ghost" size="sm">
-                                    <UserMinus className="w-4 h-4" />
-                                  </Button>
-                                ) : null
-                              ) : (
-                                <Button
-                                  size="sm"
-                                  onClick={() => handleApplyClick(roleSlot.role)}
-                                >
-                                  申請
-                                </Button>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-
-              {/* Requirements */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">門檻設定</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2 text-sm text-gray-600">
-                    <li className="flex items-center gap-2">
-                      <Shield className="w-4 h-4 text-gray-400" />
-                      最低牌位：{rankTierEmoji[room.min_rank_tier]}{" "}
-                      {rankTierLabels[room.min_rank_tier]} 以上
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-gray-400" />
-                      最低準時率：{room.min_on_time_rate}%
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Target className="w-4 h-4 text-gray-400" />
-                      最低一次驗收率：{room.min_first_pass_rate}%
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-
-              {/* Chat (for members) */}
-              {isMember && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <MessageCircle className="w-5 h-5" />
-                      房間討論區
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ScrollArea className="h-64 mb-4 pr-4">
-                      <div className="space-y-4">
-                        {messages.map((msg) => (
-                          <div key={msg.id} className="flex gap-3">
-                            <Avatar className="h-8 w-8 flex-shrink-0">
-                              <AvatarFallback>{msg.sender_name[0]}</AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <div className="flex items-center gap-2 mb-1">
-                                <span className="text-sm font-medium">
-                                  {msg.sender_name}
-                                </span>
-                                <span className="text-xs text-gray-400">
-                                  {format(new Date(msg.created_at), "HH:mm")}
-                                </span>
-                              </div>
-                              <p className="text-sm text-gray-700">{msg.content}</p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </ScrollArea>
-                    <div className="flex gap-2">
-                      <Input
-                        placeholder="輸入訊息..."
-                        value={newMessage}
-                        onChange={(e) => setNewMessage(e.target.value)}
-                        onKeyDown={(e) =>
-                          e.key === "Enter" && handleSendMessage()
-                        }
-                      />
-                      <Button onClick={handleSendMessage}>
-                        <Send className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-
-            {/* Right Column */}
-            <div className="space-y-6">
-              {/* Apply buttons for non-members */}
-              {!isMember && vacancies && vacancies.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">申請加入</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {vacancies.map((vacancy) => (
-                      <Button
-                        key={vacancy.id}
-                        variant="outline"
-                        className="w-full justify-start"
-                        onClick={() => handleApplyClick(vacancy.role)}
-                      >
-                        申請加入 {freelancerRoleLabels[vacancy.role]} 角色
-                      </Button>
-                    ))}
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Ready Check for members */}
-              {isMember && room.members && (
-                <ReadyCheckPanel
-                  members={room.members}
-                  ownerId={room.owner_id}
-                  currentUserId={currentUserId}
-                  isOwner={isOwner}
-                  onToggleReady={() => {
-                    // Toggle ready in real implementation
-                  }}
-                  onResetReadyCheck={() => {
-                    // Reset ready check
-                  }}
-                  onSubmitBid={() => {
-                    // Submit team bid
-                  }}
-                />
-              )}
-
-              {/* Profit Rules */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">分潤規則</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2 text-sm text-gray-600">
-                    <li className="flex items-center gap-2">
-                      <DollarSign className="w-4 h-4 text-gray-400" />
-                      按角色比例分配
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-gray-400" />
-                      里程碑完成後自動分潤
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-            </div>
+                    <p className="text-sm text-gray-500">
+                      {rankTierEmoji[room.owner_freelancer_profile?.rank_tier || "iron"]}{" "}
+                      {rankTierLabels[room.owner_freelancer_profile?.rank_tier || "iron"]} ·
+                      準時率 {room.owner_freelancer_profile?.on_time_rate}%
+                    </p>
+                  </div>
+                </div>
+                <p className="text-sm text-gray-600">
+                  完成 {room.owner_freelancer_profile?.completed_projects} 案
+                </p>
+                <Button variant="outline" size="sm" className="w-full">
+                  查看資料
+                </Button>
+              </CardContent>
+            </Card>
           </div>
-        </div>
-      </main>
 
-      <Footer />
+          {/* Members Table */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">
+                成員配置 ({filledSlots}/{totalSlots})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>角色</TableHead>
+                    <TableHead>成員</TableHead>
+                    <TableHead>牌位</TableHead>
+                    <TableHead>準時率</TableHead>
+                    <TableHead>分潤</TableHead>
+                    <TableHead>操作</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {room.roles?.map((roleSlot) => {
+                    const member = room.members?.find(
+                      (m) => m.role === roleSlot.role
+                    );
+                    const isFilled = !!member;
+
+                    return (
+                      <TableRow key={roleSlot.id}>
+                        <TableCell>
+                          <RoleSlot
+                            role={roleSlot.role}
+                            filled={isFilled}
+                            member={member}
+                            size="sm"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          {isFilled ? (
+                            <span className="font-medium">
+                              @{member.profile?.display_name}
+                            </span>
+                          ) : (
+                            <span className="text-gray-400">[缺口]</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {isFilled ? (
+                            <span>
+                              {rankTierEmoji[member.freelancer_profile?.rank_tier || "iron"]}{" "}
+                              {rankTierLabels[member.freelancer_profile?.rank_tier || "iron"]}
+                            </span>
+                          ) : (
+                            <span className="text-gray-500">
+                              要求 {rankTierEmoji[roleSlot.min_rank_tier]}+
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {isFilled ? (
+                            <span>
+                              {member.freelancer_profile?.on_time_rate}%
+                            </span>
+                          ) : (
+                            <span className="text-gray-500">
+                              ≥{roleSlot.min_on_time_rate}%
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {roleSlot.profit_share_percentage}%
+                        </TableCell>
+                        <TableCell>
+                          {isFilled ? (
+                            member.user_id === room.owner_id ? (
+                              <Badge variant="outline">房主</Badge>
+                            ) : isOwner ? (
+                              <Button variant="ghost" size="sm">
+                                <UserMinus className="w-4 h-4" />
+                              </Button>
+                            ) : null
+                          ) : (
+                            <Button
+                              size="sm"
+                              onClick={() => handleApplyClick(roleSlot.role)}
+                            >
+                              申請
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {/* Requirements */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">門檻設定</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2 text-sm text-gray-600">
+                <li className="flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-gray-400" />
+                  最低牌位：{rankTierEmoji[room.min_rank_tier]}{" "}
+                  {rankTierLabels[room.min_rank_tier]} 以上
+                </li>
+                <li className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-gray-400" />
+                  最低準時率：{room.min_on_time_rate}%
+                </li>
+                <li className="flex items-center gap-2">
+                  <Target className="w-4 h-4 text-gray-400" />
+                  最低一次驗收率：{room.min_first_pass_rate}%
+                </li>
+              </ul>
+            </CardContent>
+          </Card>
+
+          {/* Chat (for members) */}
+          {isMember && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <MessageCircle className="w-5 h-5" />
+                  房間討論區
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ScrollArea className="h-60 border rounded-lg p-3 mb-3">
+                  <div className="space-y-3">
+                    {messages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className={`flex gap-2 ${
+                          msg.sender_id === currentUserId
+                            ? "flex-row-reverse"
+                            : ""
+                        }`}
+                      >
+                        <Avatar className="h-8 w-8">
+                          <AvatarFallback>{msg.sender_name[0]}</AvatarFallback>
+                        </Avatar>
+                        <div
+                          className={`max-w-[70%] rounded-lg px-3 py-2 ${
+                            msg.sender_id === currentUserId
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-gray-100"
+                          }`}
+                        >
+                          <p className="text-sm">{msg.content}</p>
+                          <p className="text-xs opacity-60 mt-1">
+                            {format(new Date(msg.created_at), "HH:mm")}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="輸入訊息..."
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
+                  />
+                  <Button onClick={handleSendMessage}>
+                    <Send className="w-4 h-4" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        {/* Right Column (Sidebar) */}
+        <div className="space-y-6">
+          {/* Ready Check Panel (for members) */}
+          {isMember && room.status === "recruiting" && (
+            <ReadyCheckPanel
+              members={room.members || []}
+              ownerId={room.owner_id}
+              currentUserId={currentUserId}
+              isOwner={isOwner}
+              onToggleReady={() => console.log("Toggle ready")}
+              onResetReadyCheck={() => console.log("Reset ready check")}
+              onSubmitBid={() => console.log("Submit bid")}
+            />
+          )}
+
+          {/* Description */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">房間說明</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-gray-600">{room.description}</p>
+            </CardContent>
+          </Card>
+
+          {/* Quick Stats */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">統計資訊</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-gray-500 flex items-center gap-2">
+                  <Users className="w-4 h-4" />
+                  成員數
+                </span>
+                <span className="font-medium">
+                  {filledSlots}/{totalSlots}
+                </span>
+              </div>
+              <Separator />
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-gray-500 flex items-center gap-2">
+                  <DollarSign className="w-4 h-4" />
+                  預估預算
+                </span>
+                <span className="font-medium">
+                  NT$ {(room.target_project?.budget_max || 0).toLocaleString()}
+                </span>
+              </div>
+              <Separator />
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-gray-500 flex items-center gap-2">
+                  <Clock className="w-4 h-4" />
+                  預估工期
+                </span>
+                <span className="font-medium">
+                  {room.target_project?.duration_weeks} 週
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Vacancies */}
+          {vacancies && vacancies.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">目前缺口</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {vacancies.map((v) => (
+                  <div
+                    key={v.id}
+                    className="flex items-center justify-between"
+                  >
+                    <div>
+                      <p className="font-medium text-sm">
+                        {freelancerRoleLabels[v.role]}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        分潤 {v.profit_share_percentage}%
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleApplyClick(v.role)}
+                    >
+                      申請
+                    </Button>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
 
       {/* Apply Modal */}
       {selectedRole && (
@@ -604,19 +620,19 @@ export default function LobbyDetail() {
               room.roles?.find((r) => r.role === selectedRole)?.min_rank_tier ||
               "iron",
             min_on_time_rate:
-              room.roles?.find((r) => r.role === selectedRole)?.min_on_time_rate ||
-              0,
+              room.roles?.find((r) => r.role === selectedRole)
+                ?.min_on_time_rate || 0,
           }}
           userQualifications={{
-            rank_tier: "gold" as RankTier,
-            on_time_rate: 92,
+            rank_tier: "gold",
+            on_time_rate: 95,
           }}
           onSubmit={(data) => {
-            console.log("Apply submitted:", data);
+            console.log("Application submitted:", data);
             setApplyModalOpen(false);
           }}
         />
       )}
-    </div>
+    </LobbyRoomLayout>
   );
 }
