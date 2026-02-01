@@ -188,9 +188,9 @@ export default function LobbyDetail() {
   const [selectedRole, setSelectedRole] = useState<FreelancerRole | null>(null);
 
   // Determine back link based on referrer
-  const fromTeams = searchParams.get("from") === "teams" || location.state?.from === "teams";
-  const backLink = fromTeams ? "/teams" : "/lobby/browse";
-  const backLabel = fromTeams ? "返回我的隊伍" : "返回組隊大廳";
+  const fromParam = searchParams.get("from") || location.state?.from;
+  const backLink = fromParam === "teams" ? "/teams" : fromParam === "client-teams" ? "/teams" : "/lobby/browse";
+  const backLabel = fromParam === "teams" ? "返回我的隊伍" : fromParam === "client-teams" ? "返回組隊狀況" : "返回組隊大廳";
 
   // Mock current user (in real app, get from auth)
   const currentUserId = "user-1";

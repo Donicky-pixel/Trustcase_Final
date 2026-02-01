@@ -432,7 +432,7 @@ export default function TeamsIndex() {
 
                   {/* Action */}
                   <Button variant="outline" size="sm" className="w-full" asChild>
-                    <Link to={`/lobby/${team.room.id}`}>
+                    <Link to={`/lobby/${team.room.id}?from=client-teams`}>
                       <Eye className="w-4 h-4 mr-2" />
                       查看詳情
                     </Link>
