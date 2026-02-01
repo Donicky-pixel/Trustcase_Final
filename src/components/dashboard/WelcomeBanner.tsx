@@ -42,7 +42,7 @@ export function WelcomeBanner({ displayName, role, todoCount }: WelcomeBannerPro
               className="bg-white text-primary-600 hover:bg-primary-50"
               asChild
             >
-              <Link to="/dashboard/projects/new">
+              <Link to="/projects/create">
                 <Plus className="w-4 h-4 mr-2" />
                 發布新案件
               </Link>
@@ -54,7 +54,7 @@ export function WelcomeBanner({ displayName, role, todoCount }: WelcomeBannerPro
                 className="bg-white text-primary-600 hover:bg-primary-50"
                 asChild
               >
-                <Link to="/explore/projects">
+                <Link to="/projects/browse">
                   <Search className="w-4 h-4 mr-2" />
                   瀏覽案件
                 </Link>
@@ -64,7 +64,7 @@ export function WelcomeBanner({ displayName, role, todoCount }: WelcomeBannerPro
                 className="bg-white/20 text-white hover:bg-white/30"
                 asChild
               >
-                <Link to="/explore/lobby">
+                <Link to="/lobby/browse">
                   <Users className="w-4 h-4 mr-2" />
                   查看組隊大廳
                 </Link>

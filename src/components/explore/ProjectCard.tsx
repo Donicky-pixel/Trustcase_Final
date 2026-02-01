@@ -130,7 +130,7 @@ export function ProjectCard({
       {/* Footer */}
       <div className="pt-4 border-t border-gray-100">
         <Button variant="outline" className="w-full" asChild>
-          <Link to={`/explore/projects/${id}`}>查看詳情</Link>
+          <Link to={`/projects/${id}`}>查看詳情</Link>
         </Button>
       </div>
     </div>

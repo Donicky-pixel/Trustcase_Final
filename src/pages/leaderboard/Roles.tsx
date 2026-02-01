@@ -129,7 +129,7 @@ export default function LeaderboardRoles() {
                 此角色類別尚未累積足夠的交付數據。成為第一個登上榜單的人！
               </p>
               <Button asChild>
-                <Link to="/explore/projects">立即接案</Link>
+                <Link to="/projects/browse">立即接案</Link>
               </Button>
             </CardContent>
           </Card>

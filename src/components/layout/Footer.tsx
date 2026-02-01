@@ -4,26 +4,26 @@ const footerLinks = {
   platform: {
     title: "平台",
     links: [
-      { label: "探索案件", href: "/projects" },
+      { label: "探索案件", href: "/projects/browse" },
       { label: "人才列表", href: "/talents" },
-      { label: "組隊大廳", href: "/raid-lobby" },
+      { label: "組隊大廳", href: "/lobby/browse" },
       { label: "排行榜", href: "/leaderboard" },
     ],
   },
   support: {
     title: "支援",
     links: [
-      { label: "幫助中心", href: "/help" },
-      { label: "聯絡我們", href: "/contact" },
-      { label: "常見問題", href: "/faq" },
+      { label: "幫助中心", href: "/community/knowledge" },
+      { label: "聯絡我們", href: "/community/social" },
+      { label: "常見問題", href: "/community/knowledge" },
     ],
   },
   legal: {
     title: "法律",
     links: [
-      { label: "使用條款", href: "/terms" },
-      { label: "隱私權政策", href: "/privacy" },
-      { label: "託管政策", href: "/escrow-policy" },
+      { label: "使用條款", href: "/rules/terms" },
+      { label: "隱私權政策", href: "/rules/privacy" },
+      { label: "託管政策", href: "/rules/escrow-policy" },
     ],
   },
 };

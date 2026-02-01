@@ -163,7 +163,7 @@ export function TalentCardAuth({
       {/* CTA */}
       <div className="flex gap-2 w-full mt-auto">
         <Button variant="outline" className="flex-1" asChild>
-          <Link to={`/talents/${userId}`}>查看資料</Link>
+          <Link to={`/talents/${id}`}>查看資料</Link>
         </Button>
         <Button className="flex-1" onClick={() => onInvite?.(id)}>
           邀請投標
