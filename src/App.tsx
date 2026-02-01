@@ -59,6 +59,11 @@ import ProfileKyc from "./pages/profile/Kyc";
 import ProfileStats from "./pages/profile/Stats";
 import ProfileLeaderboard from "./pages/profile/Leaderboard";
 import ProfileSettings from "./pages/profile/Settings";
+// Community Module
+import CommunityMbti from "./pages/community/Mbti";
+import CommunityLearning from "./pages/community/Learning";
+import CommunitySocial from "./pages/community/Social";
+import CommunityKnowledge from "./pages/community/Knowledge";
 
 const queryClient = new QueryClient();
 
@@ -150,6 +155,13 @@ const App = () => (
           <Route path="/profile/stats" element={<ProfileStats />} />
           <Route path="/profile/leaderboard" element={<ProfileLeaderboard />} />
           <Route path="/profile/settings" element={<ProfileSettings />} />
+          
+          {/* Community Module */}
+          <Route path="/community" element={<Navigate to="/community/mbti" replace />} />
+          <Route path="/community/mbti" element={<CommunityMbti />} />
+          <Route path="/community/learning" element={<CommunityLearning />} />
+          <Route path="/community/social" element={<CommunitySocial />} />
+          <Route path="/community/knowledge" element={<CommunityKnowledge />} />
           
           {/* Legacy redirects */}
           <Route path="/raid-lobby" element={<Navigate to="/lobby/browse" replace />} />
