@@ -39,6 +39,7 @@ import ProjectsBrowse from "./pages/projects/Browse";
 import ProjectDetail from "./pages/projects/Detail";
 import ProjectsMine from "./pages/projects/Mine";
 import ProjectCreate from "./pages/projects/Create";
+import ProjectBids from "./pages/projects/Bids";
 import ProjectRoom from "./pages/projects/Room";
 import RoomOverview from "./pages/projects/room/Overview";
 import RoomCandidates from "./pages/projects/room/Candidates";
@@ -114,7 +115,9 @@ const App = () => (
           <Route path="/projects" element={<Navigate to="/projects/browse" replace />} />
           <Route path="/projects/browse" element={<ProjectsBrowse />} />
           <Route path="/projects/mine" element={<ProjectsMine />} />
+          <Route path="/projects/create" element={<ProjectCreate />} />
           <Route path="/projects/:id" element={<ProjectDetail />} />
+          <Route path="/projects/:id/bids" element={<ProjectBids />} />
           <Route path="/projects/:id/room" element={<ProjectRoom />}>
             <Route index element={<RoomOverview />} />
             <Route path="candidates" element={<RoomCandidates />} />
