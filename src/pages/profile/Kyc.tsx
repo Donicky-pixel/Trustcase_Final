@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ProfileLayout } from "@/components/profile/ProfileLayout";
+import { ProfileLayoutAuth } from "@/components/profile/ProfileLayoutAuth";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -115,11 +115,11 @@ export default function ProfileKyc() {
 
   if (authLoading || isLoading) {
     return (
-      <ProfileLayout title="KYC 驗證">
+      <ProfileLayoutAuth title="KYC 驗證">
         <div className="flex items-center justify-center py-12">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
         </div>
-      </ProfileLayout>
+      </ProfileLayoutAuth>
     );
   }
 
@@ -129,7 +129,7 @@ export default function ProfileKyc() {
   const isRejected = kyc?.status === "rejected";
 
   return (
-    <ProfileLayout title="KYC 驗證">
+    <ProfileLayoutAuth title="KYC 驗證">
       <div className="space-y-6">
         {/* Status Card */}
         <Card>
@@ -284,6 +284,6 @@ export default function ProfileKyc() {
           </Card>
         )}
       </div>
-    </ProfileLayout>
+    </ProfileLayoutAuth>
   );
 }

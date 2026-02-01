@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { MessagesLayout } from "@/components/messages/MessagesLayout";
+import { MessagesLayoutAuth } from "@/components/messages/MessagesLayoutAuth";
 import { NotificationSettingsForm } from "@/components/messages/NotificationSettingsForm";
 import { NotificationSettings } from "@/types/messages";
 
@@ -25,13 +25,13 @@ export default function MessagesSettings() {
   };
 
   return (
-    <MessagesLayout>
+    <MessagesLayoutAuth>
       <div className="border border-gray-200 rounded-lg bg-background">
         <NotificationSettingsForm
           initialSettings={defaultSettings}
           onSave={handleSave}
         />
       </div>
-    </MessagesLayout>
+    </MessagesLayoutAuth>
   );
 }

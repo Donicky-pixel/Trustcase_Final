@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { MessagesLayout } from "@/components/messages/MessagesLayout";
+import { MessagesLayoutAuth } from "@/components/messages/MessagesLayoutAuth";
 import { MessagesSidebar } from "@/components/messages/MessagesSidebar";
 import { NotificationList } from "@/components/messages/NotificationList";
 import { Notification, Conversation } from "@/types/messages";
@@ -105,8 +105,8 @@ export default function MessagesNotifications() {
   // Mobile: show only notification list
   if (isMobile) {
     return (
-      <MessagesLayout>
-        <div className="h-[calc(100vh-200px)]">
+      <MessagesLayoutAuth>
+        <div className="h-[calc(100vh-280px)]">
           <MessagesSidebar
             conversations={mockConversations}
             inboxUnreadCount={inboxUnreadCount}
@@ -115,14 +115,14 @@ export default function MessagesNotifications() {
             onSearch={() => {}}
           />
         </div>
-      </MessagesLayout>
+      </MessagesLayoutAuth>
     );
   }
 
   // Desktop: side-by-side
   return (
-    <MessagesLayout>
-      <div className="flex h-[calc(100vh-200px)] border border-gray-200 rounded-lg overflow-hidden">
+    <MessagesLayoutAuth>
+      <div className="flex h-[calc(100vh-280px)] border border-gray-200 rounded-lg overflow-hidden">
         <MessagesSidebar
           conversations={mockConversations}
           inboxUnreadCount={inboxUnreadCount}
@@ -136,6 +136,6 @@ export default function MessagesNotifications() {
           onMarkAllAsRead={handleMarkAllAsRead}
         />
       </div>
-    </MessagesLayout>
+    </MessagesLayoutAuth>
   );
 }

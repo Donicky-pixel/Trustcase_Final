@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { MessagesLayout } from "@/components/messages/MessagesLayout";
+import { MessagesLayoutAuth } from "@/components/messages/MessagesLayoutAuth";
 import { MessagesSidebar } from "@/components/messages/MessagesSidebar";
 import { ConversationView } from "@/components/messages/ConversationView";
 import { Conversation, Message } from "@/types/messages";
@@ -153,8 +153,8 @@ export default function MessagesInbox() {
   if (isMobile) {
     if (selectedConversationId) {
       return (
-        <MessagesLayout>
-          <div className="flex flex-col h-[calc(100vh-200px)]">
+        <MessagesLayoutAuth>
+          <div className="flex flex-col h-[calc(100vh-280px)]">
             <button
               onClick={() => setSelectedConversationId(undefined)}
               className="p-2 text-primary hover:underline text-left"
@@ -168,12 +168,12 @@ export default function MessagesInbox() {
               onSendMessage={handleSendMessage}
             />
           </div>
-        </MessagesLayout>
+        </MessagesLayoutAuth>
       );
     }
     return (
-      <MessagesLayout>
-        <div className="h-[calc(100vh-200px)]">
+      <MessagesLayoutAuth>
+        <div className="h-[calc(100vh-280px)]">
           <MessagesSidebar
             conversations={conversations}
             inboxUnreadCount={inboxUnreadCount}
@@ -183,14 +183,14 @@ export default function MessagesInbox() {
             onSearch={handleSearch}
           />
         </div>
-      </MessagesLayout>
+      </MessagesLayoutAuth>
     );
   }
 
   // Desktop: side-by-side
   return (
-    <MessagesLayout>
-      <div className="flex h-[calc(100vh-200px)] border border-gray-200 rounded-lg overflow-hidden">
+    <MessagesLayoutAuth>
+      <div className="flex h-[calc(100vh-280px)] border border-gray-200 rounded-lg overflow-hidden">
         <MessagesSidebar
           conversations={conversations}
           inboxUnreadCount={inboxUnreadCount}
@@ -206,6 +206,6 @@ export default function MessagesInbox() {
           onSendMessage={handleSendMessage}
         />
       </div>
-    </MessagesLayout>
+    </MessagesLayoutAuth>
   );
 }
