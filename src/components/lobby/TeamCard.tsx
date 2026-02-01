@@ -183,7 +183,7 @@ export function TeamCard({
           {status === "forming" || status === "ready" ? (
             <>
               <Button variant="outline" className="flex-1" asChild>
-                <Link to={`/lobby/${room.id}`}>進入房間</Link>
+                <Link to={`/lobby/${room.id}?from=teams`}>進入房間</Link>
               </Button>
               <Button
                 variant="ghost"
@@ -195,7 +195,7 @@ export function TeamCard({
             </>
           ) : status === "applied" || status === "shortlisted" ? (
             <Button variant="outline" className="w-full" asChild>
-              <Link to={`/lobby/${room.id}`}>查看投標詳情</Link>
+              <Link to={`/lobby/${room.id}?from=teams`}>查看投標詳情</Link>
             </Button>
           ) : status === "selected" ? (
             <Button className="w-full" asChild>

@@ -239,7 +239,7 @@ export default function ProjectsMine() {
 
                       {/* Title */}
                       <Link
-                        to={`/projects/${project.id}`}
+                        to={`/projects/${project.id}?from=mine`}
                         className="block font-semibold text-lg text-gray-900 hover:text-primary-600 transition-colors mb-1"
                       >
                         {project.title}
