@@ -33,7 +33,7 @@ const clientAlerts: SystemAlert[] = [
     title: "KYC 未完成",
     description: "完成身份驗證以啟用完整功能",
     actionLabel: "前往驗證",
-    actionHref: "/dashboard/settings/kyc",
+    actionHref: "/profile/kyc",
   },
   {
     id: "payment",
@@ -42,7 +42,7 @@ const clientAlerts: SystemAlert[] = [
     title: "付款方式未設定",
     description: "設定付款方式以開始發案",
     actionLabel: "設定付款",
-    actionHref: "/dashboard/wallet/payment-methods",
+    actionHref: "/finance/accounts",
   },
 ];
 
@@ -54,7 +54,7 @@ const freelancerAlerts: SystemAlert[] = [
     title: "KYC 未完成",
     description: "完成身份驗證以啟用完整功能",
     actionLabel: "前往驗證",
-    actionHref: "/dashboard/settings/kyc",
+    actionHref: "/profile/kyc",
   },
   {
     id: "receiving",
@@ -63,7 +63,7 @@ const freelancerAlerts: SystemAlert[] = [
     title: "收款帳戶未設定",
     description: "設定收款帳戶以接收款項",
     actionLabel: "設定收款",
-    actionHref: "/dashboard/wallet/receiving",
+    actionHref: "/finance/accounts",
   },
   {
     id: "profile",
@@ -72,7 +72,7 @@ const freelancerAlerts: SystemAlert[] = [
     title: "個人資料不完整",
     description: "完善資料以提升媒合機會",
     actionLabel: "編輯資料",
-    actionHref: "/dashboard/profile",
+    actionHref: "/profile/edit",
   },
 ];
 

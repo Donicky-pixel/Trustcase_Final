@@ -50,7 +50,7 @@ export function YourRanking({ isLoggedIn, ranking, change }: YourRankingProps) {
             完成更多專案以獲得排名資格
           </p>
           <Button asChild>
-            <Link to="/explore/projects">開始接案</Link>
+            <Link to="/projects/browse">開始接案</Link>
           </Button>
         </CardContent>
       </Card>
@@ -87,7 +87,7 @@ export function YourRanking({ isLoggedIn, ranking, change }: YourRankingProps) {
             </div>
           </div>
           <Button asChild variant="outline">
-            <Link to="/dashboard/stats">查看完整戰績</Link>
+            <Link to="/profile/stats">查看完整戰績</Link>
           </Button>
         </div>
       </CardContent>

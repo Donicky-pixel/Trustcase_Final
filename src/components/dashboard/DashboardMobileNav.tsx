@@ -10,9 +10,9 @@ import {
 
 const mobileNavItems = [
   { icon: LayoutDashboard, label: "首頁", href: "/dashboard" },
-  { icon: FileText, label: "案件", href: "/dashboard/projects" },
+  { icon: FileText, label: "案件", href: "/projects/mine" },
   { icon: Users, label: "組隊", href: "/lobby/browse" },
-  { icon: MessageSquare, label: "訊息", href: "/dashboard/messages" },
+  { icon: MessageSquare, label: "訊息", href: "/messages" },
   { icon: User, label: "我的", href: "/profile/edit" },
 ];
 

@@ -134,7 +134,7 @@ export function TalentCard({
 
       {/* CTA */}
       <Button variant="outline" className="w-full mt-auto" asChild>
-        <Link to={`/explore/talents/${userId}`}>查看資料</Link>
+        <Link to={`/talents/${id}`}>查看資料</Link>
       </Button>
     </div>
   );

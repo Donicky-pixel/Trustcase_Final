@@ -64,7 +64,7 @@ export function ActiveProjects({ maxItems = 3 }: ActiveProjectsProps) {
           <div className="text-center py-8">
             <p className="text-gray-500 mb-4">目前沒有進行中的案件</p>
             <Link
-              to="/explore/projects"
+              to="/projects/browse"
               className="text-primary-600 hover:underline"
             >
               瀏覽案件 →
@@ -81,7 +81,7 @@ export function ActiveProjects({ maxItems = 3 }: ActiveProjectsProps) {
         <CardTitle className="text-lg">進行中案件</CardTitle>
         {mockProjects.length > maxItems && (
           <Link
-            to="/dashboard/projects"
+            to="/projects/mine"
             className="text-sm text-primary-600 hover:underline"
           >
             查看全部 →
@@ -93,7 +93,7 @@ export function ActiveProjects({ maxItems = 3 }: ActiveProjectsProps) {
           {projects.map((project) => (
             <Link
               key={project.id}
-              to={`/dashboard/projects/${project.id}`}
+              to={`/projects/${project.id}/room`}
               className="block border border-border rounded-lg p-4 hover:shadow-md transition-shadow card-hover"
             >
               <div className="flex items-center justify-between mb-3">
