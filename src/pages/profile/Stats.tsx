@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ProfileLayout } from "@/components/profile/ProfileLayout";
+import { ProfileLayoutAuth } from "@/components/profile/ProfileLayoutAuth";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -114,21 +114,21 @@ export default function ProfileStats() {
 
   if (authLoading || isLoading) {
     return (
-      <ProfileLayout title="我的戰績">
+      <ProfileLayoutAuth title="我的戰績">
         <div className="flex items-center justify-center py-12">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
         </div>
-      </ProfileLayout>
+      </ProfileLayoutAuth>
     );
   }
 
   if (profile?.role !== "freelancer") {
     return (
-      <ProfileLayout title="我的戰績">
+      <ProfileLayoutAuth title="我的戰績">
         <div className="text-center py-12 text-gray-500">
           <p>此功能僅對接案者開放</p>
         </div>
-      </ProfileLayout>
+      </ProfileLayoutAuth>
     );
   }
 
@@ -138,7 +138,7 @@ export default function ProfileStats() {
   const pointsToNext = calculatePointsToNextTier(tier, ratingPoints);
 
   return (
-    <ProfileLayout title="我的戰績">
+    <ProfileLayoutAuth title="我的戰績">
       <div className="space-y-6">
         {/* Rank Card */}
         <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
@@ -262,6 +262,6 @@ export default function ProfileStats() {
           </CardContent>
         </Card>
       </div>
-    </ProfileLayout>
+    </ProfileLayoutAuth>
   );
 }

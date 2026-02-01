@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ProfileLayout } from "@/components/profile/ProfileLayout";
+import { ProfileLayoutAuth } from "@/components/profile/ProfileLayoutAuth";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -207,16 +207,16 @@ export default function ProfileSettings() {
 
   if (authLoading || isLoading) {
     return (
-      <ProfileLayout title="設定">
+      <ProfileLayoutAuth title="設定">
         <div className="flex items-center justify-center py-12">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
         </div>
-      </ProfileLayout>
+      </ProfileLayoutAuth>
     );
   }
 
   return (
-    <ProfileLayout title="設定">
+    <ProfileLayoutAuth title="設定">
       <Tabs defaultValue="notifications" className="w-full">
         <TabsList className="mb-6">
           <TabsTrigger value="notifications" className="flex items-center gap-2">
@@ -492,6 +492,6 @@ export default function ProfileSettings() {
           </Button>
         </TabsContent>
       </Tabs>
-    </ProfileLayout>
+    </ProfileLayoutAuth>
   );
 }

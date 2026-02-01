@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ProfileLayout } from "@/components/profile/ProfileLayout";
+import { ProfileLayoutAuth } from "@/components/profile/ProfileLayoutAuth";
 import { BasicInfoTab } from "@/components/profile/edit/BasicInfoTab";
 import { SkillsTab } from "@/components/profile/edit/SkillsTab";
 import { PortfolioTab } from "@/components/profile/edit/PortfolioTab";
@@ -303,16 +303,16 @@ export default function ProfileEdit() {
 
   if (authLoading || isLoading) {
     return (
-      <ProfileLayout title="個人資料編輯">
+      <ProfileLayoutAuth title="個人資料編輯">
         <div className="flex items-center justify-center py-12">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
         </div>
-      </ProfileLayout>
+      </ProfileLayoutAuth>
     );
   }
 
   return (
-    <ProfileLayout title="個人資料編輯">
+    <ProfileLayoutAuth title="個人資料編輯">
       <Tabs defaultValue="basic" className="w-full">
         <TabsList className="mb-6">
           <TabsTrigger value="basic">基本資料</TabsTrigger>
@@ -363,6 +363,6 @@ export default function ProfileEdit() {
           </TabsContent>
         )}
       </Tabs>
-    </ProfileLayout>
+    </ProfileLayoutAuth>
   );
 }

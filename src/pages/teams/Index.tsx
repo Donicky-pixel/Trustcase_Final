@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Users } from "lucide-react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TeamCard } from "@/components/lobby/TeamCard";
@@ -219,104 +218,85 @@ export default function TeamsIndex() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Header />
+    <AuthenticatedLayout
+      title="我的隊伍"
+      subtitle="管理你參與的組隊專案"
+      actions={
+        <Button asChild>
+          <Link to="/lobby/create">
+            <Plus className="w-4 h-4 mr-2" />
+            建立房間
+          </Link>
+        </Button>
+      }
+    >
+      {/* Status Tabs */}
+      <div className="mb-6">
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TeamStatus)}>
+          <TabsList className="h-auto flex-wrap justify-start bg-transparent p-0 gap-1">
+            {statusTabs.map((tab) => {
+              const count = countByStatus(tab.value);
+              return (
+                <TabsTrigger
+                  key={tab.value}
+                  value={tab.value}
+                  className="data-[state=active]:bg-primary data-[state=active]:text-white rounded-full px-4 py-2"
+                >
+                  {tab.label}
+                  {count > 0 && (
+                    <span className="ml-1.5 text-xs">({count})</span>
+                  )}
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </Tabs>
+      </div>
 
-      <main className="flex-1">
-        {/* Page Header */}
-        <div className="bg-background border-b border-gray-200">
-          <div className="container-tight py-8">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-h1 text-gray-900 mb-2">我的隊伍</h1>
-                <p className="text-body-lg text-gray-600">
-                  管理你參與的組隊專案
-                </p>
-              </div>
-              <Button asChild>
-                <Link to="/lobby/create">
-                  <Plus className="w-4 h-4 mr-2" />
-                  建立房間
-                </Link>
-              </Button>
-            </div>
+      {/* Content */}
+      {isLoading ? (
+        <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <RoomCardSkeleton key={i} />
+          ))}
+        </div>
+      ) : filteredTeams.length === 0 ? (
+        <div className="text-center py-16">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
+            <Users className="w-8 h-8 text-gray-400" />
+          </div>
+          <h3 className="text-h4 text-gray-900 mb-2">
+            你還沒有加入任何隊伍
+          </h3>
+          <p className="text-body text-gray-500 mb-6">
+            到組隊大廳找一個適合你的隊伍，
+            <br />
+            或自己建立一個房間召集隊友！
+          </p>
+          <div className="flex justify-center gap-3">
+            <Button variant="outline" asChild>
+              <Link to="/lobby/browse">前往組隊大廳</Link>
+            </Button>
+            <Button asChild>
+              <Link to="/lobby/create">建立房間</Link>
+            </Button>
           </div>
         </div>
-
-        {/* Status Tabs */}
-        <div className="bg-background border-b border-gray-200">
-          <div className="container-tight">
-            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TeamStatus)}>
-              <TabsList className="h-auto flex-wrap justify-start bg-transparent p-0 gap-1">
-                {statusTabs.map((tab) => {
-                  const count = countByStatus(tab.value);
-                  return (
-                    <TabsTrigger
-                      key={tab.value}
-                      value={tab.value}
-                      className="data-[state=active]:bg-primary data-[state=active]:text-white rounded-full px-4 py-2"
-                    >
-                      {tab.label}
-                      {count > 0 && (
-                        <span className="ml-1.5 text-xs">({count})</span>
-                      )}
-                    </TabsTrigger>
-                  );
-                })}
-              </TabsList>
-            </Tabs>
-          </div>
+      ) : (
+        <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+          {filteredTeams.map((team) => (
+            <TeamCard
+              key={team.room.id}
+              room={team.room}
+              myMembership={team.myMembership}
+              myRole={team.myRole}
+              status={team.status}
+              bidInfo={team.bidInfo}
+              onLeaveTeam={() => handleLeaveTeam(team.room.id)}
+            />
+          ))}
         </div>
-
-        {/* Content */}
-        <div className="container-tight py-8">
-          {isLoading ? (
-            <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <RoomCardSkeleton key={i} />
-              ))}
-            </div>
-          ) : filteredTeams.length === 0 ? (
-            <div className="text-center py-16">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
-                <Users className="w-8 h-8 text-gray-400" />
-              </div>
-              <h3 className="text-h4 text-gray-900 mb-2">
-                你還沒有加入任何隊伍
-              </h3>
-              <p className="text-body text-gray-500 mb-6">
-                到組隊大廳找一個適合你的隊伍，
-                <br />
-                或自己建立一個房間召集隊友！
-              </p>
-              <div className="flex justify-center gap-3">
-                <Button variant="outline" asChild>
-                  <Link to="/lobby/browse">前往組隊大廳</Link>
-                </Button>
-                <Button asChild>
-                  <Link to="/lobby/create">建立房間</Link>
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-              {filteredTeams.map((team) => (
-                <TeamCard
-                  key={team.room.id}
-                  room={team.room}
-                  myMembership={team.myMembership}
-                  myRole={team.myRole}
-                  status={team.status}
-                  bidInfo={team.bidInfo}
-                  onLeaveTeam={() => handleLeaveTeam(team.room.id)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      </main>
-
-      <Footer />
-    </div>
+      )}
+    </AuthenticatedLayout>
   );
 }

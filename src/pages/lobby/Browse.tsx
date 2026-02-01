@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { Button } from "@/components/ui/button";
 import { LobbyFilterBar } from "@/components/lobby/LobbyFilterBar";
 import { RoomCard } from "@/components/lobby/RoomCard";
@@ -361,31 +360,20 @@ export default function LobbyBrowse() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Header />
-
-      <main className="flex-1">
-        {/* Page Header */}
-        <div className="bg-background border-b border-gray-200">
-          <div className="container-tight py-8">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-h1 text-gray-900 mb-2">組隊大廳</h1>
-                <p className="text-body-lg text-gray-600">
-                  找到隊友，一起挑戰更大的專案
-                </p>
-              </div>
-              <Button asChild>
-                <Link to="/lobby/create">
-                  <Plus className="w-4 h-4 mr-2" />
-                  建立房間
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {/* Filter Bar */}
+    <AuthenticatedLayout
+      title="組隊大廳"
+      subtitle="找到隊友，一起挑戰更大的專案"
+      actions={
+        <Button asChild>
+          <Link to="/lobby/create">
+            <Plus className="w-4 h-4 mr-2" />
+            建立房間
+          </Link>
+        </Button>
+      }
+    >
+      {/* Filter Bar */}
+      <div className="-mx-4 sm:-mx-6 mb-6">
         <LobbyFilterBar
           searchValue={searchValue}
           onSearchChange={setSearchValue}
@@ -400,31 +388,27 @@ export default function LobbyBrowse() {
           sortValue={sortValue}
           onSortChange={setSortValue}
         />
+      </div>
 
-        {/* Content */}
-        <div className="container-tight py-8">
-          {isLoading ? (
-            <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <RoomCardSkeleton key={i} />
-              ))}
-            </div>
-          ) : sortedRooms.length === 0 ? (
-            <EmptyState
-              title="目前沒有開放的房間"
-              description="登入後可以建立自己的房間，或調整篩選條件"
-            />
-          ) : (
-            <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-              {sortedRooms.map((room) => (
-                <RoomCard key={room.id} room={room} />
-              ))}
-            </div>
-          )}
+      {/* Content */}
+      {isLoading ? (
+        <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <RoomCardSkeleton key={i} />
+          ))}
         </div>
-      </main>
-
-      <Footer />
-    </div>
+      ) : sortedRooms.length === 0 ? (
+        <EmptyState
+          title="目前沒有開放的房間"
+          description="登入後可以建立自己的房間，或調整篩選條件"
+        />
+      ) : (
+        <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+          {sortedRooms.map((room) => (
+            <RoomCard key={room.id} room={room} />
+          ))}
+        </div>
+      )}
+    </AuthenticatedLayout>
   );
 }
