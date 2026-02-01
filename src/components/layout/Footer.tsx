@@ -15,7 +15,7 @@ const footerLinks = {
     links: [
       { label: "幫助中心", href: "/community/knowledge" },
       { label: "聯絡我們", href: "/community/social" },
-      { label: "常見問題", href: "/community/knowledge" },
+      { label: "常見問題", href: "/pricing#faq" },
     ],
   },
   legal: {
@@ -51,8 +51,8 @@ export function Footer() {
             <div key={key}>
               <h4 className="font-semibold text-white mb-4">{section.title}</h4>
               <ul className="space-y-3">
-                {section.links.map((link) => (
-                  <li key={link.href}>
+                {section.links.map((link, index) => (
+                  <li key={`${link.href}-${index}`}>
                     <Link
                       to={link.href}
                       className="text-body-sm text-gray-400 hover:text-white transition-colors"
