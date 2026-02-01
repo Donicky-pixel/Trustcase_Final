@@ -8,8 +8,7 @@ import {
   Trash2,
   Search,
 } from "lucide-react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { LobbyRoomLayout } from "@/components/lobby/LobbyRoomLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -192,19 +191,15 @@ export default function LobbyCreate() {
   const canSubmit = roomName.trim().length > 0;
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Header />
+    <LobbyRoomLayout backLink="/lobby/browse" backLabel="返回組隊大廳">
 
-      <main className="flex-1">
-        {/* Page Header */}
-        <div className="bg-background border-b border-gray-200">
-          <div className="container-tight py-8">
-            <h1 className="text-h1 text-gray-900 mb-2">建立組隊房間</h1>
-            <p className="text-body-lg text-gray-600">
-              設定隊伍配置，招募隊友一起挑戰專案
-            </p>
-          </div>
-        </div>
+      {/* Page Header */}
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">建立組隊房間</h1>
+        <p className="text-gray-600">
+          設定隊伍配置，招募隊友一起挑戰專案
+        </p>
+      </div>
 
         {/* Progress Steps */}
         <div className="bg-background border-b border-gray-200">
@@ -564,9 +559,6 @@ export default function LobbyCreate() {
             </CardContent>
           </Card>
         </div>
-      </main>
-
-      <Footer />
-    </div>
+      </LobbyRoomLayout>
   );
 }
