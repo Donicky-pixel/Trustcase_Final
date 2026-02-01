@@ -6,7 +6,7 @@ import { RoomSidebar } from "@/components/projects/room/RoomSidebar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Settings, ChevronRight, Users } from "lucide-react";
+import { Settings, ArrowLeft, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Project, Milestone } from "@/types/projects";
 
@@ -106,13 +106,14 @@ export default function ProjectRoom() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <nav className="flex items-center gap-2 text-sm text-gray-500 mb-2">
-            <Link to="/projects/mine" className="hover:text-primary-600">
-              我的案件
-            </Link>
-            <ChevronRight className="w-4 h-4" />
-            <span className="text-gray-900">{project.title}</span>
-          </nav>
+          <div className="flex items-center gap-2 mb-2">
+            <Button variant="ghost" size="sm" asChild className="gap-1 text-gray-500 hover:text-gray-900 -ml-2">
+              <Link to="/projects/mine">
+                <ArrowLeft className="w-4 h-4" />
+                返回我的案件
+              </Link>
+            </Button>
+          </div>
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-bold text-gray-900">{project.title}</h1>
             <ProjectStatusBadge status={project.status} />
