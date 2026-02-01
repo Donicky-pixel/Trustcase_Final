@@ -510,6 +510,54 @@ export type Database = {
         }
         Relationships: []
       }
+      kyc_verifications: {
+        Row: {
+          created_at: string
+          document_back_url: string | null
+          document_front_url: string | null
+          document_type: Database["public"]["Enums"]["id_document_type"]
+          id: string
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          selfie_url: string | null
+          status: Database["public"]["Enums"]["kyc_status"]
+          submitted_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          document_back_url?: string | null
+          document_front_url?: string | null
+          document_type?: Database["public"]["Enums"]["id_document_type"]
+          id?: string
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          selfie_url?: string | null
+          status?: Database["public"]["Enums"]["kyc_status"]
+          submitted_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          document_back_url?: string | null
+          document_front_url?: string | null
+          document_type?: Database["public"]["Enums"]["id_document_type"]
+          id?: string
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          selfie_url?: string | null
+          status?: Database["public"]["Enums"]["kyc_status"]
+          submitted_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       lobby_applications: {
         Row: {
           applicant_id: string
@@ -717,6 +765,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      login_sessions: {
+        Row: {
+          browser_info: string | null
+          created_at: string
+          device_info: string | null
+          id: string
+          ip_address: string | null
+          is_current: boolean | null
+          last_active_at: string
+          location: string | null
+          user_id: string
+        }
+        Insert: {
+          browser_info?: string | null
+          created_at?: string
+          device_info?: string | null
+          id?: string
+          ip_address?: string | null
+          is_current?: boolean | null
+          last_active_at?: string
+          location?: string | null
+          user_id: string
+        }
+        Update: {
+          browser_info?: string | null
+          created_at?: string
+          device_info?: string | null
+          id?: string
+          ip_address?: string | null
+          is_current?: boolean | null
+          last_active_at?: string
+          location?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       milestone_deliveries: {
         Row: {
@@ -967,6 +1051,87 @@ export type Database = {
         }
         Relationships: []
       }
+      portfolio_items: {
+        Row: {
+          created_at: string
+          description: string | null
+          end_date: string | null
+          id: string
+          order_index: number
+          project_url: string | null
+          start_date: string | null
+          technologies: string[] | null
+          thumbnail_url: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          order_index?: number
+          project_url?: string | null
+          start_date?: string | null
+          technologies?: string[] | null
+          thumbnail_url?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          order_index?: number
+          project_url?: string | null
+          start_date?: string | null
+          technologies?: string[] | null
+          thumbnail_url?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      privacy_settings: {
+        Row: {
+          allow_search_indexing: boolean | null
+          contact_visibility: Database["public"]["Enums"]["contact_visibility"]
+          created_at: string
+          id: string
+          profile_visibility: Database["public"]["Enums"]["profile_visibility"]
+          show_in_leaderboard: boolean | null
+          show_in_talent_pool: boolean | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          allow_search_indexing?: boolean | null
+          contact_visibility?: Database["public"]["Enums"]["contact_visibility"]
+          created_at?: string
+          id?: string
+          profile_visibility?: Database["public"]["Enums"]["profile_visibility"]
+          show_in_leaderboard?: boolean | null
+          show_in_talent_pool?: boolean | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          allow_search_indexing?: boolean | null
+          contact_visibility?: Database["public"]["Enums"]["contact_visibility"]
+          created_at?: string
+          id?: string
+          profile_visibility?: Database["public"]["Enums"]["profile_visibility"]
+          show_in_leaderboard?: boolean | null
+          show_in_talent_pool?: boolean | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -974,9 +1139,15 @@ export type Database = {
           created_at: string
           display_name: string | null
           email: string
+          experience_level:
+            | Database["public"]["Enums"]["experience_level"]
+            | null
+          hours_per_week: number | null
           id: string
+          location: string | null
           phone: string | null
           role: Database["public"]["Enums"]["user_role"]
+          timezone: string | null
           updated_at: string
           user_id: string
         }
@@ -986,9 +1157,15 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           email: string
+          experience_level?:
+            | Database["public"]["Enums"]["experience_level"]
+            | null
+          hours_per_week?: number | null
           id?: string
+          location?: string | null
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
+          timezone?: string | null
           updated_at?: string
           user_id: string
         }
@@ -998,9 +1175,15 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           email?: string
+          experience_level?:
+            | Database["public"]["Enums"]["experience_level"]
+            | null
+          hours_per_week?: number | null
           id?: string
+          location?: string | null
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
+          timezone?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -1241,6 +1424,108 @@ export type Database = {
         }
         Relationships: []
       }
+      rank_history: {
+        Row: {
+          global_rank: number | null
+          id: string
+          rank_tier: Database["public"]["Enums"]["rank_tier"]
+          rating_points: number
+          recorded_at: string
+          role_rank: number | null
+          user_id: string
+        }
+        Insert: {
+          global_rank?: number | null
+          id?: string
+          rank_tier: Database["public"]["Enums"]["rank_tier"]
+          rating_points?: number
+          recorded_at?: string
+          role_rank?: number | null
+          user_id: string
+        }
+        Update: {
+          global_rank?: number | null
+          id?: string
+          rank_tier?: Database["public"]["Enums"]["rank_tier"]
+          rating_points?: number
+          recorded_at?: string
+          role_rank?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      security_settings: {
+        Row: {
+          created_at: string
+          id: string
+          two_factor_enabled: boolean | null
+          two_factor_method: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          two_factor_enabled?: boolean | null
+          two_factor_method?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          two_factor_enabled?: boolean | null
+          two_factor_method?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      service_settings: {
+        Row: {
+          accept_fixed_price: boolean | null
+          accept_hourly: boolean | null
+          accept_long_term: boolean | null
+          availability: Database["public"]["Enums"]["work_availability"]
+          created_at: string
+          hourly_rate_max: number | null
+          hourly_rate_min: number | null
+          hours_per_week: string | null
+          id: string
+          project_budget_min: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          accept_fixed_price?: boolean | null
+          accept_hourly?: boolean | null
+          accept_long_term?: boolean | null
+          availability?: Database["public"]["Enums"]["work_availability"]
+          created_at?: string
+          hourly_rate_max?: number | null
+          hourly_rate_min?: number | null
+          hours_per_week?: string | null
+          id?: string
+          project_budget_min?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          accept_fixed_price?: boolean | null
+          accept_hourly?: boolean | null
+          accept_long_term?: boolean | null
+          availability?: Database["public"]["Enums"]["work_availability"]
+          created_at?: string
+          hourly_rate_max?: number | null
+          hourly_rate_min?: number | null
+          hours_per_week?: string | null
+          id?: string
+          project_budget_min?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       talent_favorites: {
         Row: {
           created_at: string
@@ -1345,6 +1630,30 @@ export type Database = {
           },
         ]
       }
+      user_skills: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          skill_name: string
+          user_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          skill_name: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          skill_name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       withdrawal_settings: {
         Row: {
           auto_withdraw: boolean
@@ -1399,8 +1708,10 @@ export type Database = {
         | "range_100k_300k"
         | "over_300k"
       change_request_status: "pending" | "approved" | "rejected"
+      contact_visibility: "clients_only" | "on_share"
       delivery_status: "pending" | "submitted" | "approved" | "rejected"
       dispute_status: "open" | "under_review" | "resolved" | "escalated"
+      experience_level: "less_than_1" | "1_to_3" | "3_to_5" | "over_5"
       freelancer_role:
         | "frontend"
         | "backend"
@@ -1409,6 +1720,8 @@ export type Database = {
         | "pm"
         | "devops"
         | "qa"
+      id_document_type: "national_id" | "passport" | "resident_cert"
+      kyc_status: "pending" | "submitted" | "approved" | "rejected"
       lobby_application_status:
         | "pending"
         | "accepted"
@@ -1445,6 +1758,7 @@ export type Database = {
         | "bank_transfer"
         | "atm"
         | "convenience"
+      profile_visibility: "public" | "members_only" | "clients_only"
       project_category:
         | "web_development"
         | "app_development"
@@ -1488,6 +1802,7 @@ export type Database = {
         | "fee"
         | "adjustment"
       user_role: "client" | "freelancer"
+      work_availability: "available" | "busy" | "unavailable"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1630,8 +1945,10 @@ export const Constants = {
         "over_300k",
       ],
       change_request_status: ["pending", "approved", "rejected"],
+      contact_visibility: ["clients_only", "on_share"],
       delivery_status: ["pending", "submitted", "approved", "rejected"],
       dispute_status: ["open", "under_review", "resolved", "escalated"],
+      experience_level: ["less_than_1", "1_to_3", "3_to_5", "over_5"],
       freelancer_role: [
         "frontend",
         "backend",
@@ -1641,6 +1958,8 @@ export const Constants = {
         "devops",
         "qa",
       ],
+      id_document_type: ["national_id", "passport", "resident_cert"],
+      kyc_status: ["pending", "submitted", "approved", "rejected"],
       lobby_application_status: [
         "pending",
         "accepted",
@@ -1682,6 +2001,7 @@ export const Constants = {
         "atm",
         "convenience",
       ],
+      profile_visibility: ["public", "members_only", "clients_only"],
       project_category: [
         "web_development",
         "app_development",
@@ -1730,6 +2050,7 @@ export const Constants = {
         "adjustment",
       ],
       user_role: ["client", "freelancer"],
+      work_availability: ["available", "busy", "unavailable"],
     },
   },
 } as const
