@@ -11,9 +11,9 @@ import {
 const mobileNavItems = [
   { icon: LayoutDashboard, label: "首頁", href: "/dashboard" },
   { icon: FileText, label: "案件", href: "/dashboard/projects" },
-  { icon: Users, label: "組隊", href: "/explore/lobby" },
+  { icon: Users, label: "組隊", href: "/lobby/browse" },
   { icon: MessageSquare, label: "訊息", href: "/dashboard/messages" },
-  { icon: User, label: "我的", href: "/dashboard/profile" },
+  { icon: User, label: "我的", href: "/profile/edit" },
 ];
 
 export function DashboardMobileNav() {

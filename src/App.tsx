@@ -53,6 +53,12 @@ import FinanceOverview from "./pages/finance/Overview";
 import FinanceTransactions from "./pages/finance/Transactions";
 import FinanceAccounts from "./pages/finance/Accounts";
 import FinanceReports from "./pages/finance/Reports";
+// Profile Module
+import ProfileEdit from "./pages/profile/Edit";
+import ProfileKyc from "./pages/profile/Kyc";
+import ProfileStats from "./pages/profile/Stats";
+import ProfileLeaderboard from "./pages/profile/Leaderboard";
+import ProfileSettings from "./pages/profile/Settings";
 
 const queryClient = new QueryClient();
 
@@ -137,12 +143,19 @@ const App = () => (
           <Route path="/leaderboard/overall" element={<LeaderboardOverall />} />
           <Route path="/leaderboard/roles" element={<LeaderboardRoles />} />
           
+          {/* Profile Module */}
+          <Route path="/profile" element={<Navigate to="/profile/edit" replace />} />
+          <Route path="/profile/edit" element={<ProfileEdit />} />
+          <Route path="/profile/kyc" element={<ProfileKyc />} />
+          <Route path="/profile/stats" element={<ProfileStats />} />
+          <Route path="/profile/leaderboard" element={<ProfileLeaderboard />} />
+          <Route path="/profile/settings" element={<ProfileSettings />} />
+          
           {/* Legacy redirects */}
           <Route path="/raid-lobby" element={<Navigate to="/lobby/browse" replace />} />
           <Route path="/explore/lobby" element={<Navigate to="/lobby/browse" replace />} />
-          
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
+          <Route path="/dashboard/profile" element={<Navigate to="/profile/edit" replace />} />
+          <Route path="/dashboard/settings" element={<Navigate to="/profile/settings" replace />} />
           
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
