@@ -558,7 +558,7 @@ export default function ProjectsMine() {
                       </div>
 
                       <Link
-                        to={`/projects/${bid.project_id}`}
+                        to={`/projects/${bid.project_id}?from=bids`}
                         className="block font-semibold text-lg text-gray-900 hover:text-primary-600 transition-colors mb-1"
                       >
                         {bid.project?.title || "案件標題"}

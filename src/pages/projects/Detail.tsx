@@ -214,9 +214,9 @@ export default function ProjectDetail() {
   const [showBidModal, setShowBidModal] = useState(false);
 
   // Determine back link based on referrer
-  const fromMine = searchParams.get("from") === "mine" || location.state?.from === "mine";
-  const backLink = fromMine ? "/projects/mine" : "/projects/browse";
-  const backLabel = fromMine ? "返回我的案件" : "返回案件大廳";
+  const fromParam = searchParams.get("from") || location.state?.from;
+  const backLink = fromParam === "mine" ? "/projects/mine" : fromParam === "bids" ? "/projects/mine" : "/projects/browse";
+  const backLabel = fromParam === "mine" ? "返回我的案件" : fromParam === "bids" ? "返回我的投標" : "返回案件大廳";
 
   // Bid form state
   const [bidAmount, setBidAmount] = useState("");
