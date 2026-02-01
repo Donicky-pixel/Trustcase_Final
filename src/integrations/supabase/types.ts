@@ -200,6 +200,77 @@ export type Database = {
           },
         ]
       }
+      community_event_registrations: {
+        Row: {
+          event_id: string
+          id: string
+          registered_at: string
+          user_id: string
+        }
+        Insert: {
+          event_id: string
+          id?: string
+          registered_at?: string
+          user_id: string
+        }
+        Update: {
+          event_id?: string
+          id?: string
+          registered_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_event_registrations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "community_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_events: {
+        Row: {
+          created_at: string
+          current_participants: number
+          description: string | null
+          event_date: string
+          event_type: string
+          event_url: string | null
+          id: string
+          is_published: boolean
+          max_participants: number | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          current_participants?: number
+          description?: string | null
+          event_date: string
+          event_type?: string
+          event_url?: string | null
+          id?: string
+          is_published?: boolean
+          max_participants?: number | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          current_participants?: number
+          description?: string | null
+          event_date?: string
+          event_type?: string
+          event_url?: string | null
+          id?: string
+          is_published?: boolean
+          max_participants?: number | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       conversation_participants: {
         Row: {
           conversation_id: string
@@ -510,6 +581,119 @@ export type Database = {
         }
         Relationships: []
       }
+      knowledge_article_feedback: {
+        Row: {
+          article_id: string
+          created_at: string
+          id: string
+          is_helpful: boolean
+          user_id: string
+        }
+        Insert: {
+          article_id: string
+          created_at?: string
+          id?: string
+          is_helpful: boolean
+          user_id: string
+        }
+        Update: {
+          article_id?: string
+          created_at?: string
+          id?: string
+          is_helpful?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_article_feedback_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_articles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      knowledge_article_relations: {
+        Row: {
+          article_id: string
+          created_at: string
+          id: string
+          related_article_id: string
+        }
+        Insert: {
+          article_id: string
+          created_at?: string
+          id?: string
+          related_article_id: string
+        }
+        Update: {
+          article_id?: string
+          created_at?: string
+          id?: string
+          related_article_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_article_relations_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "knowledge_article_relations_related_article_id_fkey"
+            columns: ["related_article_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_articles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      knowledge_articles: {
+        Row: {
+          category: Database["public"]["Enums"]["knowledge_category"]
+          content: string
+          created_at: string
+          helpful_count: number
+          id: string
+          is_featured: boolean
+          is_published: boolean
+          not_helpful_count: number
+          order_index: number
+          slug: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category: Database["public"]["Enums"]["knowledge_category"]
+          content: string
+          created_at?: string
+          helpful_count?: number
+          id?: string
+          is_featured?: boolean
+          is_published?: boolean
+          not_helpful_count?: number
+          order_index?: number
+          slug: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["knowledge_category"]
+          content?: string
+          created_at?: string
+          helpful_count?: number
+          id?: string
+          is_featured?: boolean
+          is_published?: boolean
+          not_helpful_count?: number
+          order_index?: number
+          slug?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       kyc_verifications: {
         Row: {
           created_at: string
@@ -555,6 +739,107 @@ export type Database = {
           submitted_at?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      learning_progress: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          id: string
+          is_completed: boolean
+          progress_percentage: number
+          rating: number | null
+          resource_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          is_completed?: boolean
+          progress_percentage?: number
+          rating?: number | null
+          resource_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          is_completed?: boolean
+          progress_percentage?: number
+          rating?: number | null
+          resource_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_progress_resource_id_fkey"
+            columns: ["resource_id"]
+            isOneToOne: false
+            referencedRelation: "learning_resources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learning_resources: {
+        Row: {
+          category: Database["public"]["Enums"]["learning_category"]
+          content_type: string
+          content_url: string | null
+          created_at: string
+          description: string | null
+          duration_minutes: number | null
+          id: string
+          is_featured: boolean
+          is_published: boolean
+          order_index: number
+          rating: number | null
+          rating_count: number
+          thumbnail_url: string | null
+          title: string
+          updated_at: string
+          view_count: number
+        }
+        Insert: {
+          category: Database["public"]["Enums"]["learning_category"]
+          content_type?: string
+          content_url?: string | null
+          created_at?: string
+          description?: string | null
+          duration_minutes?: number | null
+          id?: string
+          is_featured?: boolean
+          is_published?: boolean
+          order_index?: number
+          rating?: number | null
+          rating_count?: number
+          thumbnail_url?: string | null
+          title: string
+          updated_at?: string
+          view_count?: number
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["learning_category"]
+          content_type?: string
+          content_url?: string | null
+          created_at?: string
+          description?: string | null
+          duration_minutes?: number | null
+          id?: string
+          is_featured?: boolean
+          is_published?: boolean
+          order_index?: number
+          rating?: number | null
+          rating_count?: number
+          thumbnail_url?: string | null
+          title?: string
+          updated_at?: string
+          view_count?: number
         }
         Relationships: []
       }
@@ -798,6 +1083,117 @@ export type Database = {
           is_current?: boolean | null
           last_active_at?: string
           location?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mbti_progress: {
+        Row: {
+          answers: Json
+          current_question: number
+          id: string
+          started_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          answers?: Json
+          current_question?: number
+          id?: string
+          started_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          answers?: Json
+          current_question?: number
+          id?: string
+          started_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mbti_questions: {
+        Row: {
+          a_preference: string
+          b_preference: string
+          created_at: string
+          dimension: Database["public"]["Enums"]["mbti_dimension"]
+          id: string
+          option_a: string
+          option_b: string
+          question_number: number
+          question_text: string
+        }
+        Insert: {
+          a_preference: string
+          b_preference: string
+          created_at?: string
+          dimension: Database["public"]["Enums"]["mbti_dimension"]
+          id?: string
+          option_a: string
+          option_b: string
+          question_number: number
+          question_text: string
+        }
+        Update: {
+          a_preference?: string
+          b_preference?: string
+          created_at?: string
+          dimension?: Database["public"]["Enums"]["mbti_dimension"]
+          id?: string
+          option_a?: string
+          option_b?: string
+          question_number?: number
+          question_text?: string
+        }
+        Relationships: []
+      }
+      mbti_results: {
+        Row: {
+          completed_at: string
+          created_at: string
+          e_score: number
+          f_score: number
+          i_score: number
+          id: string
+          j_score: number
+          mbti_type: Database["public"]["Enums"]["mbti_type"]
+          n_score: number
+          p_score: number
+          s_score: number
+          t_score: number
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string
+          created_at?: string
+          e_score?: number
+          f_score?: number
+          i_score?: number
+          id?: string
+          j_score?: number
+          mbti_type: Database["public"]["Enums"]["mbti_type"]
+          n_score?: number
+          p_score?: number
+          s_score?: number
+          t_score?: number
+          user_id: string
+        }
+        Update: {
+          completed_at?: string
+          created_at?: string
+          e_score?: number
+          f_score?: number
+          i_score?: number
+          id?: string
+          j_score?: number
+          mbti_type?: Database["public"]["Enums"]["mbti_type"]
+          n_score?: number
+          p_score?: number
+          s_score?: number
+          t_score?: number
           user_id?: string
         }
         Relationships: []
@@ -1721,7 +2117,15 @@ export type Database = {
         | "devops"
         | "qa"
       id_document_type: "national_id" | "passport" | "resident_cert"
+      knowledge_category:
+        | "入門指南"
+        | "發案流程"
+        | "接案流程"
+        | "金流相關"
+        | "爭議處理"
+        | "帳號設定"
       kyc_status: "pending" | "submitted" | "approved" | "rejected"
+      learning_category: "技術" | "溝通" | "接案技巧" | "財務管理"
       lobby_application_status:
         | "pending"
         | "accepted"
@@ -1733,6 +2137,24 @@ export type Database = {
         | "full"
         | "bidding"
         | "closed"
+      mbti_dimension: "EI" | "SN" | "TF" | "JP"
+      mbti_type:
+        | "INTJ"
+        | "INTP"
+        | "ENTJ"
+        | "ENTP"
+        | "INFJ"
+        | "INFP"
+        | "ENFJ"
+        | "ENFP"
+        | "ISTJ"
+        | "ISFJ"
+        | "ESTJ"
+        | "ESFJ"
+        | "ISTP"
+        | "ISFP"
+        | "ESTP"
+        | "ESFP"
       milestone_status:
         | "pending"
         | "in_progress"
@@ -1959,7 +2381,16 @@ export const Constants = {
         "qa",
       ],
       id_document_type: ["national_id", "passport", "resident_cert"],
+      knowledge_category: [
+        "入門指南",
+        "發案流程",
+        "接案流程",
+        "金流相關",
+        "爭議處理",
+        "帳號設定",
+      ],
       kyc_status: ["pending", "submitted", "approved", "rejected"],
+      learning_category: ["技術", "溝通", "接案技巧", "財務管理"],
       lobby_application_status: [
         "pending",
         "accepted",
@@ -1972,6 +2403,25 @@ export const Constants = {
         "full",
         "bidding",
         "closed",
+      ],
+      mbti_dimension: ["EI", "SN", "TF", "JP"],
+      mbti_type: [
+        "INTJ",
+        "INTP",
+        "ENTJ",
+        "ENTP",
+        "INFJ",
+        "INFP",
+        "ENFJ",
+        "ENFP",
+        "ISTJ",
+        "ISFJ",
+        "ESTJ",
+        "ESFJ",
+        "ISTP",
+        "ISFP",
+        "ESTP",
+        "ESFP",
       ],
       milestone_status: [
         "pending",
