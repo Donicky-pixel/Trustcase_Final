@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
+  Brain,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -24,11 +25,12 @@ interface DashboardSidebarProps {
 
 const mainNavItems = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
-  { icon: FileText, label: "我的案件", href: "/dashboard/projects" },
-  { icon: Users, label: "組隊大廳", href: "/explore/lobby" },
-  { icon: UsersRound, label: "我的隊伍", href: "/dashboard/teams" },
-  { icon: MessageSquare, label: "訊息中心", href: "/dashboard/messages" },
-  { icon: Wallet, label: "金流", href: "/dashboard/wallet" },
+  { icon: FileText, label: "我的案件", href: "/projects/mine" },
+  { icon: Users, label: "組隊大廳", href: "/lobby/browse" },
+  { icon: UsersRound, label: "我的隊伍", href: "/teams" },
+  { icon: MessageSquare, label: "訊息中心", href: "/messages" },
+  { icon:Wallet, label: "金流", href: "/finance/overview" },
+  { icon: Brain, label: "社群資源", href: "/community" },
 ];
 
 const secondaryNavItems = [

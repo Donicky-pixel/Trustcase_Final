@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 const navLinks = [
   { label: "探索案件", href: "/projects" },
   { label: "人才", href: "/talents" },
-  { label: "組隊大廳", href: "/raid-lobby" },
+  { label: "組隊大廳", href: "/lobby/browse" },
+  { label: "社群", href: "/community" },
   { label: "排行榜", href: "/leaderboard" },
   { label: "費用", href: "/pricing" },
 ];
