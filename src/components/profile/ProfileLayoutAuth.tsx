@@ -8,16 +8,27 @@ interface ProfileLayoutAuthProps {
   title: string;
 }
 
+type Role = "client" | "freelancer";
+
 const navItems = [
-  { icon: User, label: "個人資料", href: "/profile/edit" },
-  { icon: Shield, label: "KYC 驗證", href: "/profile/kyc" },
-  { icon: BarChart3, label: "戰績", href: "/profile/stats" },
-  { icon: Trophy, label: "我的排名", href: "/profile/leaderboard" },
-  { icon: Settings, label: "設定", href: "/profile/settings" },
+  { icon: User, label: "個人資料", href: "/profile/edit", roles: ["client", "freelancer"] as Role[] },
+  { icon: Shield, label: "KYC 驗證", href: "/profile/kyc", roles: ["client", "freelancer"] as Role[] },
+
+  // ✅ 只有 freelancer
+  { icon: BarChart3, label: "戰績", href: "/profile/stats", roles: ["freelancer"] as Role[] },
+  { icon: Trophy, label: "我的排名", href: "/profile/leaderboard", roles: ["freelancer"] as Role[] },
+
+  { icon: Settings, label: "設定", href: "/profile/settings", roles: ["client", "freelancer"] as Role[] },
 ];
+
 
 export function ProfileLayoutAuth({ children, title }: ProfileLayoutAuthProps) {
   const location = useLocation();
+
+  const role = (localStorage.getItem("role") as Role) ?? "client";
+  const visibleNavItems = navItems.filter(item => item.roles.includes(role));
+
+
 
   return (
     <AuthenticatedLayout showHeader={false}>
@@ -30,7 +41,7 @@ export function ProfileLayoutAuth({ children, title }: ProfileLayoutAuthProps) {
         {/* Navigation Tabs */}
         <nav className="border-b border-gray-200">
           <div className="flex gap-1 overflow-x-auto pb-px">
-            {navItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const isActive = location.pathname === item.href;
               return (
                 <Link

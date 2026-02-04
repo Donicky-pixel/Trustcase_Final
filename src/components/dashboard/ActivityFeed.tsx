@@ -161,7 +161,7 @@ export function ActivityFeed() {
                       </div>
                       
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm text-gray-700">{activity.description}</p>
+                        <p className="text-sm text-black-700">{activity.description}</p>
                         <span className="text-xs text-gray-400 whitespace-nowrap">
                           {formatDistanceToNow(activity.timestamp, {
                             addSuffix: true,

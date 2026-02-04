@@ -23,15 +23,38 @@ interface DashboardSidebarProps {
   displayName?: string | null;
 }
 
+type Role = "client" | "freelancer";
+
+type NavItem = {
+  icon: any;
+  label: string;
+  href: string;
+  roles: Role[];
+};
+
 const mainNavItems = [
-  { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
-  { icon: FileText, label: "我的案件", href: "/projects/mine" },
-  { icon: Users, label: "組隊大廳", href: "/lobby/browse" },
-  { icon: UsersRound, label: "我的隊伍", href: "/teams" },
-  { icon: MessageSquare, label: "訊息中心", href: "/messages" },
-  { icon:Wallet, label: "金流", href: "/finance/overview" },
-  { icon: Brain, label: "社群資源", href: "/community" },
+  { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard", roles: ["client", "freelancer"] },
+  { icon: FileText, label: "我的案件", href: "/projects/mine", roles: ["client", "freelancer"] },
+
+  // 只有接案者才會看到
+  { icon: Users, label: "組隊大廳", href: "/lobby/browse", roles: ["freelancer"] },
+  { icon: UsersRound, label: "我的隊伍", href: "/teams", roles: ["freelancer"] },
+
+  { icon: MessageSquare, label: "訊息中心", href: "/messages", roles: ["client", "freelancer"] },
+  { icon: Wallet, label: "金流", href: "/finance/overview", roles: ["client", "freelancer"] },
+  { icon: Brain, label: "社群資源", href: "/community", roles: ["client", "freelancer"] },
 ];
+
+
+// const mainNavItems = [
+//   { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
+//   { icon: FileText, label: "我的案件", href: "/projects/mine" },
+//   { icon: Users, label: "組隊大廳", href: "/lobby/browse" },
+//   { icon: UsersRound, label: "我的隊伍", href: "/teams" },
+//   { icon: MessageSquare, label: "訊息中心", href: "/messages" },
+//   { icon:Wallet, label: "金流", href: "/finance/overview" },
+//   { icon: Brain, label: "社群資源", href: "/community" },
+// ];
 
 const secondaryNavItems = [
   { icon: User, label: "個人資料", href: "/profile/edit" },
@@ -45,7 +68,8 @@ export function DashboardSidebar({
   displayName,
 }: DashboardSidebarProps) {
   const location = useLocation();
-
+  const role = (localStorage.getItem("role") as Role) ?? "client";
+  const filteredMainNavItems = mainNavItems.filter(item => item.roles.includes(role));
   return (
     <aside
       className={cn(
@@ -76,7 +100,7 @@ export function DashboardSidebar({
       {/* Main Navigation */}
       <nav className="flex-1 overflow-y-auto py-4 px-3">
         <ul className="space-y-1">
-          {mainNavItems.map((item) => {
+          {filteredMainNavItems.map((item) => {
             const isActive = location.pathname === item.href;
             return (
               <li key={item.href}>

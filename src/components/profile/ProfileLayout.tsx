@@ -2,10 +2,26 @@ import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { User, Shield, BarChart3, Trophy, Settings } from "lucide-react";
 
+
+
+
 interface ProfileLayoutProps {
   children: React.ReactNode;
   title: string;
 }
+
+type Role = "client" | "freelancer";
+
+const tabs = [
+  { key: "profile", label: "個人資料", roles: ["client", "freelancer"] as Role[] },
+  { key: "kyc", label: "KYC 驗證", roles: ["client", "freelancer"] as Role[] },
+
+  // ✅ freelancer 才要
+  { key: "stats", label: "戰績", roles: ["freelancer"] as Role[] },
+  { key: "ranking", label: "我的排名", roles: ["freelancer"] as Role[] },
+
+  { key: "settings", label: "設定", roles: ["client", "freelancer"] as Role[] },
+];
 
 const navItems = [
   { icon: User, label: "個人資料", href: "/profile/edit" },
@@ -15,8 +31,13 @@ const navItems = [
   { icon: Settings, label: "設定", href: "/profile/settings" },
 ];
 
+
+
 export function ProfileLayout({ children, title }: ProfileLayoutProps) {
   const location = useLocation();
+  console.log("PROFILE LAYOUT FILE =", "src/components/profile/ProfileLayout.tsx");
+  const role = (localStorage.getItem("role") as Role) ?? "client";
+  const visibleTabs = tabs.filter((t) => t.roles.includes(role));
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -29,22 +50,22 @@ export function ProfileLayout({ children, title }: ProfileLayoutProps) {
         {/* Navigation Tabs */}
         <nav className="mb-6 border-b border-gray-200">
           <div className="flex gap-1 overflow-x-auto pb-px">
-            {navItems.map((item) => {
-              const isActive = location.pathname === item.href;
+            {visibleTabs.map((tab) => {
+              const href = `/profile/${tab.key === "profile" ? "edit" : tab.key}`;
+              const isActive = location.pathname === href;
+
               return (
                 <Link
-                  key={item.href}
-                  to={item.href}
+                  key={tab.key}
+                  to={href}
                   className={cn(
-                    "flex items-center gap-2 px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors",
-                    "border-b-2",
+                    "flex items-center gap-2 px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors border-b-2",
                     isActive
                       ? "border-primary text-primary"
                       : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
                   )}
                 >
-                  <item.icon size={18} />
-                  {item.label}
+                  {tab.label}
                 </Link>
               );
             })}

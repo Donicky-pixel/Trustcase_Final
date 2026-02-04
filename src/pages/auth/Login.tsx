@@ -78,14 +78,27 @@ export default function Login() {
         }
         return;
       }
-
+      
       toast({
         title: "登入成功！",
         description: "正在前往您的 Dashboard",
       });
 
+      // ✅ 1) 設定角色（先用 email 規則，之後你再改成真正的 user.profile.role）
+      const role =
+        data.email.toLowerCase().includes("freelancer") ? "freelancer" : "client";
+      localStorage.setItem("role", role);
+
       const redirect = searchParams.get("redirect") || "/dashboard";
       navigate(redirect);
+
+      // toast({
+      //   title: "登入成功！",
+      //   description: "正在前往您的 Dashboard",
+      // });
+
+      // const redirect = searchParams.get("redirect") || "/dashboard";
+      // navigate(redirect);
     } catch (error) {
       toast({
         variant: "destructive",
