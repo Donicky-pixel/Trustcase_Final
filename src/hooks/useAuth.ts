@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useUser, useAuth as useClerkAuth } from "@clerk/clerk-react";
 import { supabase } from "@/integrations/supabase/client";
-import type { User } from "@supabase/supabase-js";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Profile = Tables<"profiles">;
 
 interface AuthState {
-  user: User | null;
+  user: any | null;
   profile: Profile | null;
   isLoading: boolean;
   isAuthenticated: boolean;
@@ -15,102 +15,55 @@ interface AuthState {
 
 export function useAuth(requireAuth = false) {
   const navigate = useNavigate();
-  const [authState, setAuthState] = useState<AuthState>({
-    user: null,
-    profile: null,
-    isLoading: true,
-    isAuthenticated: false,
-  });
+  const { user, isLoaded: isUserLoaded, isSignedIn } = useUser();
+  const { signOut: clerkSignOut } = useClerkAuth();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
 
   useEffect(() => {
-    let isMounted = true;
-
-    async function getSession() {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        
-        if (!isMounted) return;
-
-        if (session?.user) {
+    async function fetchProfile() {
+      if (isSignedIn && user) {
+        try {
           const { data: profile } = await supabase
             .from("profiles")
             .select("*")
-            .eq("user_id", session.user.id)
+            .eq("user_id", user.id)
             .maybeSingle();
 
-          setAuthState({
-            user: session.user,
-            profile: profile,
-            isLoading: false,
-            isAuthenticated: true,
-          });
-        } else {
-          setAuthState({
-            user: null,
-            profile: null,
-            isLoading: false,
-            isAuthenticated: false,
-          });
-
-          if (requireAuth) {
-            navigate("/auth/login?redirect=" + encodeURIComponent(window.location.pathname));
-          }
+          setProfile(profile);
+        } catch (error) {
+          console.error("Error fetching profile:", error);
+        } finally {
+          setIsProfileLoading(false);
         }
-      } catch (error) {
-        console.error("Auth error:", error);
-        setAuthState({
-          user: null,
-          profile: null,
-          isLoading: false,
-          isAuthenticated: false,
-        });
+      } else {
+        setProfile(null);
+        setIsProfileLoading(false);
       }
     }
 
-    getSession();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (!isMounted) return;
-
-        if (session?.user) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("user_id", session.user.id)
-            .maybeSingle();
-
-          setAuthState({
-            user: session.user,
-            profile: profile,
-            isLoading: false,
-            isAuthenticated: true,
-          });
-        } else {
-          setAuthState({
-            user: null,
-            profile: null,
-            isLoading: false,
-            isAuthenticated: false,
-          });
-
-          if (requireAuth) {
-            navigate("/auth/login?redirect=" + encodeURIComponent(window.location.pathname));
-          }
+    if (isUserLoaded) {
+      if (isSignedIn) {
+        fetchProfile();
+      } else {
+        setIsProfileLoading(false);
+        if (requireAuth) {
+          navigate("/auth/login?redirect=" + encodeURIComponent(window.location.pathname));
         }
       }
-    );
-
-    return () => {
-      isMounted = false;
-      subscription.unsubscribe();
-    };
-  }, [navigate, requireAuth]);
+    }
+  }, [isUserLoaded, isSignedIn, user, requireAuth, navigate]);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await clerkSignOut();
     navigate("/");
   };
 
-  return { ...authState, signOut };
+  return {
+    user: user,
+    profile: profile,
+    isLoading: !isUserLoaded || isProfileLoading,
+    isAuthenticated: !!isSignedIn,
+    signOut
+  };
 }

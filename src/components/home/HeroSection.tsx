@@ -16,14 +16,14 @@ export function HeroSection() {
               TrustCase 是台灣首個以履約保障為核心的軟體外包平台。透過 AI 輔助規格、里程碑託管、客觀數據評價，讓案主與接案者都能放心合作。
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
-              <Button variant="hero" size="lg" asChild>
-                <Link to="/auth/register?role=client">
+              <Button variant="hero" size="lg" className="p-0" asChild>
+                <Link to="/auth/register?role=client" className="w-full h-full flex items-center justify-center px-8">
                   我要發案
                   <ArrowRight className="ml-1 h-5 w-5" />
                 </Link>
               </Button>
-              <Button variant="hero-secondary" size="lg" asChild>
-                <Link to="/auth/register?role=freelancer">
+              <Button variant="hero-secondary" size="lg" className="p-0" asChild>
+                <Link to="/auth/register?role=freelancer" className="w-full h-full flex items-center justify-center px-8">
                   我要接案
                 </Link>
               </Button>
