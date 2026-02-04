@@ -1,0 +1,44 @@
+GET
+/api/v1/projects
+List Projects
+列出專案
+
+GET
+/api/v1/projects/recommended
+Get Recommended Projects
+取得推薦專案
+
+POST
+/api/v1/projects/{project_id}/favorite
+Toggle Favorite
+專案加入最愛
+
+GET
+/api/v1/projects/{project_id}
+Get Project Detail
+取得篩選後單一案件內容
+
+POST
+/api/v1/projects/draft
+Save Draft
+建立專案草稿
+
+GET
+/api/v1/projects/{project_id}/script
+Get Project Draft
+取得專案草稿
+
+POST
+/api/v1/projects/publish
+Publish Project
+發布專案
+
+GET
+/api/v1/projects/{project_id}/detail
+Get Project Detail V2
+取得案件詳細內容（含里程碑、驗收標準、問答）
+
+POST
+/api/v1/projects/{project_id}/bid
+Submit Bid V2
+對指定案件提交投標
