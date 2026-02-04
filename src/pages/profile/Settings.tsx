@@ -5,20 +5,28 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import {
   Bell,
   Shield,
   Eye,
   Users,
   Loader2,
+  Monitor,
+  Smartphone,
+  LogOut,
 } from "lucide-react";
-import type {
+import type { 
+  PrivacySettings, 
+  SecuritySettings, 
   ProfileVisibility,
-  ContactVisibility
+  ContactVisibility 
 } from "@/types/profile";
 import { profileVisibilityLabels, contactVisibilityLabels } from "@/types/profile";
 
@@ -27,13 +35,19 @@ export default function ProfileSettings() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Notification settings
+  // Notification settings (from existing notification_settings table)
   const [emailNewMessage, setEmailNewMessage] = useState(true);
   const [emailNewBid, setEmailNewBid] = useState(true);
   const [emailPayment, setEmailPayment] = useState(true);
   const [emailDailyDigest, setEmailDailyDigest] = useState(false);
   const [desktopNotifications, setDesktopNotifications] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
+
+  // Security settings
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   // Privacy settings
   const [profileVisibility, setProfileVisibility] = useState<ProfileVisibility>("public");
@@ -43,6 +57,12 @@ export default function ProfileSettings() {
   // Visibility settings
   const [showInLeaderboard, setShowInLeaderboard] = useState(true);
   const [showInTalentPool, setShowInTalentPool] = useState(true);
+
+  // Mock login sessions
+  const [sessions] = useState([
+    { id: "1", device: "Chrome on MacOS", location: "台北, 台灣", isCurrent: true, lastActive: "目前登入" },
+    { id: "2", device: "Safari on iPhone", location: "台北, 台灣", isCurrent: false, lastActive: "2 小時前" },
+  ]);
 
   useEffect(() => {
     if (user?.id) {
@@ -60,7 +80,7 @@ export default function ProfileSettings() {
         .from("notification_settings")
         .select("*")
         .eq("user_id", user.id)
-        .maybeSingle();
+        .single();
 
       if (notifData) {
         setEmailNewMessage(notifData.email_new_message ?? true);
@@ -76,7 +96,7 @@ export default function ProfileSettings() {
         .from("privacy_settings")
         .select("*")
         .eq("user_id", user.id)
-        .maybeSingle();
+        .single();
 
       if (privacyData) {
         setProfileVisibility((privacyData.profile_visibility as ProfileVisibility) || "public");
@@ -85,8 +105,19 @@ export default function ProfileSettings() {
         setShowInLeaderboard(privacyData.show_in_leaderboard ?? true);
         setShowInTalentPool(privacyData.show_in_talent_pool ?? true);
       }
+
+      // Fetch security settings
+      const { data: securityData } = await supabase
+        .from("security_settings")
+        .select("*")
+        .eq("user_id", user.id)
+        .single();
+
+      if (securityData) {
+        setTwoFactorEnabled(securityData.two_factor_enabled ?? false);
+      }
     } catch (error) {
-      console.error("Error fetching settings:", error);
+      // Settings may not exist yet
     } finally {
       setIsLoading(false);
     }
@@ -114,6 +145,35 @@ export default function ProfileSettings() {
     } catch (error) {
       console.error("Error saving notification settings:", error);
       toast.error("儲存失敗");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (newPassword !== confirmPassword) {
+      toast.error("新密碼與確認密碼不符");
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+
+      if (error) throw error;
+      
+      toast.success("密碼已更新");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (error: any) {
+      console.error("Error changing password:", error);
+      toast.error(error.message || "密碼更新失敗");
     } finally {
       setIsSaving(false);
     }
@@ -177,6 +237,7 @@ export default function ProfileSettings() {
           </TabsTrigger>
         </TabsList>
 
+        {/* Notifications Tab */}
         <TabsContent value="notifications" className="space-y-6">
           <div className="space-y-4">
             <h3 className="font-medium text-gray-900">Email 通知</h3>
@@ -237,24 +298,111 @@ export default function ProfileSettings() {
           </Button>
         </TabsContent>
 
+        {/* Security Tab */}
         <TabsContent value="security" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>帳號安全</CardTitle>
+              <CardTitle>變更密碼</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-gray-600">
-                您的帳號安全與密碼設定現在由 Clerk 統一管理。您可以點擊下方按鈕來管理您的密碼、兩步驟驗證以及登入裝置。
-              </p>
-              <Button asChild>
-                <a href="https://accounts.clerk.com/user" target="_blank" rel="noopener noreferrer">
-                  開啟帳號管理
-                </a>
+            <CardContent>
+              <form onSubmit={handleChangePassword} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="currentPassword">目前密碼</Label>
+                  <Input
+                    id="currentPassword"
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="newPassword">新密碼</Label>
+                  <Input
+                    id="newPassword"
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="confirmPassword">確認密碼</Label>
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? "處理中..." : "變更密碼"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>兩步驟驗證</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-600">
+                    狀態：{twoFactorEnabled ? "已啟用" : "未啟用"}
+                  </p>
+                </div>
+                <Button variant="outline">
+                  {twoFactorEnabled ? "關閉" : "啟用"}兩步驟驗證
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>登入裝置</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {sessions.map((session) => (
+                <div
+                  key={session.id}
+                  className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                >
+                  <div className="flex items-center gap-3">
+                    {session.device.includes("iPhone") ? (
+                      <Smartphone size={20} className="text-gray-400" />
+                    ) : (
+                      <Monitor size={20} className="text-gray-400" />
+                    )}
+                    <div>
+                      <p className="text-sm font-medium">{session.device}</p>
+                      <p className="text-xs text-gray-500">{session.location}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-gray-500">
+                      {session.lastActive}
+                    </span>
+                    {!session.isCurrent && (
+                      <Button variant="ghost" size="sm">
+                        登出
+                      </Button>
+                    )}
+                    {session.isCurrent && (
+                      <Badge variant="secondary">目前</Badge>
+                    )}
+                  </div>
+                </div>
+              ))}
+              <Button variant="outline" className="w-full mt-4">
+                <LogOut size={16} className="mr-2" />
+                登出所有其他裝置
               </Button>
             </CardContent>
           </Card>
         </TabsContent>
 
+        {/* Privacy Tab */}
         <TabsContent value="privacy" className="space-y-6">
           <div className="space-y-4">
             <Label>個人資料可見度</Label>
@@ -308,6 +456,7 @@ export default function ProfileSettings() {
           </Button>
         </TabsContent>
 
+        {/* Visibility Tab */}
         <TabsContent value="visibility" className="space-y-6">
           <div className="space-y-4">
             <h3 className="font-medium text-gray-900">在排行榜顯示</h3>

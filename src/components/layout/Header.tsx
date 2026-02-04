@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { SignedIn, SignedOut, UserButton } from "@clerk/clerk-react";
 
 const navLinks = [
   { label: "探索案件", href: "/projects" },
@@ -61,22 +60,12 @@ export function Header() {
 
           {/* Desktop CTA */}
           <div className="hidden lg:flex items-center gap-3">
-            <SignedOut>
-              <Button variant="ghost" asChild>
-                <Link to="/auth/login" className="w-full h-full flex items-center justify-center">登入</Link>
-              </Button>
-              <Button variant="default" asChild>
-                <Link to="/auth/register" className="w-full h-full flex items-center justify-center">免費註冊</Link>
-              </Button>
-            </SignedOut>
-            <SignedIn>
-              <div className="flex items-center gap-4">
-                <Button variant="ghost" asChild>
-                  <Link to="/dashboard">控制台</Link>
-                </Button>
-                <UserButton afterSignOutUrl="/" />
-              </div>
-            </SignedIn>
+            <Button variant="ghost" asChild>
+              <Link to="/auth/login">登入</Link>
+            </Button>
+            <Button variant="default" asChild>
+              <Link to="/auth/register">免費註冊</Link>
+            </Button>
           </div>
 
           {/* Mobile Menu Button */}
@@ -107,24 +96,12 @@ export function Header() {
               ))}
             </nav>
             <div className="flex flex-col gap-3 mt-4 pt-4 border-t border-gray-200">
-              <SignedOut>
-                <Button variant="ghost" className="w-full justify-center p-0" asChild>
-                  <Link to="/auth/login" className="w-full h-full flex items-center justify-center py-2">登入</Link>
-                </Button>
-                <Button variant="default" className="w-full justify-center p-0" asChild>
-                  <Link to="/auth/register" className="w-full h-full flex items-center justify-center py-2">免費註冊</Link>
-                </Button>
-              </SignedOut>
-              <SignedIn>
-                <div className="flex flex-col gap-3">
-                  <Button variant="ghost" className="w-full justify-center" asChild>
-                    <Link to="/dashboard">控制台</Link>
-                  </Button>
-                  <div className="flex justify-center py-2">
-                    <UserButton afterSignOutUrl="/" />
-                  </div>
-                </div>
-              </SignedIn>
+              <Button variant="ghost" className="w-full justify-center" asChild>
+                <Link to="/auth/login">登入</Link>
+              </Button>
+              <Button variant="default" className="w-full justify-center" asChild>
+                <Link to="/auth/register">免費註冊</Link>
+              </Button>
             </div>
           </div>
         </div>

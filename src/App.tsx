@@ -3,18 +3,13 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { ClerkProvider } from "@clerk/clerk-react";
-
-const CLERK_PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
-
-if (!CLERK_PUBLISHABLE_KEY) {
-  throw new Error("Missing Publishable Key");
-}
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Dashboard from "./pages/Dashboard";
 import Register from "./pages/auth/Register";
 import Login from "./pages/auth/Login";
+import ForgotPassword from "./pages/auth/ForgotPassword";
+import VerifyEmail from "./pages/auth/VerifyEmail";
 import ExploreProjects from "./pages/explore/Projects";
 import ExploreTalents from "./pages/explore/Talents";
 // Talents Module (已登入版)
@@ -75,115 +70,113 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-
-            {/* Dashboard (Protected) */}
-            <Route path="/dashboard" element={<Dashboard />} />
-
-            {/* Auth Routes */}
-            <Route path="/auth/register" element={<Register />} />
-            <Route path="/auth/register/*" element={<Register />} />
-            <Route path="/auth/login" element={<Login />} />
-            <Route path="/auth/login/*" element={<Login />} />
-
-            {/* Explore Routes (Public) */}
-            <Route path="/explore" element={<Navigate to="/explore/projects" replace />} />
-            <Route path="/explore/projects" element={<ExploreProjects />} />
-            <Route path="/explore/talents" element={<ExploreTalents />} />
-
-            {/* Talents Module (已登入版人才庫) */}
-            <Route path="/talents" element={<TalentsIndex />} />
-            <Route path="/talents/:id" element={<TalentDetail />} />
-            {/* Lobby Module (組隊大廳) */}
-            <Route path="/lobby" element={<Navigate to="/lobby/browse" replace />} />
-            <Route path="/lobby/browse" element={<LobbyBrowse />} />
-            <Route path="/lobby/create" element={<LobbyCreate />} />
-            <Route path="/lobby/:id" element={<LobbyDetail />} />
-
-            {/* Teams Module (我的隊伍) */}
-            <Route path="/teams" element={<TeamsIndex />} />
-            <Route path="/teams/:id/manage" element={<TeamsManage />} />
-
-            {/* Messages Module (訊息中心) */}
-            <Route path="/messages" element={<Navigate to="/messages/inbox" replace />} />
-            <Route path="/messages/inbox" element={<MessagesInbox />} />
-            <Route path="/messages/notifications" element={<MessagesNotifications />} />
-            <Route path="/messages/threads" element={<MessagesThreads />} />
-            <Route path="/messages/settings" element={<MessagesSettings />} />
-
-            {/* Projects Module (Protected) */}
-            <Route path="/projects" element={<Navigate to="/projects/browse" replace />} />
-            <Route path="/projects/browse" element={<ProjectsBrowse />} />
-            <Route path="/projects/mine" element={<ProjectsMine />} />
-            <Route path="/projects/create" element={<ProjectCreate />} />
-            <Route path="/projects/:id" element={<ProjectDetail />} />
-            <Route path="/projects/:id/bids" element={<ProjectBids />} />
-            <Route path="/projects/:id/room" element={<ProjectRoom />}>
-              <Route index element={<RoomOverview />} />
-              <Route path="candidates" element={<RoomCandidates />} />
-              <Route path="contract" element={<RoomContract />} />
-              <Route path="milestones" element={<RoomMilestones />} />
-              <Route path="messages" element={<RoomMessages />} />
-              <Route path="changes" element={<RoomChanges />} />
-              <Route path="dispute" element={<RoomDispute />} />
-              <Route path="settings" element={<RoomSettings />} />
-            </Route>
-
-            {/* Static Pages */}
-            <Route path="/pricing" element={<Pricing />} />
-
-            {/* Finance Module */}
-            <Route path="/finance" element={<Navigate to="/finance/overview" replace />} />
-            <Route path="/finance/overview" element={<FinanceOverview />} />
-            <Route path="/finance/transactions" element={<FinanceTransactions />} />
-            <Route path="/finance/accounts" element={<FinanceAccounts />} />
-            <Route path="/finance/reports" element={<FinanceReports />} />
-
-            {/* Rules/Policy Pages */}
-            <Route path="/rules" element={<Navigate to="/rules/terms" replace />} />
-            <Route path="/rules/terms" element={<Terms />} />
-            <Route path="/rules/privacy" element={<Privacy />} />
-            <Route path="/rules/escrow-policy" element={<EscrowPolicy />} />
-            <Route path="/rules/anti-cheat" element={<AntiCheat />} />
-
-            {/* Leaderboard Routes */}
-            <Route path="/leaderboard" element={<Navigate to="/leaderboard/overall" replace />} />
-            <Route path="/leaderboard/overall" element={<LeaderboardOverall />} />
-            <Route path="/leaderboard/roles" element={<LeaderboardRoles />} />
-
-            {/* Profile Module */}
-            <Route path="/profile" element={<Navigate to="/profile/edit" replace />} />
-            <Route path="/profile/edit" element={<ProfileEdit />} />
-            <Route path="/profile/kyc" element={<ProfileKyc />} />
-            <Route path="/profile/stats" element={<ProfileStats />} />
-            <Route path="/profile/leaderboard" element={<ProfileLeaderboard />} />
-            <Route path="/profile/settings" element={<ProfileSettings />} />
-
-            {/* Community Module */}
-            <Route path="/community" element={<Navigate to="/community/mbti" replace />} />
-            <Route path="/community/mbti" element={<CommunityMbti />} />
-            <Route path="/community/learning" element={<CommunityLearning />} />
-            <Route path="/community/social" element={<CommunitySocial />} />
-            <Route path="/community/knowledge" element={<CommunityKnowledge />} />
-
-            {/* Legacy redirects */}
-            <Route path="/raid-lobby" element={<Navigate to="/lobby/browse" replace />} />
-            <Route path="/explore/lobby" element={<Navigate to="/lobby/browse" replace />} />
-            <Route path="/dashboard/profile" element={<Navigate to="/profile/edit" replace />} />
-            <Route path="/dashboard/settings" element={<Navigate to="/profile/settings" replace />} />
-
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
-    </ClerkProvider>
+    <TooltipProvider>
+      <Toaster />
+      <Sonner />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Index />} />
+          
+          {/* Dashboard (Protected) */}
+          <Route path="/dashboard" element={<Dashboard />} />
+          
+          {/* Auth Routes */}
+          <Route path="/auth/register" element={<Register />} />
+          <Route path="/auth/login" element={<Login />} />
+          <Route path="/auth/forgot-password" element={<ForgotPassword />} />
+          <Route path="/auth/verify-email" element={<VerifyEmail />} />
+          
+          {/* Explore Routes (Public) */}
+          <Route path="/explore" element={<Navigate to="/explore/projects" replace />} />
+          <Route path="/explore/projects" element={<ExploreProjects />} />
+          <Route path="/explore/talents" element={<ExploreTalents />} />
+          
+          {/* Talents Module (已登入版人才庫) */}
+          <Route path="/talents" element={<TalentsIndex />} />
+          <Route path="/talents/:id" element={<TalentDetail />} />
+          {/* Lobby Module (組隊大廳) */}
+          <Route path="/lobby" element={<Navigate to="/lobby/browse" replace />} />
+          <Route path="/lobby/browse" element={<LobbyBrowse />} />
+          <Route path="/lobby/create" element={<LobbyCreate />} />
+          <Route path="/lobby/:id" element={<LobbyDetail />} />
+          
+          {/* Teams Module (我的隊伍) */}
+          <Route path="/teams" element={<TeamsIndex />} />
+          <Route path="/teams/:id/manage" element={<TeamsManage />} />
+          
+          {/* Messages Module (訊息中心) */}
+          <Route path="/messages" element={<Navigate to="/messages/inbox" replace />} />
+          <Route path="/messages/inbox" element={<MessagesInbox />} />
+          <Route path="/messages/notifications" element={<MessagesNotifications />} />
+          <Route path="/messages/threads" element={<MessagesThreads />} />
+          <Route path="/messages/settings" element={<MessagesSettings />} />
+          
+          {/* Projects Module (Protected) */}
+          <Route path="/projects" element={<Navigate to="/projects/browse" replace />} />
+          <Route path="/projects/browse" element={<ProjectsBrowse />} />
+          <Route path="/projects/mine" element={<ProjectsMine />} />
+          <Route path="/projects/create" element={<ProjectCreate />} />
+          <Route path="/projects/:id" element={<ProjectDetail />} />
+          <Route path="/projects/:id/bids" element={<ProjectBids />} />
+          <Route path="/projects/:id/room" element={<ProjectRoom />}>
+            <Route index element={<RoomOverview />} />
+            <Route path="candidates" element={<RoomCandidates />} />
+            <Route path="contract" element={<RoomContract />} />
+            <Route path="milestones" element={<RoomMilestones />} />
+            <Route path="messages" element={<RoomMessages />} />
+            <Route path="changes" element={<RoomChanges />} />
+            <Route path="dispute" element={<RoomDispute />} />
+            <Route path="settings" element={<RoomSettings />} />
+          </Route>
+          
+          {/* Static Pages */}
+          <Route path="/pricing" element={<Pricing />} />
+          
+          {/* Finance Module */}
+          <Route path="/finance" element={<Navigate to="/finance/overview" replace />} />
+          <Route path="/finance/overview" element={<FinanceOverview />} />
+          <Route path="/finance/transactions" element={<FinanceTransactions />} />
+          <Route path="/finance/accounts" element={<FinanceAccounts />} />
+          <Route path="/finance/reports" element={<FinanceReports />} />
+          
+          {/* Rules/Policy Pages */}
+          <Route path="/rules" element={<Navigate to="/rules/terms" replace />} />
+          <Route path="/rules/terms" element={<Terms />} />
+          <Route path="/rules/privacy" element={<Privacy />} />
+          <Route path="/rules/escrow-policy" element={<EscrowPolicy />} />
+          <Route path="/rules/anti-cheat" element={<AntiCheat />} />
+          
+          {/* Leaderboard Routes */}
+          <Route path="/leaderboard" element={<Navigate to="/leaderboard/overall" replace />} />
+          <Route path="/leaderboard/overall" element={<LeaderboardOverall />} />
+          <Route path="/leaderboard/roles" element={<LeaderboardRoles />} />
+          
+          {/* Profile Module */}
+          <Route path="/profile" element={<Navigate to="/profile/edit" replace />} />
+          <Route path="/profile/edit" element={<ProfileEdit />} />
+          <Route path="/profile/kyc" element={<ProfileKyc />} />
+          <Route path="/profile/stats" element={<ProfileStats />} />
+          <Route path="/profile/leaderboard" element={<ProfileLeaderboard />} />
+          <Route path="/profile/settings" element={<ProfileSettings />} />
+          
+          {/* Community Module */}
+          <Route path="/community" element={<Navigate to="/community/mbti" replace />} />
+          <Route path="/community/mbti" element={<CommunityMbti />} />
+          <Route path="/community/learning" element={<CommunityLearning />} />
+          <Route path="/community/social" element={<CommunitySocial />} />
+          <Route path="/community/knowledge" element={<CommunityKnowledge />} />
+          
+          {/* Legacy redirects */}
+          <Route path="/raid-lobby" element={<Navigate to="/lobby/browse" replace />} />
+          <Route path="/explore/lobby" element={<Navigate to="/lobby/browse" replace />} />
+          <Route path="/dashboard/profile" element={<Navigate to="/profile/edit" replace />} />
+          <Route path="/dashboard/settings" element={<Navigate to="/profile/settings" replace />} />
+          
+          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </BrowserRouter>
+    </TooltipProvider>
   </QueryClientProvider>
 );
 
