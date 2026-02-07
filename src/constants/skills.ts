@@ -1,0 +1,40 @@
+// src/constants/skills.ts
+export const SKILL_OPTIONS = [
+  "React",
+  "Vue",
+  "Angular",
+  "Next.js",
+  "Tailwind CSS",
+
+  "Node.js",
+  "Express",
+  "NestJS",
+  "Java",
+  "Spring Boot",
+  "Python",
+  "FastAPI",
+  "Django",
+  "C",
+  "C#",
+  "C++",
+  "R",
+  "static",
+  "MatLab",
+  "PHP",
+  "JavaScript",
+  "Rust",
+
+  "PostgreSQL",
+  "MySQL",
+  "MongoDB",
+  "Redis",
+
+  "Docker",
+  "Kubernetes",
+  "AWS",
+  "GCP",
+  "Vercel",
+
+  "Figma",
+  "Adobe XD",
+] as const;

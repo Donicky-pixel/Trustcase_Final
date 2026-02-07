@@ -1,3 +1,4 @@
+import { SKILL_OPTIONS } from "@/constants/skills";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ProjectsLayout } from "@/components/projects/ProjectsLayout";
@@ -56,11 +57,11 @@ const STEPS = [
   { id: 6, title: "發布", description: "確認並發布" },
 ];
 
-const SKILL_OPTIONS = [
-  "React", "Vue", "Angular", "Node.js", "Python", "TypeScript",
-  "PostgreSQL", "MongoDB", "AWS", "Docker", "Kubernetes",
-  "Figma", "Adobe XD", "Tailwind CSS", "Next.js", "Express",
-];
+// const SKILL_OPTIONS = [
+//   "React", "Vue", "Angular", "Node.js", "Python", "TypeScript",
+//   "PostgreSQL", "MongoDB", "AWS", "Docker", "Kubernetes",
+//   "Figma", "Adobe XD", "Tailwind CSS", "Next.js", "Express",
+// ];
 
 const RANK_OPTIONS: RankTier[] = ["iron", "bronze", "silver", "gold", "platinum", "diamond", "master", "grandmaster"];
 
@@ -110,6 +111,9 @@ export default function ProjectCreate() {
 
   // AI generated criteria
   const [isGeneratingCriteria, setIsGeneratingCriteria] = useState(false);
+  // AI generated description
+  const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
+
 
   useEffect(() => {
     document.title = "發布案件 - TrustCase";
@@ -148,6 +152,31 @@ export default function ProjectCreate() {
     setIsGeneratingCriteria(false);
     toast({ title: "驗收標準已生成！" });
   };
+  const generateDescription = async () => {
+  setIsGeneratingDescription(true);
+
+  await new Promise((r) => setTimeout(r, 1200));
+
+  const aiDraft = `【專案目標】
+希望開發一套電商後台管理系統，協助管理商品、訂單與庫存。
+
+【主要功能】
+1. 商品管理（新增 / 編輯 / 刪除）
+2. 訂單管理（狀態更新）
+3. 庫存管理（低庫存提醒）
+4. 訂單報表匯出（CSV）
+
+【技術需求】
+React / Next.js、Node.js 或 Python、PostgreSQL
+
+【交付內容】
+可執行原始碼 + README`;
+
+  updateForm("description", aiDraft);
+
+  setIsGeneratingDescription(false);
+  toast({ title: "AI 已產生案件描述草稿" });
+};
 
   const addCriteria = () => {
     updateForm("acceptance_criteria", [...formData.acceptance_criteria, ""]);
@@ -347,17 +376,37 @@ export default function ProjectCreate() {
 
               <div className="space-y-2">
                 <Label htmlFor="description">案件描述 *</Label>
-                <Textarea
-                  id="description"
-                  placeholder="詳細描述您的需求..."
-                  value={formData.description}
-                  onChange={(e) => updateForm("description", e.target.value)}
-                  rows={8}
-                />
+
+                {/* 關鍵：這一層一定要 relative */}
+                <div className="relative">
+                  <Textarea
+                    id="description"
+                    placeholder="詳細描述您的需求..."
+                    value={formData.description}
+                    onChange={(e) => updateForm("description", e.target.value)}
+                    rows={8}
+                    className="pr-28"
+                  />
+
+                  {/* ✅ AI 生成按鈕 */}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={generateDescription}
+                    disabled={isGeneratingDescription}
+                    className="absolute bottom-3 right-3 z-10"
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    AI 生成
+                  </Button>
+                </div>
+
                 <p className="text-xs text-gray-500">
                   至少 50 字 ({formData.description.length}/50)
                 </p>
               </div>
+
 
               <div className="space-y-2">
                 <Label>預算範圍 *</Label>
@@ -428,7 +477,7 @@ export default function ProjectCreate() {
                 </div>
               </div>
 
-              <div className="space-y-2">
+              {/* <div className="space-y-2">
                 <Label>專案難度</Label>
                 <RadioGroup
                   value={formData.difficulty}
@@ -444,7 +493,7 @@ export default function ProjectCreate() {
                     </div>
                   ))}
                 </RadioGroup>
-              </div>
+              </div> */}
             </div>
           )}
 

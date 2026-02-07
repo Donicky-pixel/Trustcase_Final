@@ -76,7 +76,7 @@ function StepCard({ icon: Icon, title, description, stepNumber }: StepCardProps)
 
 function StepConnector() {
   return (
-    <div className="hidden md:block absolute top-5 left-1/2 w-full h-0.5 bg-gray-200 -z-10" />
+    <div className="hidden md:block absolute left-0 right-0 top-5 h-0.5 bg-gray-200 z-0" />
   );
 }
 

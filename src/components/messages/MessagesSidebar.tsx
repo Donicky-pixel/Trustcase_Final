@@ -70,25 +70,30 @@ export function MessagesSidebar({
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="flex border-b border-gray-200">
+      {/* Navigation Tabs (修改重點：改為垂直排列) */}
+      <div className="flex flex-col gap-1 p-2 border-b border-gray-200">
         {navItems.map((item) => {
-          const isActive = location.pathname === item.href;
+          // 判斷是否包含該路徑 (讓子路徑也能亮起) 或是完全相等
+          const isActive = location.pathname === item.href; 
+          
           return (
             <Link
               key={item.href}
               to={item.href}
               className={cn(
-                "flex-1 flex items-center justify-center gap-1 py-3 text-sm font-medium transition-colors",
+                // 修改樣式：寬度滿版、靠左對齊、圓角、內距
+                "w-full flex items-center justify-start gap-3 px-3 py-2 text-sm font-medium transition-colors rounded-md",
                 isActive
-                  ? "text-primary border-b-2 border-primary bg-primary/5"
-                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                  ? "bg-primary/10 text-primary" // 選中狀態：淺色背景 + 主色文字
+                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100" // 一般狀態
               )}
             >
-              <item.icon className="h-4 w-4" />
-              <span className="hidden sm:inline">{item.label}</span>
+              <item.icon className="h-4 w-4 flex-shrink-0" />
+              <span className="flex-1 text-left">{item.label}</span>
+              
+              {/* Badge 數量顯示 */}
               {item.count !== undefined && item.count > 0 && (
-                <Badge variant="destructive" className="ml-1 h-5 min-w-5 text-xs">
+                <Badge variant="destructive" className="ml-auto h-5 px-1.5 min-w-5 text-xs flex items-center justify-center">
                   {item.count > 99 ? "99+" : item.count}
                 </Badge>
               )}

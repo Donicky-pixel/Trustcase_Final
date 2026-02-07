@@ -9,9 +9,9 @@ interface MessagesLayoutAuthProps {
 }
 
 const navItems = [
-  { path: "/messages", label: "收件匣", icon: Inbox },
-  { path: "/messages/threads", label: "專案討論", icon: MessageSquare },
-  { path: "/messages/notifications", label: "系統通知", icon: Bell },
+  // { path: "/messages", label: "收件匣", icon: Inbox },
+  // { path: "/messages/threads", label: "專案討論", icon: MessageSquare },
+  // { path: "/messages/notifications", label: "系統通知", icon: Bell },
   { path: "/messages/settings", label: "通知設定", icon: Settings },
 ];
 

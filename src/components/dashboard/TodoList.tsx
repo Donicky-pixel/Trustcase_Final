@@ -63,16 +63,7 @@ const clientTodos: TodoItem[] = [
 
 // Mock data for freelancer
 const freelancerTodos: TodoItem[] = [
-  {
-    id: "recommended",
-    type: "推薦案件",
-    icon: Target,
-    label: "推薦案件",
-    count: 5,
-    items: [
-      { title: "有 5 個適合你的新案件", href: "/projects/browse", time: "剛剛" },
-    ],
-  },
+  
   {
     id: "deliver",
     type: "待交付",
