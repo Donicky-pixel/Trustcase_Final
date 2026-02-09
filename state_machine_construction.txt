@@ -1,0 +1,129 @@
+案件管理系統後端架構指南：狀態機 state machine 與內部事件匯流排
+1. 系統概述
+本系統核心目標是管理案件的生命週期。為了避免業務邏輯（如發信、金流、日誌）與核心狀態邏輯（狀態機）高度耦合，我們採用 觀察者模式（Observer Pattern）。
+
+核心狀態定義
+系統嚴格遵循以下五種狀態的流轉：
+
+建立中草稿 (DRAFT)：初始狀態，僅供編輯。
+
+已建立待接案 (OPEN)：案件已發佈，等待接案者。
+
+執行中 (IN_PROGRESS)：已被接案，正在進行製作。
+
+已完成 (COMPLETED)：驗收通過，案件結束。
+
+失敗/未完成 (FAILED)：案件過期、撤銷或執行中斷。
+
+2. 專案目錄結構規劃
+請依照以下職責分離原則建立目錄結構，確保各模組互不干擾。
+
+app/：專案根目錄。
+
+core/：存放核心基礎設施。
+
+在此建立 事件匯流排 (Event Bus) 的類別定義。
+
+models/：存放資料結構與枚舉。
+
+在此定義 CaseStatus Enum 與狀態轉移規則。
+
+services/：存放業務邏輯。
+
+case_service：狀態機的核心，負責改狀態、發事件。
+
+handlers/：存放各種訂閱者（Observers），如通知服務、日誌服務。
+
+api/：存放對外接口。
+
+routers/：使用 FastAPI 的 APIRouter 分類管理路徑。
+
+main.py：程式進入點，負責組裝各個模組。
+
+3. 實作步驟詳解
+步驟一：定義狀態與轉移規則 (Domain Models)
+在 models 層中，不僅要定義五個狀態的枚舉值，還必須定義一個「合法轉移表 (Transition Map)」。
+
+目的：這是一個字典或映射表，定義「從 A 狀態 允許去 B 狀態」。
+
+規則範例：
+
+DRAFT 只能去 OPEN。
+
+OPEN 可以去 IN_PROGRESS 或 FAILED。
+
+IN_PROGRESS 可以去 COMPLETED 或 FAILED。
+
+COMPLETED 與 FAILED 為終止狀態，無後續路徑。
+
+步驟二：建構內部事件匯流排 (Core Infrastructure)
+在 core 層中實作 Event Bus。
+
+機制：這是一個單例 (Singleton) 物件。
+
+儲存結構：內部維護一個字典，Key 是「事件名稱 (String)」，Value 是「回呼函數列表 (List of Functions)」。
+
+功能需求：
+
+訂閱 (Subscribe)：允許其他模組註冊函數來監聽特定事件。
+
+發布 (Emit)：當事件發生時，遍歷該事件的所有訂閱者，並以 非同步 (Async) 方式執行它們，確保不阻塞主執行緒。
+
+步驟三：實作狀態機服務 (Service Layer)
+在 services 層建立 CaseService。這是本系統的心臟，它不應該包含發送 Email 或寫入 Audit Log 的程式碼，它只做三件事：
+
+驗證：接收變更請求，檢查是否符合「合法轉移表」。若不符合，拋出錯誤。
+
+更新：執行資料庫更新操作（需包含交易處理 Transaction）。
+
+廣播：狀態更新成功後，呼叫 Event Bus 的 emit 方法，大喊一聲：「案件 ID xxx 的狀態已經從 A 變成 B 了！」。
+
+步驟四：實作事件訂閱者 (Handlers/Observers)
+在 services/handlers 中撰寫具體的副作用邏輯。這些函數彼此獨立：
+
+通知處理器 (Notification Handler)：監聽 OPEN -> IN_PROGRESS，發送通知給案主。
+
+日誌處理器 (Audit Handler)：監聽所有狀態變更，將變更紀錄寫入 case_history 資料表。
+
+金流處理器 (Payment Handler)：監聽 IN_PROGRESS -> COMPLETED，觸發撥款 API。
+
+步驟五：API 路由層設計 (API Layer)
+在 api/routers 中建立 cases.py。
+
+使用 FastAPI 的 APIRouter 來定義路由。
+
+端點設計：例如 POST /cases/{id}/status。
+
+職責：API 層只負責接收 HTTP 請求，驗證參數格式，然後呼叫 CaseService。API 層不需要知道後面會觸發什麼事件。
+
+步驟六：系統組裝與啟動 (Application Entry Point)
+最後，在 main.py 中將所有元件組裝起來。這是最關鍵的一步：
+
+初始化 App：建立 FastAPI 實例。
+
+註冊訂閱 (Binding)：在 App 啟動事件 (Startup Event) 中，將「步驟四的處理器」註冊到「步驟二的 Event Bus」上。
+
+例如：告訴 Bus，當聽到 "status_changed" 時，請執行 "Audit Handler"。
+
+掛載路由 (Mounting)：使用 app.include_router() 將步驟五定義的 cases 路由掛載到主程式。
+
+4. 運作流程範例：接案 (Open -> In_Progress)
+當一位開發者點擊「我要接案」時，系統內部的運作流程如下：
+
+HTTP 請求：前端發送請求至 main.py 掛載的 cases 路由。
+
+路由處理：cases router 接收請求，呼叫 CaseService.update_status。
+
+邏輯驗證：CaseService 確認目前是 OPEN，目標是 IN_PROGRESS，符合規則。
+
+資料持久化：資料庫將狀態更新為 IN_PROGRESS。
+
+事件觸發：CaseService 透過 Event Bus 發出 CASE_ACCEPTED 事件。
+
+並行處理 (Side Effects)：
+
+Event Bus 自動觸發 Notification Handler (發信給案主)。
+
+Event Bus 自動觸發 Audit Handler (寫入歷程表)。
+
+這些動作在背景並行執行，API 可以快速回傳「成功」給前端，無需等待發信完成。

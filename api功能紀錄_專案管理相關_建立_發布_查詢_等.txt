@@ -1,3 +1,17 @@
+=================================
+更新時間 20260209
+建立 狀態機 的no_project -> draft 狀態
+
+讓這支api能觸發狀態機
+POST
+/api/v1/projects/draft
+建立專案草稿
+
+沒有新增api或連接db
+
+
+
+==========================
 更新時間 20260204
 
 
@@ -25,6 +39,35 @@ POST
 /api/v1/projects/draft
 Save Draft
 建立專案草稿
+'''測試用json
+{
+  "title": "我的電商網站草稿",
+  "category": "web_development",
+  "description": "這是一個初步的計畫，還在構思細節中...",
+  "budget_min": 30000,
+  "budget_max": 50000,
+  "is_open_pricing": false,
+  "duration_weeks": 4,
+  "skills": ["React", "Node.js"],
+  "difficulty": "medium",
+  "acceptance_criteria": [
+    "基本登入功能"
+  ],
+  "project_type": "solo",
+  "team_roles": [],
+  "milestones": [
+    {
+      "title": "初始階段",
+      "description": "專案啟動",
+      "percentage": 100,
+      "amount": 30000,
+      "estimated_days": 7,
+      "order_index": 0
+    }
+  ],
+  "escrow_confirmed": false
+}
+    '''
 
 GET
 /api/v1/projects/{project_id}/script
@@ -35,6 +78,109 @@ POST
 /api/v1/projects/publish
 Publish Project
 發布專案
+'''測試用json 1
+{
+  "title": "專業 RWD 企業官網開發",
+  "category": "web_development",
+  "description": "我們需要建立一個具備現代感、支援 RWD 手機版的企業官網。包含產品展示區、聯絡表單以及後台管理功能。至少需要 50 字以上的詳細描述來確保開發者了解需求。",
+  "budget_min": 60000,
+  "budget_max": 100000,
+  "is_open_pricing": false,
+  "duration_weeks": 8,
+  "skills": ["Next.js", "Tailwind CSS", "TypeScript", "Figma"],
+  "difficulty": "medium",
+  "acceptance_criteria": [
+    "首頁加載速度需在 2 秒內 (LCP)",
+    "所有表單需具備後端驗證邏輯",
+    "支援繁體中文與英文雙語切換"
+  ],
+  "project_type": "solo",
+  "team_roles": [],
+  "milestones": [
+    {
+      "title": "M1: UI/UX 設計確認",
+      "description": "完成 Figma 設計稿並由業主簽名確認",
+      "percentage": 20,
+      "amount": 12000,
+      "estimated_days": 10,
+      "order_index": 0
+    },
+    {
+      "title": "M2: 前端切版與後台開發",
+      "description": "完成所有頁面切版與資料庫串接",
+      "percentage": 50,
+      "amount": 30000,
+      "estimated_days": 20,
+      "order_index": 1
+    },
+    {
+      "title": "M3: 最終驗收與上線",
+      "description": "完成測試並將網站部署至 Vercel/AWS",
+      "percentage": 30,
+      "amount": 18000,
+      "estimated_days": 7,
+      "order_index": 2
+    }
+  ],
+  "escrow_confirmed": true
+}
+'''
+''' 測試用json 2
+{
+  "title": "大型社群 App 開發專案",
+  "category": "mobile_app",
+  "description": "這是一個跨平台的社群 App 專案，需要多位專家共同協作。包含即時聊天、動態牆以及支付功能。",
+  "budget_min": 200000,
+  "budget_max": 500000,
+  "is_open_pricing": true,
+  "duration_weeks": 12,
+  "skills": ["Flutter", "Firebase", "Go", "Redis"],
+  "difficulty": "hard",
+  "acceptance_criteria": [
+    "支援同時 1000 人在線聊天不延遲",
+    "通過 iOS 與 Android 商店審核上架"
+  ],
+  "project_type": "team",
+  "team_roles": [
+    {
+      "role": "frontend",
+      "headcount": 2,
+      "min_rank_tier": "gold",
+      "min_on_time_rate": 0.9
+    },
+    {
+      "role": "backend",
+      "headcount": 1,
+      "min_rank_tier": "platinum",
+      "min_on_time_rate": 0.95
+    }
+  ],
+  "milestones": [
+    {
+      "title": "M1: 系統架構設計",
+      "percentage": 30,
+      "amount": 60000,
+      "estimated_days": 14,
+      "order_index": 0
+    },
+    {
+      "title": "M2: Beta 版本開發",
+      "percentage": 40,
+      "amount": 80000,
+      "estimated_days": 30,
+      "order_index": 1
+    },
+    {
+      "title": "M3: 正式版發布",
+      "percentage": 30,
+      "amount": 60000,
+      "estimated_days": 14,
+      "order_index": 2
+    }
+  ],
+  "escrow_confirmed": true
+}
+'''
 
 GET
 /api/v1/projects/{project_id}/detail

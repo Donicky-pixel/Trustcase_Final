@@ -1,142 +1,26 @@
 # api/v1/api.py
 from fastapi import APIRouter, HTTPException, Body, Query
-from pydantic import BaseModel, Field
-from typing import List, Optional, Literal
+from typing import List, Optional
+from schemas.project import (
+    MilestoneCreateSchema,
+    TeamRoleSchema,
+    ProjectCreateRequest,
+    ProjectClient,
+    ProjectSchema,
+    PaginatedProjectResponse,
+    MilestoneSchema,
+    AcceptanceCriteriaSchema,
+    QASchema,
+    ClientDetailSchema,
+    ProjectDetailResponse,
+    BidCreateRequest
+)
 import uuid
 from datetime import datetime
 
 api_router_projects = APIRouter()
 
-# --- Schemas (對應前端 CreateProjectFormData) ---
 
-class MilestoneSchema(BaseModel):
-    id: str
-    title: str
-    description: str
-    percentage: int
-    amount: int
-    estimated_days: int
-    order_index: int
-    status: str
-
-class TeamRoleSchema(BaseModel):
-    role: str
-    headcount: int
-    min_rank_tier: str
-    min_on_time_rate: float
-
-class ProjectCreateRequest(BaseModel):
-    title: str
-    category: str
-    description: str
-    budget_min: Optional[int] = None
-    budget_max: Optional[int] = None
-    is_open_pricing: bool = False
-    duration_weeks: int = 4
-    skills: List[str] = []
-    difficulty: str = "medium"
-    acceptance_criteria: List[str] = []
-    project_type: Literal["solo", "team"] = "solo"
-    team_roles: List[TeamRoleSchema] = []
-    milestones: List[MilestoneSchema] = []
-    escrow_confirmed: bool = False
-
-class ProjectClient(BaseModel):
-    display_name: Optional[str] = None
-    avatar_url: Optional[str] = None
-
-class ProjectSchema(BaseModel):
-    id: str
-    title: str
-    description: str
-    category: str
-    project_type: Literal["solo", "team"]
-    status: str
-    client_id: str
-    budget_min: int
-    budget_max: int
-    budget_range: str
-    duration_weeks: int
-    deadline_at: Optional[str] = None
-    skills: List[str]
-    is_anonymous: bool
-    created_at: str
-    updated_at: str
-    client: ProjectClient
-    bid_count: int
-    is_favorited: bool
-
-class PaginatedProjectResponse(BaseModel):
-    items: List[ProjectSchema]
-    total: int
-    page: int
-    page_size: int
-    has_more: bool
-
-class MilestoneSchema(BaseModel):
-    id: str
-    title: str
-    description: str
-    percentage: int
-    amount: int
-    estimated_days: int
-    order_index: int
-    status: Literal["pending", "in_progress", "completed", "paid"]
-    deadline_at: Optional[str] = None
-    paid_at: Optional[str] = None
-
-class AcceptanceCriteriaSchema(BaseModel):
-    id: str
-    description: str
-    is_ai_generated: bool
-    order_index: int
-
-class QASchema(BaseModel):
-    id: str
-    asked_by: str
-    question: str
-    answer: Optional[str] = None
-    answered_by: Optional[str] = None
-    answered_at: Optional[str] = None
-    created_at: str
-
-class ClientDetailSchema(BaseModel):
-    display_name: Optional[str]
-    avatar_url: Optional[str]
-    is_verified: bool = True
-    total_projects: int = 12
-    success_rate_percent: int = 95
-
-class ProjectDetailResponse(BaseModel):
-    id: str
-    title: str
-    description: str
-    category: str
-    project_type: str
-    status: str
-    client_id: str
-    budget_min: int
-    budget_max: int
-    budget_range: str
-    duration_weeks: int
-    deadline_at: Optional[str]
-    skills: List[str]
-    difficulty: Optional[str]
-    is_anonymous: bool
-    created_at: str
-    updated_at: str
-    bid_count: int
-    is_favorited: bool
-    client: ClientDetailSchema
-    milestones: List[MilestoneSchema]
-    acceptance_criteria: List[AcceptanceCriteriaSchema]
-    faqs: List[QASchema]
-
-class BidCreateRequest(BaseModel):
-    """投標請求模型"""
-    amount: int = Field(..., gt=0, description="報價金額", example=100000)
-    duration_weeks: int = Field(..., gt=0, description="預估工期(週)", example=6)
-    summary: str = Field(..., min_length=30, description="交付方案摘要，至少30字", example="針對此電商後台專案，我預計採用 React 18 搭配 Tailwind CSS 進行前端開發...")
 
 # --- Mock Data ---
 
@@ -394,10 +278,19 @@ async def save_draft(data: ProjectCreateRequest):
     功能：存為草稿
     邏輯：不強制檢查所有欄位完整性，狀態設為 'draft'
     """
+    import sys
+    # When running as script, main execution is __main__
+    if "__main__" in sys.modules:
+        sys.modules["__main__"].state_machine_at = "DRAFT"
+        print(f"state_machine_at: {sys.modules['__main__'].state_machine_at}")
+    
     project_id = str(uuid.uuid4())
     
-    # 模擬儲存至資料庫
-    # db.projects.insert({...})
+    # 呼叫 ProjectService 建立專案（觸發狀態機與 DB log）
+    from services.project_service import project_service
+    await project_service.create_project(project_id, data.title)
+    
+    # 模擬儲存詳細資料至資料庫 (Mock DB)
     new_draft = {
         "id": project_id,
         **data.dict(),
@@ -412,35 +305,7 @@ async def save_draft(data: ProjectCreateRequest):
         "project_id": project_id
     }
 
-    '''測試用json
-    {
-  "title": "我的電商網站草稿",
-  "category": "web_development",
-  "description": "這是一個初步的計畫，還在構思細節中...",
-  "budget_min": 30000,
-  "budget_max": 50000,
-  "is_open_pricing": false,
-  "duration_weeks": 4,
-  "skills": ["React", "Node.js"],
-  "difficulty": "medium",
-  "acceptance_criteria": [
-    "基本登入功能"
-  ],
-  "project_type": "solo",
-  "team_roles": [],
-  "milestones": [
-    {
-      "title": "初始階段",
-      "description": "專案啟動",
-      "percentage": 100,
-      "amount": 30000,
-      "estimated_days": 7,
-      "order_index": 0
-    }
-  ],
-  "escrow_confirmed": false
-}
-    '''
+
 
 # 模擬資料庫中的草稿資料 (這裡放你剛才存為草稿的 JSON)
 MOCK_DRAFTS = {
@@ -502,7 +367,7 @@ async def get_project_draft(project_id: str):
 async def publish_project(data: ProjectCreateRequest):
     """
     功能：發布案件
-    邏輯：需驗證里程碑總和是否為 100%，狀態設為 'published'
+    邏輯：需驗證里程碑總和是否為 100%，狀態設為 'OPEN'
     """
     # 1. 後端驗證
     total_percentage = sum(m.percentage for m in data.milestones)
@@ -530,109 +395,7 @@ async def publish_project(data: ProjectCreateRequest):
         "project_id": project_id,
         "next_step": "waiting_for_escrow_funding"
     }
-'''測試用json 1
-{
-  "title": "專業 RWD 企業官網開發",
-  "category": "web_development",
-  "description": "我們需要建立一個具備現代感、支援 RWD 手機版的企業官網。包含產品展示區、聯絡表單以及後台管理功能。至少需要 50 字以上的詳細描述來確保開發者了解需求。",
-  "budget_min": 60000,
-  "budget_max": 100000,
-  "is_open_pricing": false,
-  "duration_weeks": 8,
-  "skills": ["Next.js", "Tailwind CSS", "TypeScript", "Figma"],
-  "difficulty": "medium",
-  "acceptance_criteria": [
-    "首頁加載速度需在 2 秒內 (LCP)",
-    "所有表單需具備後端驗證邏輯",
-    "支援繁體中文與英文雙語切換"
-  ],
-  "project_type": "solo",
-  "team_roles": [],
-  "milestones": [
-    {
-      "title": "M1: UI/UX 設計確認",
-      "description": "完成 Figma 設計稿並由業主簽名確認",
-      "percentage": 20,
-      "amount": 12000,
-      "estimated_days": 10,
-      "order_index": 0
-    },
-    {
-      "title": "M2: 前端切版與後台開發",
-      "description": "完成所有頁面切版與資料庫串接",
-      "percentage": 50,
-      "amount": 30000,
-      "estimated_days": 20,
-      "order_index": 1
-    },
-    {
-      "title": "M3: 最終驗收與上線",
-      "description": "完成測試並將網站部署至 Vercel/AWS",
-      "percentage": 30,
-      "amount": 18000,
-      "estimated_days": 7,
-      "order_index": 2
-    }
-  ],
-  "escrow_confirmed": true
-}
-'''
-''' 測試用json 2
-{
-  "title": "大型社群 App 開發專案",
-  "category": "mobile_app",
-  "description": "這是一個跨平台的社群 App 專案，需要多位專家共同協作。包含即時聊天、動態牆以及支付功能。",
-  "budget_min": 200000,
-  "budget_max": 500000,
-  "is_open_pricing": true,
-  "duration_weeks": 12,
-  "skills": ["Flutter", "Firebase", "Go", "Redis"],
-  "difficulty": "hard",
-  "acceptance_criteria": [
-    "支援同時 1000 人在線聊天不延遲",
-    "通過 iOS 與 Android 商店審核上架"
-  ],
-  "project_type": "team",
-  "team_roles": [
-    {
-      "role": "frontend",
-      "headcount": 2,
-      "min_rank_tier": "gold",
-      "min_on_time_rate": 0.9
-    },
-    {
-      "role": "backend",
-      "headcount": 1,
-      "min_rank_tier": "platinum",
-      "min_on_time_rate": 0.95
-    }
-  ],
-  "milestones": [
-    {
-      "title": "M1: 系統架構設計",
-      "percentage": 30,
-      "amount": 60000,
-      "estimated_days": 14,
-      "order_index": 0
-    },
-    {
-      "title": "M2: Beta 版本開發",
-      "percentage": 40,
-      "amount": 80000,
-      "estimated_days": 30,
-      "order_index": 1
-    },
-    {
-      "title": "M3: 正式版發布",
-      "percentage": 30,
-      "amount": 60000,
-      "estimated_days": 14,
-      "order_index": 2
-    }
-  ],
-  "escrow_confirmed": true
-}
-'''
+
 
 @api_router_projects.get("/projects/{project_id}/detail", response_model=ProjectDetailResponse)
 async def get_project_detail_v2(project_id: str):
@@ -668,4 +431,32 @@ async def submit_bid_v2(project_id: str, bid_data: BidCreateRequest):
             "estimated_weeks": bid_data.duration_weeks,
             "submitted_at": datetime.now().isoformat()
         }
+    }
+
+# ... other endpoints ...
+
+from services.project_service import project_service
+from models.project_state import ProjectStatus
+
+@api_router_projects.post("/projects/{project_id}/status")
+async def update_project_status(project_id: str, new_status: ProjectStatus):
+    """
+    功能：更新案件狀態（狀態機測試用）
+    """
+    # 這裡只是簡單示範，實際上可能會檢查權限等
+    updated_project = await project_service.update_status(project_id, new_status)
+    return {
+        "status": "success",
+        "message": f"Project status updated to {new_status}",
+        "data": updated_project
+    }
+
+@api_router_projects.post("/projects/create_test")
+async def create_test_project(title: str = "Test Project"):
+    import uuid
+    pid = str(uuid.uuid4())
+    project = await project_service.create_project(pid, title)
+    return {
+        "status": "success",
+        "data": project
     }

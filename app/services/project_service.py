@@ -1,0 +1,66 @@
+from typing import Dict, Optional
+from models.project_state import ProjectStatus, is_valid_transition, TRANSITION_MAP
+from core.event_bus import event_bus
+from fastapi import HTTPException
+
+# 模擬資料庫
+MOCK_DB: Dict[str, Dict] = {}
+
+class ProjectService:
+    def __init__(self):
+        pass
+
+    async def create_project(self, project_id: str, title: str):
+        """建立草稿"""
+        project = {
+            "id": project_id,
+            "title": title,
+            "status": ProjectStatus.DRAFT
+        }
+        MOCK_DB[project_id] = project
+        print(f"[DB] Inserted project {project_id} with status {ProjectStatus.DRAFT}")
+        
+        # 初始建立可能不需要發送狀態變更事件，或者視為 None -> DRAFT
+        await event_bus.emit("project_created", project_id=project_id)
+        return project
+
+    async def get_project(self, project_id: str) -> Optional[Dict]:
+        return MOCK_DB.get(project_id)
+
+    async def update_status(self, project_id: str, new_status: ProjectStatus):
+        """
+        核心狀態變更邏輯：
+        1. 驗證
+        2. 更新
+        3. 廣播
+        """
+        project = MOCK_DB.get(project_id)
+        if not project:
+            raise HTTPException(status_code=404, detail="Project not found")
+
+        current_status = project["status"]
+        
+        # 1. 驗證合法性
+        if not is_valid_transition(current_status, new_status):
+            allowed = TRANSITION_MAP.get(current_status, [])
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Invalid transition from {current_status} to {new_status}. Allowed: {allowed}"
+            )
+
+        # 2. 更新資料庫
+        project["status"] = new_status
+        print(f"[DB] Updated project {project_id} status to {new_status}")
+
+        # 3. 廣播事件
+        # 發出 "project_status_changed" 事件，帶上相關參數
+        await event_bus.emit(
+            "project_status_changed", 
+            project_id=project_id, 
+            old_status=current_status, 
+            new_status=new_status
+        )
+
+        return project
+
+project_service = ProjectService()
