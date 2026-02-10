@@ -10,18 +10,18 @@ class ProjectService:
     def __init__(self):
         pass
 
-    async def create_project(self, project_id: str, title: str):
+    async def create_project(self, project_id: str, project_data: dict):
         """建立草稿"""
         project = {
             "id": project_id,
-            "title": title,
+            **project_data,
             "status": ProjectStatus.DRAFT
         }
-        MOCK_DB[project_id] = project
-        print(f"[DB] Inserted project {project_id} with status {ProjectStatus.DRAFT}")
+        # MOCK_DB[project_id] = project  <-- Removed: Storage moved to handler
+        # print(f"[DB] Inserted project {project_id} with status {ProjectStatus.DRAFT}") <-- Removed
         
-        # 初始建立可能不需要發送狀態變更事件，或者視為 None -> DRAFT
-        await event_bus.emit("project_created", project_id=project_id)
+        # 初始建立發送事件，交由 Handler 寫入 DB
+        await event_bus.emit("project_created", project_id=project_id, project_data=project)
         return project
 
     async def get_project(self, project_id: str) -> Optional[Dict]:

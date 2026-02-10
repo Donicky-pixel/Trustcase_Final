@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 from api.v1.projects import api_router_projects
 # 事件處理器註冊
 from core.event_bus import event_bus
-from services.handlers import notification_handler, audit_handler, payment_handler
+from services.handlers import notification_handler, audit_handler, payment_handler, project_storage_handler
 
 # 預留未來環境變數讀取
 load_dotenv()
@@ -20,6 +20,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup logic
+    event_bus.subscribe("project_created", project_storage_handler)
     event_bus.subscribe("project_status_changed", notification_handler)
     event_bus.subscribe("project_status_changed", audit_handler)
     event_bus.subscribe("project_status_changed", payment_handler)

@@ -32,3 +32,18 @@ async def payment_handler(project_id: str, old_status: ProjectStatus, new_status
         print(f"[Payment Service] Releasing funds for project {project_id}.")
         await asyncio.sleep(1.0)
         print(f"[Payment Service] Funds released for project {project_id}.")
+
+from services.project_service import MOCK_DB
+
+async def project_storage_handler(project_id: str, project_data: dict):
+    """
+    Persistence Handler: 負責將資料寫入資料庫
+    """
+    print(f"[Persistence Handler] Writing project {project_id} to DB...")
+    # 模擬寫入資料庫延遲
+    await asyncio.sleep(0.5)
+    
+    # 寫入 DB (這裡引用 ProjectService 的 MOCK_DB)
+    MOCK_DB[project_id] = project_data
+    
+    print(f"[Persistence Handler] Project {project_id} saved to DB.")

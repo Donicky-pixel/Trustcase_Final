@@ -19,19 +19,33 @@ class TeamRoleSchema(BaseModel):
 
 class ProjectCreateRequest(BaseModel):
     title: str
-    category: str
-    description: str
-    budget_min: Optional[int] = None
-    budget_max: Optional[int] = None
-    is_open_pricing: bool = False
-    duration_weeks: int = 4
+    description: Optional[str] = None
+    category_id: Optional[int] = None  # maps to category_id
+    project_type: Optional[Literal["solo", "team"]] = "solo"
+    
+    # Budget related
+    budget_type: Literal["fixed", "hourly"] = "fixed"
+    budget_amount: Optional[float] = Field(None, ge=0)
+    hourly_rate: Optional[float] = Field(None, ge=0)
+    currency: str = "TWD"
+    
+    # Time related
+    estimated_hours: Optional[int] = Field(None, ge=0)
+    start_date: Optional[str] = None # ISO format date
+    estimated_end_date: Optional[str] = None # ISO format date
+    
+    # PoC related
+    is_poc: bool = False
+    poc_amount: Optional[float] = Field(None, ge=0)
+    
+    # Legacy/UI helpers (keep if needed for backward compatibility or mapping)
     skills: List[str] = []
-    difficulty: str = "medium"
-    acceptance_criteria: List[str] = []
-    project_type: Literal["solo", "team"] = "solo"
-    team_roles: List[TeamRoleSchema] = []
     milestones: List[MilestoneCreateSchema] = []
+    
+    # Optional logic fields
     escrow_confirmed: bool = False
+    team_roles: List[TeamRoleSchema] = []
+    dict_budget_range: Optional[str] = None # For compatibility if needed by frontend
 
 class ProjectClient(BaseModel):
     display_name: Optional[str] = None

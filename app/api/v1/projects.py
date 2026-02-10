@@ -288,16 +288,14 @@ async def save_draft(data: ProjectCreateRequest):
     
     # 呼叫 ProjectService 建立專案（觸發狀態機與 DB log）
     from services.project_service import project_service
-    await project_service.create_project(project_id, data.title)
     
-    # 模擬儲存詳細資料至資料庫 (Mock DB)
-    new_draft = {
-        "id": project_id,
-        **data.dict(),
-        "status": "draft",
-        "updated_at": datetime.now().isoformat()
-    }
-    mock_project_db[project_id] = new_draft
+    project_data = data.dict()
+    project_data["updated_at"] = datetime.now().isoformat()
+    
+    await project_service.create_project(project_id, project_data)
+    
+    # 模擬儲存詳細資料至資料庫 (Mock DB) - 移除，改由 EventHandler 處理
+    # (Removed manual DB write to enforce synchronous flow via Event Bus)
     
     return {
         "status": "success",
