@@ -1,4 +1,53 @@
 ==============================
+更新時間 20260211
+
+supabase postgresql 因 not null & fk 限制不易測試
+建立另一個supabase project，複製表格欄位但不加not null限制
+
+使以下api，能post資料至db。如果寫入成功，api向前端回傳200；寫入失敗，api向前端回傳錯誤代碼(多為5開頭)
+POST
+/api/v1/projects/draft
+建立專案草稿
+測試用json
+{
+    "client_id": "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
+    "title": "Full Stack Development Project",
+    "description": "Need a developer for a 3-month project.",
+    "category_id": 1,
+    "project_type": "web_development",
+    "budget_type": "fixed",
+    "budget_amount": 100000,
+    "currency": "TWD",
+    "estimated_hours": 160,
+    "start_date": "2024-03-01",
+    "estimated_end_date": "2024-06-01",
+    "is_poc": false,
+    "total_amount": 100000,
+    "escrowed_amount": 0,
+    "released_amount": 0,
+    "completion_score": 0,
+    "skills": [
+        "Python",
+        "React",
+        "PostgreSQL"
+    ],
+    "milestones": [
+        {
+            "title": "Kickoff",
+            "description": "Project setup and planning",
+            "percentage": 20,
+            "amount": 20000,
+            "estimated_days": 5,
+            "order_index": 0,
+            "status": "pending"
+        }
+    ],
+    "escrow_confirmed": false
+}
+
+
+
+==============================
 更新時間 20260210
 調整api/projects/draft與狀態機邏輯
 

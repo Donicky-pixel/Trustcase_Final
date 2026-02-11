@@ -35,6 +35,6 @@ class EventBus:
         # 注意：這裡使用 asyncio.create_task 或 gather 
         # gather 會等待所有任務完成，若要完全不等待可改用 create_task (視需求而定)
         # 這裡為了簡單示範並行，使用 gather
-        await asyncio.gather(*tasks, return_exceptions=True)
+        return await asyncio.gather(*tasks, return_exceptions=True)
 
 event_bus = EventBus()

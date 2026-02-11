@@ -17,35 +17,102 @@ class TeamRoleSchema(BaseModel):
     min_rank_tier: str
     min_on_time_rate: float
 
+# class ProjectCreateRequest(BaseModel):
+#     title: str
+#     description: Optional[str] = None
+#     category_id: Optional[int] = None  # maps to category_id
+#     project_type: Optional[Literal['web_development', 'app_development', 'ui_ux_design', 'sql_design', 'devops', 'ai_ml', 'other']] = "web_development"
+    
+#     # Budget related
+#     budget_type: Literal["fixed", "hourly"] = "fixed"
+#     budget_amount: Optional[float] = Field(None, ge=0)
+#     hourly_rate: Optional[float] = Field(None, ge=0)
+#     currency: str = "TWD"
+    
+#     # Time related
+#     estimated_hours: Optional[int] = Field(None, ge=0)
+#     start_date: Optional[str] = None # ISO format date
+#     estimated_end_date: Optional[str] = None # ISO format date
+    
+#     # PoC related
+#     is_poc: bool = False
+#     poc_amount: Optional[float] = Field(None, ge=0)
+    
+#     # Legacy/UI helpers (keep if needed for backward compatibility or mapping)
+#     skills: List[str] = []
+#     milestones: List[MilestoneCreateSchema] = []
+    
+#     # Database Columns matching
+#     client_id: str = Field(..., description="UUID of the client")
+#     freelancer_id: Optional[str] = None
+#     team_id: Optional[str] = None
+#     accepted_quote_id: Optional[str] = None
+    
+#     # Financials
+#     total_amount: float = 0
+#     escrowed_amount: float = 0
+#     released_amount: float = 0
+    
+#     # PoC / Relations
+#     poc_parent_project_id: Optional[str] = None
+#     template_id: Optional[str] = None
+#     completion_score: int = 0
+    
+#     # Dates
+#     actual_end_date: Optional[str] = None
+
+#     # Legacy/UI helpers
+#     escrow_confirmed: bool = False
+#     team_roles: List[TeamRoleSchema] = []
+#     # dict_budget_range: Optional[str] = None
+# 測試版無not null
 class ProjectCreateRequest(BaseModel):
-    title: str
+    # 基礎資料 - 全部設為 Optional
+    title: Optional[str] = None
     description: Optional[str] = None
-    category_id: Optional[int] = None  # maps to category_id
-    project_type: Optional[Literal["solo", "team"]] = "solo"
+    category_id: Optional[int] = None
     
-    # Budget related
-    budget_type: Literal["fixed", "hourly"] = "fixed"
-    budget_amount: Optional[float] = Field(None, ge=0)
-    hourly_rate: Optional[float] = Field(None, ge=0)
-    currency: str = "TWD"
+    # Enum 型別建議給予預設值，並改為 Optional 以防萬一
+    project_type: Optional[Literal['web_development', 'app_development', 'ui_ux_design', 'sql_design', 'devops', 'ai_ml', 'other']] = "other"
+    status: Optional[str] = "draft"
     
-    # Time related
-    estimated_hours: Optional[int] = Field(None, ge=0)
-    start_date: Optional[str] = None # ISO format date
-    estimated_end_date: Optional[str] = None # ISO format date
+    # 預算相關
+    budget_type: Optional[Literal["fixed", "hourly"]] = "fixed"
+    budget_amount: Optional[float] = Field(default=0.0, ge=0)
+    hourly_rate: Optional[float] = Field(default=0.0, ge=0)
+    currency: Optional[str] = "TWD"
     
-    # PoC related
-    is_poc: bool = False
-    poc_amount: Optional[float] = Field(None, ge=0)
+    # 時間相關
+    estimated_hours: Optional[int] = Field(default=0, ge=0)
+    start_date: Optional[str] = None  # 建議先用 str 接收 ISO 字串
+    estimated_end_date: Optional[str] = None
+    actual_end_date: Optional[str] = None
     
-    # Legacy/UI helpers (keep if needed for backward compatibility or mapping)
+    # PoC 相關
+    is_poc: Optional[bool] = False
+    poc_parent_project_id: Optional[str] = None
+    poc_amount: Optional[float] = Field(default=0.0, ge=0)
+    
+    # 關聯 ID - 將 client_id 從必填 (...) 改為選填 (None)
+    client_id: Optional[str] = Field(None, description="UUID of the client")
+    freelancer_id: Optional[str] = None
+    team_id: Optional[str] = None
+    accepted_quote_id: Optional[str] = None
+    template_id: Optional[str] = None
+    
+    # 金額累計
+    total_amount: Optional[float] = 0.0
+    escrowed_amount: Optional[float] = 0.0
+    released_amount: Optional[float] = 0.0
+    
+    # 其他
+    completion_score: Optional[int] = Field(default=0, ge=0, le=100)
+    escrow_confirmed: Optional[bool] = False
+
+    # 巢狀結構 - 如果 Swagger 依然轉圈圈，請先註釋掉下面這兩行進行測試
     skills: List[str] = []
-    milestones: List[MilestoneCreateSchema] = []
-    
-    # Optional logic fields
-    escrow_confirmed: bool = False
-    team_roles: List[TeamRoleSchema] = []
-    dict_budget_range: Optional[str] = None # For compatibility if needed by frontend
+    # milestones: List[MilestoneCreateSchema] = [] # 暫時註釋，若有循環引用會導致 Swagger 卡死
+    # team_roles: List[TeamRoleSchema] = []       # 暫時註釋
 
 class ProjectClient(BaseModel):
     display_name: Optional[str] = None

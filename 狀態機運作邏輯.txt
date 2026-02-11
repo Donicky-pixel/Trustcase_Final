@@ -1,0 +1,18 @@
+app/：專案根目錄。
+
+api/：存放對外接口。
+  projects.py
+
+core/：存放核心基礎設施。
+  event_bus.py 在此建立 事件匯流排 (Event Bus) 的類別定義。
+
+models/：存放資料結構與枚舉。
+  project_state.py 定義狀態 與 狀態移轉規則。在此定義 CaseStatus Enum 與狀態轉移規則。
+
+services/：存放業務邏輯。
+  handlers.py 存放各種訂閱者（Observers），如通知服務、日誌服務、寫入DB。
+  project_service.py：狀態機的核心，負責改狀態、發事件。
+
+
+
+main.py：程式進入點，負責組裝各個模組。

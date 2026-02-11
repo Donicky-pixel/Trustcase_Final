@@ -3,8 +3,7 @@ from models.project_state import ProjectStatus, is_valid_transition, TRANSITION_
 from core.event_bus import event_bus
 from fastapi import HTTPException
 
-# 模擬資料庫
-MOCK_DB: Dict[str, Dict] = {}
+
 
 class ProjectService:
     def __init__(self):
@@ -21,11 +20,19 @@ class ProjectService:
         # print(f"[DB] Inserted project {project_id} with status {ProjectStatus.DRAFT}") <-- Removed
         
         # 初始建立發送事件，交由 Handler 寫入 DB
-        await event_bus.emit("project_created", project_id=project_id, project_data=project)
+        results = await event_bus.emit("project_created", project_id=project_id, project_data=project)
+        
+        # 檢查是否有任何處理器失敗
+        for result in results:
+            if isinstance(result, Exception):
+                print(f"[ProjectService] Event handler failed: {result}")
+                raise HTTPException(status_code=500, detail=f"Failed to save project: {str(result)}")
+                
         return project
 
     async def get_project(self, project_id: str) -> Optional[Dict]:
-        return MOCK_DB.get(project_id)
+        # TODO: Implement get_project from Supabase if needed
+        return None
 
     async def update_status(self, project_id: str, new_status: ProjectStatus):
         """
@@ -34,7 +41,10 @@ class ProjectService:
         2. 更新
         3. 廣播
         """
-        project = MOCK_DB.get(project_id)
+        
+        # TODO: Retrieve project from Supabase
+        # project = MOCK_DB.get(project_id)
+        project = None # Placeholder
         if not project:
             raise HTTPException(status_code=404, detail="Project not found")
 

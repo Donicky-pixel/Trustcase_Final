@@ -293,10 +293,7 @@ async def save_draft(data: ProjectCreateRequest):
     project_data["updated_at"] = datetime.now().isoformat()
     
     await project_service.create_project(project_id, project_data)
-    
-    # 模擬儲存詳細資料至資料庫 (Mock DB) - 移除，改由 EventHandler 處理
-    # (Removed manual DB write to enforce synchronous flow via Event Bus)
-    
+            
     return {
         "status": "success",
         "message": "Draft saved successfully",

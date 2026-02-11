@@ -2,11 +2,11 @@ from enum import Enum
 from typing import Dict, List
 
 class ProjectStatus(str, Enum):
-    DRAFT = "DRAFT"
-    OPEN = "OPEN"
-    IN_PROGRESS = "IN_PROGRESS"
-    COMPLETED = "COMPLETED"
-    FAILED = "FAILED"
+    DRAFT = "draft"
+    OPEN = "published"        # DB: published
+    IN_PROGRESS = "active"    # DB: active (assuming mapping)
+    COMPLETED = "completed"
+    FAILED = "cancelled"      # DB: cancelled (assuming mapping)
 
 # 合法轉移表 (Transition Map)
 TRANSITION_MAP: Dict[ProjectStatus, List[ProjectStatus]] = {
