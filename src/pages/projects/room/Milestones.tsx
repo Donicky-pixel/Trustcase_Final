@@ -49,6 +49,46 @@ const mockCriteria: Record<string, AcceptanceCriteria[]> = {
   ],
 };
 
+function MilestoneProgressBar({
+  value,
+  count,
+}: {
+  value: number;   // 0~100
+  count: number;   // milestones.length
+}) {
+  const safeCount = Math.max(2, count); // 至少 2 個點才有意義
+  const clamped = Math.max(0, Math.min(100, value));
+
+  return (
+    <div className="relative w-full py-3">
+      {/* Track */}
+      <div className="relative h-2 rounded-full bg-gray-200">
+        {/* Fill */}
+        <div
+          className="absolute left-0 top-0 h-2 rounded-full bg-primary"
+          style={{ width: `${clamped}%` }}
+        />
+
+        {/* Dots */}
+        {Array.from({ length: safeCount }).map((_, i) => {
+          const left = (i / (safeCount - 1)) * 100;
+
+          return (
+            <div
+              key={i}
+              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2"
+              style={{ left: `${left}%` }}
+            >
+              <div className="w-3.5 h-3.5 rounded-full bg-gray-400 ring-2 ring-white" />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+
 export default function RoomMilestones() {
   const { toast } = useToast();
   const [milestones, setMilestones] = useState(mockMilestones);
@@ -122,7 +162,8 @@ export default function RoomMilestones() {
             <span className="text-sm font-medium text-gray-700">整體進度</span>
             <span className="text-sm font-semibold text-gray-900">{progress}%</span>
           </div>
-          <Progress value={progress} className="h-2" />
+          <MilestoneProgressBar value={progress} count={milestones.length} />
+
           <div className="flex items-center gap-4 mt-3 text-xs text-gray-500">
             <span className="flex items-center gap-1">
               <div className="w-2 h-2 rounded-full bg-green-500"></div>

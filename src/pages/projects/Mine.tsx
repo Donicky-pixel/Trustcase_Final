@@ -388,7 +388,7 @@ export default function ProjectsMine() {
                         </div>
 
                         <Link
-                          to={`/projects/${project.id}?from=mine`}
+                          to={`/projects/${project.id}/room`}
                           className="block font-semibold text-lg text-gray-900 hover:text-primary-600 transition-colors mb-1"
                         >
                           {project.title}

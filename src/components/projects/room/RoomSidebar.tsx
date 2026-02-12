@@ -26,6 +26,58 @@ interface RoomSidebarProps {
   members: ProjectMember[];
 }
 
+function MilestoneProgressBar({
+  milestones,
+}: {
+  milestones: Milestone[];
+}) {
+  const count = Math.max(2, milestones.length);
+
+  // ✅ 你原本完成定義：approved / paid 視為完成
+  const completed = milestones.filter(
+    (m) => m.status === "approved" || m.status === "paid"
+  ).length;
+
+  // ✅ clamp：0 ~ (count-1)
+  const activeIndex = Math.max(0, Math.min(count - 1, completed));
+
+  // ✅ fill 停在「activeIndex 那顆點」的中心位置
+  const fillPercent = (activeIndex / (count - 1)) * 100;
+
+  return (
+    <div className="relative w-full py-2">
+      <div className="relative h-2 rounded-full bg-gray-200">
+        {/* fill：只到圓點中心，不穿過 */}
+        <div
+          className="absolute left-0 top-0 h-2 rounded-full bg-primary"
+          style={{ width: `${fillPercent}%` }}
+        />
+
+        {/* dots：到達=primary，未到達=gray */}
+        {Array.from({ length: count }).map((_, i) => {
+          const left = (i / (count - 1)) * 100;
+          const reached = i <= activeIndex;
+
+          return (
+            <div
+              key={i}
+              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2"
+              style={{ left: `${left}%` }}
+            >
+              <div
+                className={[
+                  "w-3.5 h-3.5 rounded-full ring-2 ring-white",
+                  reached ? "bg-primary" : "bg-gray-300",
+                ].join(" ")}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function RoomSidebar({ project, milestones, members }: RoomSidebarProps) {
   // Calculate overall progress
   const completedMilestones = milestones.filter(
@@ -66,7 +118,9 @@ export function RoomSidebar({ project, milestones, members }: RoomSidebarProps) 
               <Target className="w-4 h-4" />
               <span>整體進度</span>
             </div>
-            <Progress value={progressPercent} className="h-2 mb-1" />
+            <MilestoneProgressBar milestones={milestones} />
+
+
             <p className="text-sm text-gray-600">
               {completedMilestones} / {milestones.length} 里程碑完成
               <span className="text-primary-600 font-medium ml-1">
