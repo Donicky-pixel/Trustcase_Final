@@ -3,18 +3,22 @@ from typing import Dict, List
 
 class ProjectStatus(str, Enum):
     DRAFT = "draft"
-    OPEN = "published"        # DB: published
-    IN_PROGRESS = "active"    # DB: active (assuming mapping)
+    PUBLISHED = "published"
+    NEGOTIATING = "negotiating"
+    ACTIVE = "active"
     COMPLETED = "completed"
-    FAILED = "cancelled"      # DB: cancelled (assuming mapping)
+    CANCELLED = "cancelled"
+    DISPUTED = "disputed"
 
 # 合法轉移表 (Transition Map)
 TRANSITION_MAP: Dict[ProjectStatus, List[ProjectStatus]] = {
-    ProjectStatus.DRAFT: [ProjectStatus.OPEN],
-    ProjectStatus.OPEN: [ProjectStatus.IN_PROGRESS, ProjectStatus.FAILED],
-    ProjectStatus.IN_PROGRESS: [ProjectStatus.COMPLETED, ProjectStatus.FAILED],
+    ProjectStatus.DRAFT: [ProjectStatus.PUBLISHED, ProjectStatus.CANCELLED],
+    ProjectStatus.PUBLISHED: [ProjectStatus.NEGOTIATING, ProjectStatus.CANCELLED],
+    ProjectStatus.NEGOTIATING: [ProjectStatus.ACTIVE, ProjectStatus.CANCELLED, ProjectStatus.PUBLISHED],
+    ProjectStatus.ACTIVE: [ProjectStatus.COMPLETED, ProjectStatus.DISPUTED, ProjectStatus.CANCELLED],
     ProjectStatus.COMPLETED: [],  # 終止狀態
-    ProjectStatus.FAILED: [],     # 終止狀態
+    ProjectStatus.CANCELLED: [],  # 終止狀態
+    ProjectStatus.DISPUTED: [ProjectStatus.ACTIVE, ProjectStatus.COMPLETED, ProjectStatus.CANCELLED],
 }
 
 def is_valid_transition(current_status: ProjectStatus, new_status: ProjectStatus) -> bool:

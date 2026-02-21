@@ -37,36 +37,8 @@ from core.database import supabase
 
 async def project_storage_handler(project_id: str, project_data: dict):
     """
-    Persistence Handler: 負責將專案資料寫入資料庫
+    Persistence Handler: (已改為純紀錄) 專案資料已在 Service 層寫入資料庫
     """
-    print(f"[Persistence Handler] Writing project {project_id} to DB...")
-    
-    # Filter out fields that don't exist in the 'projects' table
-    # (e.g. milestones, skills, team_roles which are handled separately or just UI helpers)
-    valid_columns = {
-        "id", "client_id", "freelancer_id", "team_id", "category_id", 
-        "title", "description", "project_type", "status", 
-        "budget_type", "budget_amount", "hourly_rate", "currency", 
-        "accepted_quote_id", "estimated_hours", 
-        "total_amount", "escrowed_amount", "released_amount", 
-        "is_poc", "poc_parent_project_id", "poc_amount", 
-        "template_id", "completion_score", 
-        "start_date", "estimated_end_date", "actual_end_date",
-        "created_at", "updated_at", "deleted_at"
-    }
-    
-    filtered_data = {k: v for k, v in project_data.items() if k in valid_columns}
-
-    
-    # 修正 Enum 值 (假設 DB Enum 為大寫) - User confirmed DB enum is lowercase
-    # if "project_type" in filtered_data and filtered_data["project_type"]:
-    #     filtered_data["project_type"] = filtered_data["project_type"].upper()
-        
-    # if "budget_type" in filtered_data and filtered_data["budget_type"]:
-    #     filtered_data["budget_type"] = filtered_data["budget_type"].upper()
-
-    # 寫入 DB - 不捕獲異常，讓其傳播
-    result = supabase.table("projects").insert(filtered_data).execute()
-    print(f"[Persistence Handler] Project {project_id} saved to DB. Result: {result}")
-    return result
+    print(f"[Persistence Handler] Received project_created event for {project_id}.")
+    return True
 
