@@ -1,8 +1,5 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -11,7 +8,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { X, Plus } from "lucide-react";
+import { X } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { UserSkill, ExperienceLevel } from "@/types/profile";
 import { experienceLevelLabels } from "@/types/profile";
 
@@ -35,6 +38,10 @@ const domainOptions = [
   "DevOps",
 ];
 
+const languageOptions = ["JavaScript", "TypeScript", "Python", "Java", "C++"];
+
+const frameworkOptions = ["React", "Next.js", "Vue", "Node.js", "FastAPI"];
+
 export function SkillsTab({
   skills,
   experienceLevel,
@@ -43,167 +50,198 @@ export function SkillsTab({
   onUpdateExperience,
   isSaving,
 }: SkillsTabProps) {
-  const [newLanguage, setNewLanguage] = useState("");
-  const [newFramework, setNewFramework] = useState("");
-  const [selectedDomains, setSelectedDomains] = useState<string[]>(
-    skills.filter((s) => s.category === "domain").map((s) => s.skill_name)
-  );
-
   const languageSkills = skills.filter((s) => s.category === "language");
   const frameworkSkills = skills.filter((s) => s.category === "framework");
+  const domainSkills = skills.filter((s) => s.category === "domain");
 
-  const handleAddLanguage = () => {
-    if (newLanguage.trim()) {
-      onAddSkill("language", newLanguage.trim());
-      setNewLanguage("");
-    }
-  };
-
-  const handleAddFramework = () => {
-    if (newFramework.trim()) {
-      onAddSkill("framework", newFramework.trim());
-      setNewFramework("");
-    }
-  };
-
-  const handleDomainToggle = (domain: string) => {
-    const existingSkill = skills.find(
-      (s) => s.category === "domain" && s.skill_name === domain
+  const toggleSkill = (category: string, value: string) => {
+    const existing = skills.find(
+      (s) => s.category === category && s.skill_name === value
     );
-    
-    if (existingSkill) {
-      onRemoveSkill(existingSkill.id);
-      setSelectedDomains(selectedDomains.filter((d) => d !== domain));
-    } else {
-      onAddSkill("domain", domain);
-      setSelectedDomains([...selectedDomains, domain]);
-    }
+
+    if (existing) onRemoveSkill(existing.id);
+    else onAddSkill(category, value);
   };
 
   return (
-    <div className="space-y-8">
-      {/* Programming Languages */}
-      <div className="space-y-4">
-        <Label>程式語言</Label>
-        <div className="flex flex-wrap gap-2">
-          {languageSkills.map((skill) => (
-            <Badge
-              key={skill.id}
-              variant="secondary"
-              className="flex items-center gap-1"
-            >
-              {skill.skill_name}
-              <button
-                type="button"
-                onClick={() => onRemoveSkill(skill.id)}
-                className="ml-1 hover:text-red-500"
+    <div className="space-y-10">
+      {/* ================= 程式語言 ================= */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <Label className="text-base font-semibold">程式語言</Label>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="default" disabled={isSaving}>
+                選擇語言
+              </Button>
+            </DropdownMenuTrigger>
+
+            <DropdownMenuContent className="w-48">
+              {languageOptions.map((lang) => {
+                const isSelected = skills.some(
+                  (s) => s.category === "language" && s.skill_name === lang
+                );
+
+                return (
+                  <DropdownMenuCheckboxItem
+                    key={lang}
+                    checked={isSelected}
+                    onCheckedChange={() => toggleSkill("language", lang)}
+                  >
+                    {lang}
+                  </DropdownMenuCheckboxItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        <div className="flex flex-wrap gap-3 pt-1">
+          {languageSkills.length === 0 ? (
+            <p className="text-sm text-muted-foreground">尚未選擇程式語言</p>
+          ) : (
+            languageSkills.map((skill) => (
+              <Badge
+                key={skill.id}
+                variant="secondary"
+                className="px-3 py-1 text-sm"
               >
-                <X size={14} />
-              </button>
-            </Badge>
-          ))}
-          <div className="flex items-center gap-2">
-            <Input
-              value={newLanguage}
-              onChange={(e) => setNewLanguage(e.target.value)}
-              placeholder="新增語言"
-              className="w-32 h-8"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleAddLanguage();
-                }
-              }}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleAddLanguage}
-            >
-              <Plus size={14} />
-            </Button>
-          </div>
+                {skill.skill_name}
+                <button
+                  type="button"
+                  onClick={() => onRemoveSkill(skill.id)}
+                  className="ml-2 hover:text-red-500"
+                >
+                  <X size={14} />
+                </button>
+              </Badge>
+            ))
+          )}
         </div>
       </div>
 
-      {/* Frameworks / Tools */}
-      <div className="space-y-4">
-        <Label>框架 / 工具</Label>
-        <div className="flex flex-wrap gap-2">
-          {frameworkSkills.map((skill) => (
-            <Badge
-              key={skill.id}
-              variant="secondary"
-              className="flex items-center gap-1"
-            >
-              {skill.skill_name}
-              <button
-                type="button"
-                onClick={() => onRemoveSkill(skill.id)}
-                className="ml-1 hover:text-red-500"
+      {/* ================= 框架 ================= */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <Label className="text-base font-semibold">框架 / 工具</Label>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="default" disabled={isSaving}>
+                選擇框架
+              </Button>
+            </DropdownMenuTrigger>
+
+            <DropdownMenuContent className="w-48">
+              {frameworkOptions.map((fw) => {
+                const isSelected = skills.some(
+                  (s) => s.category === "framework" && s.skill_name === fw
+                );
+
+                return (
+                  <DropdownMenuCheckboxItem
+                    key={fw}
+                    checked={isSelected}
+                    onCheckedChange={() => toggleSkill("framework", fw)}
+                  >
+                    {fw}
+                  </DropdownMenuCheckboxItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        <div className="flex flex-wrap gap-3 pt-1">
+          {frameworkSkills.length === 0 ? (
+            <p className="text-sm text-muted-foreground">尚未選擇框架</p>
+          ) : (
+            frameworkSkills.map((skill) => (
+              <Badge
+                key={skill.id}
+                variant="secondary"
+                className="px-3 py-1 text-sm"
               >
-                <X size={14} />
-              </button>
-            </Badge>
-          ))}
-          <div className="flex items-center gap-2">
-            <Input
-              value={newFramework}
-              onChange={(e) => setNewFramework(e.target.value)}
-              placeholder="新增框架"
-              className="w-32 h-8"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleAddFramework();
-                }
-              }}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleAddFramework}
-            >
-              <Plus size={14} />
-            </Button>
-          </div>
+                {skill.skill_name}
+                <button
+                  type="button"
+                  onClick={() => onRemoveSkill(skill.id)}
+                  className="ml-2 hover:text-red-500"
+                >
+                  <X size={14} />
+                </button>
+              </Badge>
+            ))
+          )}
         </div>
       </div>
 
-      {/* Domain Expertise */}
-      <div className="space-y-4">
-        <Label>專長領域</Label>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          {domainOptions.map((domain) => {
-            const isChecked = skills.some(
-              (s) => s.category === "domain" && s.skill_name === domain
-            );
-            return (
-              <label
-                key={domain}
-                className="flex items-center gap-2 cursor-pointer"
+      {/* ================= 專長領域 ================= */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <Label className="text-base font-semibold">專長領域</Label>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="default" disabled={isSaving}>
+                選擇領域
+              </Button>
+            </DropdownMenuTrigger>
+
+            <DropdownMenuContent className="w-48">
+              {domainOptions.map((domain) => {
+                const isSelected = skills.some(
+                  (s) => s.category === "domain" && s.skill_name === domain
+                );
+
+                return (
+                  <DropdownMenuCheckboxItem
+                    key={domain}
+                    checked={isSelected}
+                    onCheckedChange={() => toggleSkill("domain", domain)}
+                  >
+                    {domain}
+                  </DropdownMenuCheckboxItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        <div className="flex flex-wrap gap-3 pt-1">
+          {domainSkills.length === 0 ? (
+            <p className="text-sm text-muted-foreground">尚未選擇專長領域</p>
+          ) : (
+            domainSkills.map((skill) => (
+              <Badge
+                key={skill.id}
+                variant="secondary"
+                className="px-3 py-1 text-sm"
               >
-                <Checkbox
-                  checked={isChecked}
-                  onCheckedChange={() => handleDomainToggle(domain)}
-                />
-                <span className="text-sm">{domain}</span>
-              </label>
-            );
-          })}
+                {skill.skill_name}
+                <button
+                  type="button"
+                  onClick={() => onRemoveSkill(skill.id)}
+                  className="ml-2 hover:text-red-500"
+                >
+                  <X size={14} />
+                </button>
+              </Badge>
+            ))
+          )}
         </div>
       </div>
 
-      {/* Experience Level */}
-      <div className="space-y-2">
-        <Label>經驗年資</Label>
+      {/* ================= 經驗 ================= */}
+      <div className="space-y-3">
+        <Label className="text-base font-semibold">經驗年資</Label>
+
         <Select
           value={experienceLevel || "less_than_1"}
           onValueChange={(v) => onUpdateExperience(v as ExperienceLevel)}
         >
-          <SelectTrigger className="w-48">
+          <SelectTrigger className="w-60">
             <SelectValue placeholder="選擇年資" />
           </SelectTrigger>
           <SelectContent>

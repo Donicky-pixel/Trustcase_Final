@@ -57,7 +57,7 @@ const mainNavItems = [
 // ];
 
 const secondaryNavItems = [
-  { icon: User, label: "個人資料", href: "/profile/edit" },
+  // { icon: User, label: "個人資料", href: "/profile/edit" },
   { icon: Settings, label: "設定", href: "/profile/settings" },
 ];
 

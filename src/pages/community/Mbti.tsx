@@ -229,7 +229,7 @@ export default function CommunityMbti() {
   }
 
   return (
-    <CommunityLayout title="MBTI 測試" description="發現你的接案人格">
+    <CommunityLayout title="" description="">
       {phase === "intro" && <MbtiIntro onStart={handleStart} />}
       
       {phase === "testing" && questions[currentIndex] && (
