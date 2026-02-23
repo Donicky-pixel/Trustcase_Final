@@ -97,7 +97,7 @@ async def close_project(project_id: str = Path(...), current_user: dict = Depend
 @api_router_projects.post("/projects/{project_id}/assign", response_model=ProjectResponse)
 async def assign_project(data: ProjectAssignRequest, project_id: str = Path(...), current_user: dict = Depends(require_client)):
     """
-    指派接案者 (Negotiating/Published -> Active) (P0)
+    指派接案者 (Negotiating -> Active) (P0)
     """
     # 1. 寫入 freelancer_id 或 team_id
     update_dict = data.dict(exclude_unset=True)

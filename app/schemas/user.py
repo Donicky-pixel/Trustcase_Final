@@ -26,3 +26,12 @@ class UserResponse(BaseModel):
     is_active: bool
     created_at: datetime
     updated_at: datetime
+
+class UserSyncRequest(BaseModel):
+    email: str
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    image_url: Optional[str] = None
+
+class UserIdentityUpdateRequest(BaseModel):
+    identity_type: IdentityType

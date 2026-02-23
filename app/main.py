@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 # 引入路由
 from api.v1.projects import api_router_projects
 from api.v1.webhooks import api_router_webhooks
+from api.v1.users import api_router_users
 # 事件處理器註冊
 from core.event_bus import event_bus
 from services.handlers import project_storage_handler
@@ -40,6 +41,7 @@ app.add_middleware(
 # 註冊 Router
 app.include_router(api_router_projects, prefix="/api/v1")
 app.include_router(api_router_webhooks, prefix="/api/v1")
+app.include_router(api_router_users, prefix="/api/v1/users", tags=["Users"])
 
 @app.get("/")
 async def root():
