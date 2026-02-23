@@ -94,19 +94,6 @@ async def close_project(project_id: str = Path(...), current_user: dict = Depend
     updated = await project_service.update_status(project_id, ProjectStatus.CANCELLED)
     return updated
 
-@api_router_projects.post("/projects/{project_id}/assign", response_model=ProjectResponse)
-async def assign_project(data: ProjectAssignRequest, project_id: str = Path(...), current_user: dict = Depends(require_client)):
-    """
-    指派接案者 (Negotiating -> Active) (P0)
-    """
-    # 1. 寫入 freelancer_id 或 team_id
-    update_dict = data.dict(exclude_unset=True)
-    await project_service.update_project(project_id, update_dict)
-    
-    # 2. 修改狀態為 active
-    # (此處簡化邏輯。正常來說，接受報價時才會指派並 Active)
-    updated = await project_service.update_status(project_id, ProjectStatus.ACTIVE)
-    return updated
 
 @api_router_projects.post("/projects/{project_id}/complete", response_model=ProjectResponse)
 async def complete_project(data: ProjectCompleteRequest, project_id: str = Path(...), current_user: dict = Depends(require_client)):
@@ -147,8 +134,13 @@ async def shortlist_quote(project_id: str = Path(...), quote_id: str = Path(...)
 async def accept_quote(project_id: str = Path(...), quote_id: str = Path(...), current_user: dict = Depends(require_client)):
     """
     接受報價 (P1)
-    此處簡化：將把 status 改為 NEGOTIATING 或 ACTIVE，並存上 accepted_quote_id
+    修改：將接受的 quote_id 存入，並將專案狀態推進至 ACTIVE
     """
+    # 1. 記錄接受的報價
     await project_service.update_project(project_id, {"accepted_quote_id": quote_id})
-    updated = await project_service.update_status(project_id, ProjectStatus.NEGOTIATING)
+    
+    # 2. (可選) 這裡正常來說應該也要根據 quote_id 找出 freelancer_id 並寫入專案
+    
+    # 3. 狀態推進到 ACTIVE，代表專案正式啟動
+    updated = await project_service.update_status(project_id, ProjectStatus.ACTIVE)
     return updated

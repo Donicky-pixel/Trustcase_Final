@@ -9,6 +9,7 @@
 *   **新增 API 端點**：`POST /api/v1/projects/{id}/complete`。
 *   **狀態轉移**：成功實作了從 `ACTIVE` 轉換至 `COMPLETED` 的邏輯。此轉換為最終狀態，一旦完成即不可修改。
 *   **案主評分機制**：在觸發 `completed` 的同時，強制要求案主在 Request Body 提供 `completion_score` (1-5分)，並會一併記錄 `actual_end_date` 到資料庫的 `projects` 資料表中。
+*   **接受報價 (Accept Quote) 流程簡化**：將接受報價 API 的狀態推進直接改為 `ACTIVE` (正式啟動)，並移除了多餘的 `assign` 指派端點，避免狀態機與業務邏輯衝突。
 *   **事件廣播**：狀態改變時會觸發 Event Bus 廣播 `project_status_changed` 事件，此事件的掛載點保留給未來金流模組（Payment Service）觸發 Escrow 資金解凍使用。
 
 ---

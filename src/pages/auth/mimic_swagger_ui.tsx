@@ -137,15 +137,6 @@ export default function MimicSwaggerUI() {
         makeRequest('POST', `/projects/${projectId}/quotes/${quoteId}/accept`);
     };
 
-    const handleAssignProject = () => {
-        if (!projectId) return alert("Project ID required");
-        try {
-            const body = JSON.parse(payloadStr);
-            makeRequest('POST', `/projects/${projectId}/assign`, body);
-        } catch (e) {
-            alert("Invalid JSON payload (needs freelancer_id or team_id)");
-        }
-    };
 
     const handleCompleteProject = () => {
         if (!projectId) return alert("Project ID required");
@@ -333,14 +324,6 @@ export default function MimicSwaggerUI() {
                                     <div className="flex items-center gap-3">
                                         <span className="bg-indigo-600 text-white text-xs px-2 py-1 rounded w-14 text-center">POST</span>
                                         <span className="truncate max-w-[200px] xl:max-w-[280px]">/projects/{`{id}`}/quotes/{`{qid}`}/accept</span>
-                                    </div>
-                                    <span className="opacity-0 group-hover:opacity-100 text-xs text-indigo-500 text-right">-{'>'} Negotiating</span>
-                                </button>
-
-                                <button onClick={handleAssignProject} className="w-full text-left px-4 py-3 bg-indigo-50 hover:bg-indigo-100 focus:ring-2 focus:ring-indigo-500 border border-indigo-200 rounded text-indigo-700 font-semibold transition-colors flex justify-between items-center group outline-none mb-3">
-                                    <div className="flex items-center gap-3">
-                                        <span className="bg-indigo-600 text-white text-xs px-2 py-1 rounded w-14 text-center">POST</span>
-                                        <span>/projects/{`{id}`}/assign</span>
                                     </div>
                                     <span className="opacity-0 group-hover:opacity-100 text-xs text-indigo-500 text-right">-{'>'} Active</span>
                                 </button>

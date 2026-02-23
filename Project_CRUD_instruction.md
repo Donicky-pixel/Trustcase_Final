@@ -56,21 +56,11 @@ SUPABASE_KEY=你的_anon_key
 - **POST** `/api/v1/projects/{projectId}/publish`
 - **說明**：將專案狀態由 `draft` 變更為 `published`。如果不符合狀態移轉規則，將拋出例外。
 
-### 7. 狀態機：指派接案者
-- **POST** `/api/v1/projects/{projectId}/assign`
-- **說明**：發案者決定接案對象，給定 freelancer 或 team，狀態將被設置為 `active`。
-- **Request Body 範例**：
-```json
-{
-  "freelancer_id": "00000000-0000-0000-0000-222222222222"
-}
-```
-
-### 8. 狀態機：關閉專案
+### 7. 狀態機：關閉專案
 - **POST** `/api/v1/projects/{projectId}/close`
 - **說明**：將處於其他狀態的專案強制標記為 `cancelled`。
 
-### 9 ~ 13. 報價相關端點 (Quotes)
+### 8 ~ 12. 報價相關端點 (Quotes)
 目前報價機制皆以 `/api/v1/projects/{projectId}/quotes` 為基礎：
 - **GET** `/api/v1/projects/{projectId}/quotes`
 - **POST** `/api/v1/projects/{projectId}/quotes` （Body 與 BidCreateRequest 相符即可）
@@ -82,9 +72,9 @@ SUPABASE_KEY=你的_anon_key
 
 #### 狀態機：接受報價
 - **POST** `/api/v1/projects/{projectId}/quotes/{quoteId}/accept`
-- **說明**：案主正式接受報價。一般來說接受報價會將專案狀態推進為 `negotiating` 或 `active`（依業務邏輯定義）。
+- **說明**：案主正式接受報價。系統會記錄接受的報價 ID，並**自動將專案狀態推進為 `active`**，代表專案正式啟動。
 
-### 14. 狀態機：完成專案 (Complete)
+### 13. 狀態機：完成專案 (Complete)
 - **POST** `/api/v1/projects/{projectId}/complete`
 - **說明**：專案標記為 `completed`，代表專案順利結束並撥款（目前暫不處理金流，僅觸發狀態機並記錄案主評分）。必須由案主 (`client` 或 `hybrid`) 操作。
 - **Request Body 範例**：
@@ -94,7 +84,7 @@ SUPABASE_KEY=你的_anon_key
 }
 ```
 
-### 15. Clerk Webhook 同步 (User Sync)
+### 14. Clerk Webhook 同步 (User Sync)
 - **POST** `/api/v1/webhooks/clerk`
 - **說明**：用於接收來自 Clerk 的 Webhook 事件 (`user.created`, `user.updated`, `user.deleted`)，並自動同步到後端 `users` 資料表。此 API 僅供 Clerk 官方伺服器觸發，需附帶合法的 `svix` 簽章標頭。
 
@@ -107,5 +97,5 @@ SUPABASE_KEY=你的_anon_key
 Authorization: Bearer <Clerk_Session_Token>
 ```
 依據資源屬性，系統會檢查當前使用者的 `identity_type`，若權限不符將回傳 `403 Forbidden`：
-- **發案者專屬 (`client` 或 `hybrid`)**：建立專案、發布專案、關閉專案、指派、完成專案、將報價設為候選、接受報價。
+- **發案者專屬 (`client` 或 `hybrid`)**：建立專案、發布專案、關閉專案、完成專案、將報價設為候選、接受報價。
 - **接案者專屬 (`freelancer` 或 `hybrid`)**：提交報價、更新報價。
