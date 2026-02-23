@@ -83,3 +83,29 @@ SUPABASE_KEY=你的_anon_key
 #### 狀態機：接受報價
 - **POST** `/api/v1/projects/{projectId}/quotes/{quoteId}/accept`
 - **說明**：案主正式接受報價。一般來說接受報價會將專案狀態推進為 `negotiating` 或 `active`（依業務邏輯定義）。
+
+### 14. 狀態機：完成專案 (Complete)
+- **POST** `/api/v1/projects/{projectId}/complete`
+- **說明**：專案標記為 `completed`，代表專案順利結束並撥款（目前暫不處理金流，僅觸發狀態機並記錄案主評分）。必須由案主 (`client` 或 `hybrid`) 操作。
+- **Request Body 範例**：
+```json
+{
+  "completion_score": 5
+}
+```
+
+### 15. Clerk Webhook 同步 (User Sync)
+- **POST** `/api/v1/webhooks/clerk`
+- **說明**：用於接收來自 Clerk 的 Webhook 事件 (`user.created`, `user.updated`, `user.deleted`)，並自動同步到後端 `users` 資料表。此 API 僅供 Clerk 官方伺服器觸發，需附帶合法的 `svix` 簽章標頭。
+
+---
+
+## 🔐 權限與身份驗證 (新增)
+所有的 `/projects` 與 `/quotes` 端點均已整合 Clerk JWT 與「雙重身份控制系統」。
+發送 Request 時，**必須**在 Header 加上：
+```http
+Authorization: Bearer <Clerk_Session_Token>
+```
+依據資源屬性，系統會檢查當前使用者的 `identity_type`，若權限不符將回傳 `403 Forbidden`：
+- **發案者專屬 (`client` 或 `hybrid`)**：建立專案、發布專案、關閉專案、指派、完成專案、將報價設為候選、接受報價。
+- **接案者專屬 (`freelancer` 或 `hybrid`)**：提交報價、更新報價。

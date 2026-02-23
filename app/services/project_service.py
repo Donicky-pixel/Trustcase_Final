@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from typing import Dict, Optional, List, Any
 from fastapi import HTTPException
 from models.project_state import ProjectStatus, is_valid_transition, TRANSITION_MAP
@@ -143,6 +144,19 @@ class ProjectService:
             
         # 2. 更新專案狀態
         updated_project = await self.update_status(project_id, ProjectStatus.NEGOTIATING)
+        return updated_project
+
+    async def complete_project(self, project_id: str, completion_score: int) -> Dict:
+        """完成專案並處理評分與撥款觸發"""
+        # 1. Update completion score and actual end date
+        update_data = {
+            "completion_score": completion_score,
+            "actual_end_date": datetime.utcnow().isoformat()
+        }
+        await self.update_project(project_id, update_data)
+        
+        # 2. Update status to COMPLETED (Which emits project_status_changed event)
+        updated_project = await self.update_status(project_id, ProjectStatus.COMPLETED)
         return updated_project
 
 project_service = ProjectService()

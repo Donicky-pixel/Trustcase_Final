@@ -75,6 +75,9 @@ class ProjectAssignRequest(BaseModel):
     freelancer_id: Optional[str] = None
     team_id: Optional[str] = None
 
+class ProjectCompleteRequest(BaseModel):
+    completion_score: int = Field(..., ge=1, le=5, description="Client review score (1-5)")
+
 # --- Response Schemas ---
 
 class ProjectResponse(BaseModel):

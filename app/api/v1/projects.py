@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Query, Path
+from fastapi import APIRouter, HTTPException, Query, Path, Depends
 from typing import List, Optional
 from schemas.project import (
     ProjectCreateRequest,
@@ -6,10 +6,12 @@ from schemas.project import (
     ProjectResponse,
     PaginatedProjectResponse,
     BidCreateRequest,
-    ProjectAssignRequest
+    ProjectAssignRequest,
+    ProjectCompleteRequest
 )
 from services.project_service import project_service
 from models.project_state import ProjectStatus
+from api.v1.deps import get_current_user, require_client, require_freelancer
 import uuid
 
 api_router_projects = APIRouter()
@@ -17,11 +19,14 @@ api_router_projects = APIRouter()
 # ----------------- 1. Core CRUD -----------------
 
 @api_router_projects.post("/projects", response_model=ProjectResponse)
-async def create_project_draft(data: ProjectCreateRequest):
+async def create_project_draft(data: ProjectCreateRequest, current_user: dict = Depends(require_client)):
     """
     建立專案草稿 (P0)
     """
     project_dict = data.dict(exclude_unset=True)
+    if "client_id" not in project_dict and current_user.get("id"):
+        project_dict["client_id"] = current_user["id"]
+        
     created = await project_service.create_project(project_dict)
     return created
 
@@ -55,7 +60,7 @@ async def get_project(project_id: str = Path(...)):
     return project
 
 @api_router_projects.patch("/projects/{project_id}", response_model=ProjectResponse)
-async def update_project(data: ProjectUpdateRequest, project_id: str = Path(...)):
+async def update_project(data: ProjectUpdateRequest, project_id: str = Path(...), current_user: dict = Depends(require_client)):
     """
     更新專案（可用於繼續編輯草稿） (P0)
     """
@@ -64,7 +69,7 @@ async def update_project(data: ProjectUpdateRequest, project_id: str = Path(...)
     return updated
 
 @api_router_projects.delete("/projects/{project_id}")
-async def delete_project(project_id: str = Path(...)):
+async def delete_project(project_id: str = Path(...), current_user: dict = Depends(require_client)):
     """
     刪除專案（僅草稿） (P0)
     """
@@ -74,7 +79,7 @@ async def delete_project(project_id: str = Path(...)):
 # ----------------- 2. State Transitions -----------------
 
 @api_router_projects.post("/projects/{project_id}/publish", response_model=ProjectResponse)
-async def publish_project(project_id: str = Path(...)):
+async def publish_project(project_id: str = Path(...), current_user: dict = Depends(require_client)):
     """
     發布專案 (Draft -> Published) (P0)
     """
@@ -82,7 +87,7 @@ async def publish_project(project_id: str = Path(...)):
     return updated
 
 @api_router_projects.post("/projects/{project_id}/close", response_model=ProjectResponse)
-async def close_project(project_id: str = Path(...)):
+async def close_project(project_id: str = Path(...), current_user: dict = Depends(require_client)):
     """
     關閉專案 (Any -> Cancelled) (P1)
     """
@@ -90,7 +95,7 @@ async def close_project(project_id: str = Path(...)):
     return updated
 
 @api_router_projects.post("/projects/{project_id}/assign", response_model=ProjectResponse)
-async def assign_project(data: ProjectAssignRequest, project_id: str = Path(...)):
+async def assign_project(data: ProjectAssignRequest, project_id: str = Path(...), current_user: dict = Depends(require_client)):
     """
     指派接案者 (Negotiating/Published -> Active) (P0)
     """
@@ -103,26 +108,35 @@ async def assign_project(data: ProjectAssignRequest, project_id: str = Path(...)
     updated = await project_service.update_status(project_id, ProjectStatus.ACTIVE)
     return updated
 
+@api_router_projects.post("/projects/{project_id}/complete", response_model=ProjectResponse)
+async def complete_project(data: ProjectCompleteRequest, project_id: str = Path(...), current_user: dict = Depends(require_client)):
+    """
+    完成專案 (Active -> Completed) (P0)
+    觸發款項支付 (目前暫不處理金流，僅觸發狀態機並記錄案主評分)
+    """
+    updated = await project_service.complete_project(project_id, data.completion_score)
+    return updated
+
 # ----------------- 3. Quotes (Placeholder) -----------------
 
 @api_router_projects.get("/projects/{project_id}/quotes")
-async def get_quotes(project_id: str = Path(...)):
+async def get_quotes(project_id: str = Path(...), current_user: dict = Depends(require_client)):
     """取得報價列表 (P1)"""
     return {"items": [], "message": "Quotes feature not fully implemented in this iteration."}
 
 @api_router_projects.post("/projects/{project_id}/quotes")
-async def submit_quote(data: BidCreateRequest, project_id: str = Path(...)):
+async def submit_quote(data: BidCreateRequest, project_id: str = Path(...), current_user: dict = Depends(require_freelancer)):
     """接案者提交報價 (P1)"""
     # 預留，正常會 insert 到 quotes table
     return {"status": "success", "message": f"Quote for project {project_id} submitted."}
 
 @api_router_projects.patch("/projects/{project_id}/quotes/{quote_id}")
-async def update_quote(project_id: str, quote_id: str):
+async def update_quote(project_id: str, quote_id: str, current_user: dict = Depends(require_freelancer)):
     """更新報價 (P1)"""
     return {"status": "success", "message": f"Quote {quote_id} updated."}
 
 @api_router_projects.post("/projects/{project_id}/quotes/{quote_id}/shortlist", response_model=ProjectResponse)
-async def shortlist_quote(project_id: str = Path(...), quote_id: str = Path(...)):
+async def shortlist_quote(project_id: str = Path(...), quote_id: str = Path(...), current_user: dict = Depends(require_client)):
     """
     將報價設為 shortlist (P1)
     """
@@ -130,7 +144,7 @@ async def shortlist_quote(project_id: str = Path(...), quote_id: str = Path(...)
     return updated
 
 @api_router_projects.post("/projects/{project_id}/quotes/{quote_id}/accept", response_model=ProjectResponse)
-async def accept_quote(project_id: str = Path(...), quote_id: str = Path(...)):
+async def accept_quote(project_id: str = Path(...), quote_id: str = Path(...), current_user: dict = Depends(require_client)):
     """
     接受報價 (P1)
     此處簡化：將把 status 改為 NEGOTIATING 或 ACTIVE，並存上 accepted_quote_id
