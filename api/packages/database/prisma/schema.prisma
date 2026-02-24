@@ -1,0 +1,128 @@
+// ============================================
+// TrustCase - Prisma Schema (Phase 0)
+// packages/database/prisma/schema.prisma
+// ============================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ──────────────────────────────────
+
+enum UserRole {
+  CLIENT
+  FREELANCER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum KycStatus {
+  NONE
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ─── User ───────────────────────────────────
+
+model User {
+  id              String     @id @default(cuid())
+  email           String     @unique
+  password_hash   String
+  role            UserRole   @default(CLIENT)
+  status          UserStatus @default(ACTIVE)
+  email_verified  Boolean    @default(false)
+  kyc_status      KycStatus  @default(NONE)
+
+  stripe_customer_id String? @unique
+  stripe_account_id  String? @unique
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  profile        UserProfile?
+  refresh_tokens RefreshToken[]
+  audit_logs     AuditLog[]
+
+  @@index([email])
+  @@index([status])
+  @@map("users")
+}
+
+// ─── User Profile ───────────────────────────
+
+model UserProfile {
+  id             String  @id @default(cuid())
+  user_id        String  @unique
+  display_name   String
+  avatar_url     String?
+  bio            String?
+  linkedin_url   String?
+  github_url     String?
+  portfolio_url  String?
+  skills         Json?   @default("[]") // string[]
+  location       String?
+  timezone       String?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+// ─── Refresh Token ──────────────────────────
+
+model RefreshToken {
+  id         String    @id @default(cuid())
+  user_id    String
+  token_hash String    @unique
+  expires_at DateTime
+  revoked    Boolean   @default(false)
+  revoked_at DateTime?
+  ip_address String?
+  user_agent String?
+
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([token_hash])
+  @@index([expires_at])
+  @@map("refresh_tokens")
+}
+
+// ─── Audit Log ──────────────────────────────
+
+model AuditLog {
+  id           String  @id @default(cuid())
+  user_id      String?
+  project_id   String?
+  action       String
+  payload      Json
+  payload_hash String
+  ip_address   String?
+  user_agent   String?
+
+  created_at DateTime @default(now())
+
+  user User? @relation(fields: [user_id], references: [id])
+
+  @@index([user_id])
+  @@index([project_id])
+  @@index([action])
+  @@index([created_at])
+  @@map("audit_logs")
+}
