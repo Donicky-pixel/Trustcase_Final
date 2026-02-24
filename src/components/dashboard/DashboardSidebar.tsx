@@ -1,3 +1,4 @@
+import { Logo } from "@/components/brand/Logo";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import {
@@ -72,6 +73,7 @@ export function DashboardSidebar({
   const filteredMainNavItems = mainNavItems.filter(item => item.roles.includes(role));
   return (
     <aside
+    
       className={cn(
         "fixed left-0 top-0 z-40 h-screen bg-sidebar-background border-r border-sidebar-border transition-all duration-300 flex flex-col",
         isCollapsed ? "w-[72px]" : "w-[280px]"
@@ -79,14 +81,10 @@ export function DashboardSidebar({
     >
       {/* Logo */}
       <div className="flex items-center justify-between h-16 px-4 border-b border-sidebar-border">
-        <Link to="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center flex-shrink-0">
-            <span className="text-primary-foreground font-bold text-lg">T</span>
-          </div>
-          {!isCollapsed && (
-            <span className="font-bold text-xl text-gray-900">TrustCase</span>
-          )}
+        <Link to="/" className="flex items-center">
+          <Logo height={isCollapsed ? 28 : 34} className="w-auto" />
         </Link>
+
         <Button
           variant="ghost"
           size="icon"

@@ -28,11 +28,10 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import type { Project, ProjectStatus, Bid, BidStatus } from "@/types/projects";
-import { bidStatusLabels } from "@/types/projects";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 
-// Mock data for client (案主) - published projects
+// ============ Mock data (Client) ============
 const mockMyProjects: Project[] = [
   {
     id: "1",
@@ -112,7 +111,7 @@ const mockMyProjects: Project[] = [
   },
 ];
 
-// Mock data for freelancer (接案者) - submitted bids
+// ============ Mock data (Freelancer) ============
 interface BidWithProject extends Bid {
   project?: {
     id: string;
@@ -222,14 +221,24 @@ const freelancerStatusTabs: { value: BidStatus | "all"; label: string }[] = [
   { value: "rejected", label: "已拒絕" },
 ];
 
+// ✅ 卡片 hover + focus 樣式（單行字串，避免 JSX 被弄壞）
+const CARD_LINK_CLASS =
+  "group block border border-border rounded-lg p-5 bg-card transition-all duration-200 hover:bg-muted/40 hover:border-primary/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30";
+
 export default function ProjectsMine() {
   const { toast } = useToast();
   const { profile, isLoading: authLoading } = useAuth(true);
+
   const [projects, setProjects] = useState<Project[]>([]);
   const [bids, setBids] = useState<BidWithProject[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeClientTab, setActiveClientTab] = useState<ProjectStatus | "all">("all");
-  const [activeFreelancerTab, setActiveFreelancerTab] = useState<BidStatus | "all">("all");
+
+  const [activeClientTab, setActiveClientTab] = useState<ProjectStatus | "all">(
+    "all"
+  );
+  const [activeFreelancerTab, setActiveFreelancerTab] = useState<
+    BidStatus | "all"
+  >("all");
 
   const isClient = profile?.role === "client";
 
@@ -237,18 +246,16 @@ export default function ProjectsMine() {
     document.title = isClient ? "我的案件 - TrustCase" : "我的投標 - TrustCase";
 
     const timer = setTimeout(() => {
-      if (isClient) {
-        setProjects(mockMyProjects);
-      } else {
-        setBids(mockMyBids);
-      }
+      if (isClient) setProjects(mockMyProjects);
+      else setBids(mockMyBids);
+
       setIsLoading(false);
     }, 500);
 
     return () => clearTimeout(timer);
   }, [isClient]);
 
-  // Client functions
+  // ---------------- Client ----------------
   const getProjectStatusCount = (status: ProjectStatus | "all") => {
     if (status === "all") return projects.length;
     return projects.filter((p) => p.status === status).length;
@@ -261,7 +268,9 @@ export default function ProjectsMine() {
 
   const handlePublish = (id: string) => {
     setProjects((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, status: "matching" as ProjectStatus } : p))
+      prev.map((p) =>
+        p.id === id ? { ...p, status: "matching" as ProjectStatus } : p
+      )
     );
     toast({ title: "案件已發布！" });
   };
@@ -273,12 +282,14 @@ export default function ProjectsMine() {
 
   const handleUnlist = (id: string) => {
     setProjects((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, status: "draft" as ProjectStatus } : p))
+      prev.map((p) =>
+        p.id === id ? { ...p, status: "draft" as ProjectStatus } : p
+      )
     );
     toast({ title: "案件已下架" });
   };
 
-  // Freelancer functions
+  // ---------------- Freelancer ----------------
   const getBidStatusCount = (status: BidStatus | "all") => {
     if (status === "all") return bids.length;
     return bids.filter((b) => b.status === status).length;
@@ -325,7 +336,12 @@ export default function ProjectsMine() {
           </Link>
         }
       >
-        <Tabs value={activeClientTab} onValueChange={(v) => setActiveClientTab(v as typeof activeClientTab)}>
+        <Tabs
+          value={activeClientTab}
+          onValueChange={(v) =>
+            setActiveClientTab(v as typeof activeClientTab)
+          }
+        >
           <TabsList className="mb-6">
             {clientStatusTabs.map((tab) => (
               <TabsTrigger key={tab.value} value={tab.value}>
@@ -359,7 +375,10 @@ export default function ProjectsMine() {
                 <p className="text-gray-500 mb-4">
                   {activeClientTab === "all"
                     ? "你還沒有發布任何案件"
-                    : `沒有${clientStatusTabs.find((t) => t.value === activeClientTab)?.label}的案件`}
+                    : `沒有${
+                        clientStatusTabs.find((t) => t.value === activeClientTab)
+                          ?.label
+                      }的案件`}
                 </p>
                 <Link to="/projects/create">
                   <Button>
@@ -370,108 +389,169 @@ export default function ProjectsMine() {
               </div>
             ) : (
               <div className="space-y-4">
-                {filteredProjects.map((project) => (
-                  <div
-                    key={project.id}
-                    className="border border-border rounded-lg p-5 bg-card hover:shadow-sm transition-shadow"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
-                          <ProjectStatusBadge status={project.status} />
-                          {project.project_type === "team" && (
-                            <Badge variant="secondary" className="bg-purple-100 text-purple-700">
-                              <Users className="w-3 h-3 mr-1" />
-                              Team
-                            </Badge>
-                          )}
+                {filteredProjects.map((project) => {
+                  const href = `/projects/${project.id}/room`;
+
+                  return (
+                    <Link
+                      key={project.id}
+                      to={href}
+                      className={CARD_LINK_CLASS}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-2">
+                            <ProjectStatusBadge status={project.status} />
+                            {project.project_type === "team" && (
+                              <Badge
+                                variant="secondary"
+                                className="bg-purple-100 text-purple-700"
+                              >
+                                <Users className="w-3 h-3 mr-1" />
+                                Team
+                              </Badge>
+                            )}
+                          </div>
+
+                          <div className="font-semibold text-lg text-gray-900 transition-colors mb-1 group-hover:text-primary">
+                            {project.title}
+                          </div>
+
+                          <p className="text-sm text-gray-500 mb-3">
+                            發布於{" "}
+                            {format(new Date(project.created_at), "yyyy-MM-dd")}
+                            {project.status === "matching" &&
+                              project.bid_count !== undefined && (
+                                <> · 已收到 {project.bid_count} 個投標</>
+                              )}
+                          </p>
+
+                          <div className="flex items-center gap-4 text-sm text-gray-600">
+                            <span className="flex items-center gap-1">
+                              <DollarSign className="w-4 h-4 text-gray-400" />
+                              NT$ {project.budget_min?.toLocaleString()} -{" "}
+                              {project.budget_max?.toLocaleString()}
+                            </span>
+                            {project.duration_weeks && (
+                              <span className="flex items-center gap-1">
+                                <Calendar className="w-4 h-4 text-gray-400" />
+                                {project.duration_weeks} 週
+                              </span>
+                            )}
+                          </div>
                         </div>
 
-                        <Link
-                          to={`/projects/${project.id}/room`}
-                          className="block font-semibold text-lg text-gray-900 hover:text-primary-600 transition-colors mb-1"
+                        {/* DropdownMenu：點擊不觸發外層 Link */}
+                        <div
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}
                         >
-                          {project.title}
-                        </Link>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                }}
+                              >
+                                <MoreVertical className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
 
-                        <p className="text-sm text-gray-500 mb-3">
-                          發布於 {format(new Date(project.created_at), "yyyy-MM-dd")}
-                          {project.status === "matching" && project.bid_count !== undefined && (
-                            <> · 已收到 {project.bid_count} 個投標</>
-                          )}
-                        </p>
+                            <DropdownMenuContent
+                              align="end"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
+                            >
+                              {project.status === "matching" && (
+                                <DropdownMenuItem asChild>
+                                  <Link
+                                    to={`/projects/${project.id}/bids`}
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <Eye className="w-4 h-4 mr-2" />
+                                    查看投標
+                                  </Link>
+                                </DropdownMenuItem>
+                              )}
 
-                        <div className="flex items-center gap-4 text-sm text-gray-600">
-                          <span className="flex items-center gap-1">
-                            <DollarSign className="w-4 h-4 text-gray-400" />
-                            NT$ {project.budget_min?.toLocaleString()} - {project.budget_max?.toLocaleString()}
-                          </span>
-                          {project.duration_weeks && (
-                            <span className="flex items-center gap-1">
-                              <Calendar className="w-4 h-4 text-gray-400" />
-                              {project.duration_weeks} 週
-                            </span>
-                          )}
+                              {project.status === "in_progress" && (
+                                <DropdownMenuItem asChild>
+                                  <Link
+                                    to={`/projects/${project.id}/room`}
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <ArrowUpFromLine className="w-4 h-4 mr-2" />
+                                    進入專案房間
+                                  </Link>
+                                </DropdownMenuItem>
+                              )}
+
+                              {(project.status === "draft" ||
+                                project.status === "matching") && (
+                                <DropdownMenuItem asChild>
+                                  <Link
+                                    to={`/projects/create?edit=${project.id}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <Edit className="w-4 h-4 mr-2" />
+                                    編輯
+                                  </Link>
+                                </DropdownMenuItem>
+                              )}
+
+                              {project.status === "draft" && (
+                                <DropdownMenuItem
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handlePublish(project.id);
+                                  }}
+                                >
+                                  <ArrowUpFromLine className="w-4 h-4 mr-2" />
+                                  發布
+                                </DropdownMenuItem>
+                              )}
+
+                              {project.status === "matching" && (
+                                <DropdownMenuItem
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleUnlist(project.id);
+                                  }}
+                                >
+                                  <ArrowUpFromLine className="w-4 h-4 mr-2 rotate-180" />
+                                  下架
+                                </DropdownMenuItem>
+                              )}
+
+                              {project.status === "draft" && (
+                                <DropdownMenuItem
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleDelete(project.id);
+                                  }}
+                                  className="text-red-600"
+                                >
+                                  <Trash2 className="w-4 h-4 mr-2" />
+                                  刪除
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </div>
-
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          {project.status === "matching" && (
-                            <DropdownMenuItem asChild>
-                              <Link to={`/projects/${project.id}/bids`}>
-                                <Eye className="w-4 h-4 mr-2" />
-                                查看投標
-                              </Link>
-                            </DropdownMenuItem>
-                          )}
-                          {project.status === "in_progress" && (
-                            <DropdownMenuItem asChild>
-                              <Link to={`/projects/${project.id}/room`}>
-                                <ArrowUpFromLine className="w-4 h-4 mr-2" />
-                                進入專案房間
-                              </Link>
-                            </DropdownMenuItem>
-                          )}
-                          {(project.status === "draft" || project.status === "matching") && (
-                            <DropdownMenuItem asChild>
-                              <Link to={`/projects/create?edit=${project.id}`}>
-                                <Edit className="w-4 h-4 mr-2" />
-                                編輯
-                              </Link>
-                            </DropdownMenuItem>
-                          )}
-                          {project.status === "draft" && (
-                            <DropdownMenuItem onClick={() => handlePublish(project.id)}>
-                              <ArrowUpFromLine className="w-4 h-4 mr-2" />
-                              發布
-                            </DropdownMenuItem>
-                          )}
-                          {project.status === "matching" && (
-                            <DropdownMenuItem onClick={() => handleUnlist(project.id)}>
-                              <ArrowUpFromLine className="w-4 h-4 mr-2 rotate-180" />
-                              下架
-                            </DropdownMenuItem>
-                          )}
-                          {project.status === "draft" && (
-                            <DropdownMenuItem
-                              onClick={() => handleDelete(project.id)}
-                              className="text-red-600"
-                            >
-                              <Trash2 className="w-4 h-4 mr-2" />
-                              刪除
-                            </DropdownMenuItem>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-                ))}
+                    </Link>
+                  );
+                })}
               </div>
             )}
           </TabsContent>
@@ -494,7 +574,12 @@ export default function ProjectsMine() {
         </Link>
       }
     >
-      <Tabs value={activeFreelancerTab} onValueChange={(v) => setActiveFreelancerTab(v as typeof activeFreelancerTab)}>
+      <Tabs
+        value={activeFreelancerTab}
+        onValueChange={(v) =>
+          setActiveFreelancerTab(v as typeof activeFreelancerTab)
+        }
+      >
         <TabsList className="mb-6">
           {freelancerStatusTabs.map((tab) => (
             <TabsTrigger key={tab.value} value={tab.value}>
@@ -529,7 +614,11 @@ export default function ProjectsMine() {
               <p className="text-gray-500 mb-4">
                 {activeFreelancerTab === "all"
                   ? "你還沒有投標任何案件"
-                  : `沒有${freelancerStatusTabs.find((t) => t.value === activeFreelancerTab)?.label}的投標`}
+                  : `沒有${
+                      freelancerStatusTabs.find(
+                        (t) => t.value === activeFreelancerTab
+                      )?.label
+                    }的投標`}
               </p>
               <Link to="/projects/browse">
                 <Button>
@@ -540,95 +629,132 @@ export default function ProjectsMine() {
             </div>
           ) : (
             <div className="space-y-4">
-              {filteredBids.map((bid) => (
-                <div
-                  key={bid.id}
-                  className="border border-border rounded-lg p-5 bg-card hover:shadow-sm transition-shadow"
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <BidStatusBadge status={bid.status} />
-                        {bid.viewed_at && (
-                          <Badge variant="outline" className="text-xs">
-                            <Eye className="w-3 h-3 mr-1" />
-                            已讀
-                          </Badge>
-                        )}
-                      </div>
+              {filteredBids.map((bid) => {
+                const href = `/projects/${bid.project_id}?from=bids`;
 
-                      <Link
-                        to={`/projects/${bid.project_id}?from=bids`}
-                        className="block font-semibold text-lg text-gray-900 hover:text-primary-600 transition-colors mb-1"
-                      >
-                        {bid.project?.title || "案件標題"}
-                      </Link>
+                return (
+                  <Link key={bid.id} to={href} className={CARD_LINK_CLASS}>
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <BidStatusBadge status={bid.status} />
+                          {bid.viewed_at && (
+                            <Badge variant="outline" className="text-xs">
+                              <Eye className="w-3 h-3 mr-1" />
+                              已讀
+                            </Badge>
+                          )}
+                        </div>
 
-                      <p className="text-sm text-gray-500 mb-3">
-                        案主：{bid.project?.client_name || "匿名"} · 投標於{" "}
-                        {format(new Date(bid.created_at), "yyyy-MM-dd")}
-                      </p>
+                        <div className="font-semibold text-lg text-gray-900 transition-colors mb-1 group-hover:text-primary">
+                          {bid.project?.title || "案件標題"}
+                        </div>
 
-                      <div className="flex items-center gap-4 text-sm text-gray-600">
-                        <span className="flex items-center gap-1">
-                          <DollarSign className="w-4 h-4 text-gray-400" />
-                          報價 NT$ {bid.proposed_amount.toLocaleString()}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Clock className="w-4 h-4 text-gray-400" />
-                          {bid.proposed_duration_weeks} 週
-                        </span>
-                        {bid.project && (
-                          <span className="text-gray-400">
-                            預算 NT$ {bid.project.budget_min.toLocaleString()} - {bid.project.budget_max.toLocaleString()}
+                        <p className="text-sm text-gray-500 mb-3">
+                          案主：{bid.project?.client_name || "匿名"} · 投標於{" "}
+                          {format(new Date(bid.created_at), "yyyy-MM-dd")}
+                        </p>
+
+                        <div className="flex items-center gap-4 text-sm text-gray-600">
+                          <span className="flex items-center gap-1">
+                            <DollarSign className="w-4 h-4 text-gray-400" />
+                            報價 NT$ {bid.proposed_amount.toLocaleString()}
                           </span>
-                        )}
+                          <span className="flex items-center gap-1">
+                            <Clock className="w-4 h-4 text-gray-400" />
+                            {bid.proposed_duration_weeks} 週
+                          </span>
+                          {bid.project && (
+                            <span className="text-gray-400">
+                              預算 NT$ {bid.project.budget_min.toLocaleString()} -{" "}
+                              {bid.project.budget_max.toLocaleString()}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
 
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <MoreVertical className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                          <Link to={`/projects/${bid.project_id}`}>
-                            <Eye className="w-4 h-4 mr-2" />
-                            查看案件
-                          </Link>
-                        </DropdownMenuItem>
-                        {bid.status === "accepted" && (
-                          <DropdownMenuItem asChild>
-                            <Link to={`/projects/${bid.project_id}/room`}>
-                              <ArrowUpFromLine className="w-4 h-4 mr-2" />
-                              進入專案房間
-                            </Link>
-                          </DropdownMenuItem>
-                        )}
-                        {bid.status === "pending" && (
-                          <>
+                      {/* DropdownMenu：點擊不觸發外層 Link */}
+                      <div
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                        }}
+                      >
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
+                            >
+                              <MoreVertical className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+
+                          <DropdownMenuContent
+                            align="end"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}
+                          >
                             <DropdownMenuItem asChild>
-                              <Link to={`/projects/${bid.project_id}/bid?edit=${bid.id}`}>
-                                <Edit className="w-4 h-4 mr-2" />
-                                編輯投標
+                              <Link
+                                to={`/projects/${bid.project_id}`}
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <Eye className="w-4 h-4 mr-2" />
+                                查看案件
                               </Link>
                             </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleWithdrawBid(bid.id)}
-                              className="text-red-600"
-                            >
-                              <Trash2 className="w-4 h-4 mr-2" />
-                              撤回投標
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </div>
-              ))}
+
+                            {bid.status === "accepted" && (
+                              <DropdownMenuItem asChild>
+                                <Link
+                                  to={`/projects/${bid.project_id}/room`}
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <ArrowUpFromLine className="w-4 h-4 mr-2" />
+                                  進入專案房間
+                                </Link>
+                              </DropdownMenuItem>
+                            )}
+
+                            {bid.status === "pending" && (
+                              <>
+                                <DropdownMenuItem asChild>
+                                  <Link
+                                    to={`/projects/${bid.project_id}/bid?edit=${bid.id}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <Edit className="w-4 h-4 mr-2" />
+                                    編輯投標
+                                  </Link>
+                                </DropdownMenuItem>
+
+                                <DropdownMenuItem
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleWithdrawBid(bid.id);
+                                  }}
+                                  className="text-red-600"
+                                >
+                                  <Trash2 className="w-4 h-4 mr-2" />
+                                  撤回投標
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </TabsContent>

@@ -1,3 +1,4 @@
+import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -8,13 +9,24 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { X } from "lucide-react";
+import { X, ChevronsUpDown, Check } from "lucide-react";
+import { cn } from "@/lib/utils";
+
 import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+
 import type { UserSkill, ExperienceLevel } from "@/types/profile";
 import { experienceLevelLabels } from "@/types/profile";
 
@@ -29,18 +41,175 @@ interface SkillsTabProps {
 
 const domainOptions = [
   "網站開發",
+  "前端開發",
+  "後端開發",
+  "全端開發",
   "API 開發",
   "系統架構",
-  "AI/ML",
-  "行動開發",
+  "微服務架構",
   "雲端服務",
-  "資料庫設計",
   "DevOps",
+  "SRE",
+  "資料庫設計",
+  "資料工程",
+  "大數據",
+  "AI/ML",
+  "深度學習",
+  "NLP",
+  "電腦視覺",
+  "MLOps",
+  "資安",
+  "滲透測試",
+  "行動開發",
+  "iOS 開發",
+  "Android 開發",
+  "跨平台開發",
+  "測試自動化",
+  "CI/CD",
+  "物聯網",
+  "區塊鏈",
+  "遊戲開發",
+  "UI/UX",
 ];
 
-const languageOptions = ["JavaScript", "TypeScript", "Python", "Java", "C++"];
+const languageOptions = ["JavaScript",
+  "TypeScript",
+  "Python",
+  "Java",
+  "C",
+  "C++",
+  "C#",
+  "Go",
+  "Rust",
+  "PHP",
+  "Ruby",
+  "Swift",
+  "Kotlin",
+  "Dart",
+  "Scala",
+  "R",
+  "MATLAB",
+  "SQL",
+  "Bash",
+  "PowerShell",
+  "Lua",
+  "Perl",
+  "Objective-C",
+  "Haskell",
+  "Elixir",
+  "Erlang",
+  "Julia",
+  "Groovy",
+  "VB.NET",
+  "Assembly"];
 
-const frameworkOptions = ["React", "Next.js", "Vue", "Node.js", "FastAPI"];
+const frameworkOptions = [
+  "React",
+  "Next.js",
+  "Vue",
+  "Nuxt",
+  "Angular",
+  "Svelte",
+  "SvelteKit",
+  "Node.js",
+  "Express",
+  "NestJS",
+  "FastAPI",
+  "Django",
+  "Flask",
+  "Spring Boot",
+  "Laravel",
+  "Ruby on Rails",
+  "ASP.NET Core",
+  "Gin",
+  "Fiber",
+  "Phoenix",
+  "GraphQL",
+  "Apollo GraphQL",
+  "Tailwind CSS",
+  "Bootstrap",
+  "Material UI",
+  "Prisma",
+  "TypeORM",
+  "Docker",
+  "Kubernetes",
+  "Terraform",
+];
+
+/**
+ * ✅ 可搜尋、多選、點選切換 的 Popover + Command
+ */
+function MultiSelectCombobox({
+  label,
+  placeholder,
+  options,
+  selectedValues,
+  onToggle,
+  disabled,
+  widthClass = "w-56",
+}: {
+  label: string;
+  placeholder: string;
+  options: string[];
+  selectedValues: string[];
+  onToggle: (value: string) => void;
+  disabled?: boolean;
+  widthClass?: string;
+}) {
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          disabled={disabled}
+          className={cn(widthClass, "justify-between")}
+          aria-expanded={open}
+        >
+          {placeholder}
+          <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+
+      <PopoverContent className={cn(widthClass, "p-0")} align="end">
+        <Command shouldFilter>
+          <CommandInput placeholder={`搜尋${label}...`} />
+          <CommandList>
+            <CommandEmpty>找不到相關選項</CommandEmpty>
+
+            <CommandGroup>
+              {options.map((opt) => {
+                const selected = selectedValues.includes(opt);
+
+                return (
+                  <CommandItem
+                    key={opt}
+                    value={opt}
+                    onSelect={() => {
+                      onToggle(opt);
+                      // 多選通常不關閉，使用者可以連點選多個
+                      // 若你希望選一次就關閉，打開下面這行：
+                      // setOpen(false);
+                    }}
+                  >
+                    <Check
+                      className={cn(
+                        "mr-2 h-4 w-4",
+                        selected ? "opacity-100" : "opacity-0"
+                      )}
+                    />
+                    {opt}
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export function SkillsTab({
   skills,
@@ -63,6 +232,10 @@ export function SkillsTab({
     else onAddSkill(category, value);
   };
 
+  const selectedLanguages = languageSkills.map((s) => s.skill_name);
+  const selectedFrameworks = frameworkSkills.map((s) => s.skill_name);
+  const selectedDomains = domainSkills.map((s) => s.skill_name);
+
   return (
     <div className="space-y-10">
       {/* ================= 程式語言 ================= */}
@@ -70,31 +243,15 @@ export function SkillsTab({
         <div className="flex items-center justify-between">
           <Label className="text-base font-semibold">程式語言</Label>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="default" disabled={isSaving}>
-                選擇語言
-              </Button>
-            </DropdownMenuTrigger>
-
-            <DropdownMenuContent className="w-48">
-              {languageOptions.map((lang) => {
-                const isSelected = skills.some(
-                  (s) => s.category === "language" && s.skill_name === lang
-                );
-
-                return (
-                  <DropdownMenuCheckboxItem
-                    key={lang}
-                    checked={isSelected}
-                    onCheckedChange={() => toggleSkill("language", lang)}
-                  >
-                    {lang}
-                  </DropdownMenuCheckboxItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <MultiSelectCombobox
+            label="語言"
+            placeholder="選擇語言"
+            options={languageOptions}
+            selectedValues={selectedLanguages}
+            onToggle={(v) => toggleSkill("language", v)}
+            disabled={isSaving}
+            widthClass="w-56"
+          />
         </div>
 
         <div className="flex flex-wrap gap-3 pt-1">
@@ -126,31 +283,15 @@ export function SkillsTab({
         <div className="flex items-center justify-between">
           <Label className="text-base font-semibold">框架 / 工具</Label>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="default" disabled={isSaving}>
-                選擇框架
-              </Button>
-            </DropdownMenuTrigger>
-
-            <DropdownMenuContent className="w-48">
-              {frameworkOptions.map((fw) => {
-                const isSelected = skills.some(
-                  (s) => s.category === "framework" && s.skill_name === fw
-                );
-
-                return (
-                  <DropdownMenuCheckboxItem
-                    key={fw}
-                    checked={isSelected}
-                    onCheckedChange={() => toggleSkill("framework", fw)}
-                  >
-                    {fw}
-                  </DropdownMenuCheckboxItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <MultiSelectCombobox
+            label="框架"
+            placeholder="選擇框架"
+            options={frameworkOptions}
+            selectedValues={selectedFrameworks}
+            onToggle={(v) => toggleSkill("framework", v)}
+            disabled={isSaving}
+            widthClass="w-56"
+          />
         </div>
 
         <div className="flex flex-wrap gap-3 pt-1">
@@ -182,31 +323,15 @@ export function SkillsTab({
         <div className="flex items-center justify-between">
           <Label className="text-base font-semibold">專長領域</Label>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="default" disabled={isSaving}>
-                選擇領域
-              </Button>
-            </DropdownMenuTrigger>
-
-            <DropdownMenuContent className="w-48">
-              {domainOptions.map((domain) => {
-                const isSelected = skills.some(
-                  (s) => s.category === "domain" && s.skill_name === domain
-                );
-
-                return (
-                  <DropdownMenuCheckboxItem
-                    key={domain}
-                    checked={isSelected}
-                    onCheckedChange={() => toggleSkill("domain", domain)}
-                  >
-                    {domain}
-                  </DropdownMenuCheckboxItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <MultiSelectCombobox
+            label="領域"
+            placeholder="選擇領域"
+            options={domainOptions}
+            selectedValues={selectedDomains}
+            onToggle={(v) => toggleSkill("domain", v)}
+            disabled={isSaving}
+            widthClass="w-56"
+          />
         </div>
 
         <div className="flex flex-wrap gap-3 pt-1">
