@@ -51,7 +51,7 @@ export default function CommunitySocial() {
   }
 
   return (
-    <CommunityLayout title="加入 TrustCase 社群" description="與其他接案者交流，分享經驗">
+    <CommunityLayout title="" description="">
       {/* Official Communities */}
       <section className="mb-10">
         <h2 className="text-lg font-semibold mb-4">官方社群</h2>

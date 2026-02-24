@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Link, useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,59 @@ function getMilestoneProgress(milestones: Milestone[]) {
 function getCurrentMilestone(milestones: Milestone[]) {
   return milestones.find((m) => m.status === "in_progress" || m.status === "delivered" || m.status === "revision_requested");
 }
+
+function MilestoneProgressBar({
+  milestones,
+}: {
+  milestones: Milestone[];
+}) {
+  const total = Math.max(1, milestones.length);
+
+  // 你原本的 completed 規則沿用
+  const completed = milestones.filter(
+    (m) => m.status === "paid" || m.status === "approved"
+  ).length;
+
+  // 進度條填充：完成比例（和你 progress% 一致）
+  const percent = Math.round((completed / total) * 100);
+
+  return (
+    <div className="relative w-full">
+      {/* 背景線 */}
+      <div className="h-2 w-full rounded-full bg-gray-200" />
+
+      {/* 進度線 */}
+      <div
+        className="absolute left-0 top-0 h-2 rounded-full bg-primary transition-all"
+        style={{ width: `${percent}%` }}
+      />
+
+      {/* 節點：每個里程碑一顆實心圓，置中穿過進度線 */}
+      <div className="absolute inset-0 flex items-center justify-between">
+        {milestones.map((m) => {
+          const isDone = m.status === "paid" || m.status === "approved";
+          const isActive =
+            m.status === "in_progress" || m.status === "delivered" || m.status === "revision_requested";
+
+          return (
+            <div
+              key={m.id}
+              className={cn(
+                "h-4 w-4 rounded-full border-2",
+                isDone
+                  ? "bg-green-500 border-green-500"
+                  : isActive
+                    ? "bg-primary border-primary"
+                    : "bg-white border-gray-300"
+              )}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 
 export default function RoomOverview() {
   const { project } = useOutletContext<{ project: Project }>();
@@ -238,7 +292,7 @@ export default function RoomOverview() {
                   <span className="text-gray-500">整體進度</span>
                   <span className="font-medium text-gray-900">{progress}%</span>
                 </div>
-                <Progress value={progress} className="h-2" />
+               <MilestoneProgressBar milestones={mockMilestones} />
               </div>
             </CardContent>
           </Card>
@@ -272,7 +326,7 @@ export default function RoomOverview() {
           </Card>
 
           {/* Quick Actions */}
-          <Card>
+          {/* <Card>
             <CardHeader>
               <CardTitle className="text-lg">快速操作</CardTitle>
             </CardHeader>
@@ -296,7 +350,7 @@ export default function RoomOverview() {
                 </Button>
               </Link>
             </CardContent>
-          </Card>
+          </Card> */}
 
           {/* Financial Summary */}
           <Card>

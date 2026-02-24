@@ -236,7 +236,7 @@ export default function CommunityKnowledge() {
 
   // Article List View
   return (
-    <CommunityLayout title="知識庫" description="找到你需要的答案">
+    <CommunityLayout title="" description="">
       {/* Search */}
       <div className="relative mb-6">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />

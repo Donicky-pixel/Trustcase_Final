@@ -75,7 +75,7 @@ export default function CommunityLearning() {
   }
 
   return (
-    <CommunityLayout title="學習資源" description="探索對你有幫助的學習內容">
+    <CommunityLayout title="" description="">
       {/* Category Filter */}
       <div className="flex flex-wrap gap-2 mb-8">
         {categories.map((cat) => (

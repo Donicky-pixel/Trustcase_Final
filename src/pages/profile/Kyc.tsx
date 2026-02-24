@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useState, useEffect } from "react";
 import { ProfileLayoutAuth } from "@/components/profile/ProfileLayoutAuth";
 import { useAuth } from "@/hooks/useAuth";
@@ -25,6 +26,44 @@ export default function ProfileKyc() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [documentType, setDocumentType] = useState<IdDocumentType>("national_id");
+
+  // 檔案 state
+const [frontFile, setFrontFile] = useState<File | null>(null);
+const [backFile, setBackFile] = useState<File | null>(null);
+const [selfieFile, setSelfieFile] = useState<File | null>(null);
+
+// 三個 input 的 ref
+const frontInputRef = useRef<HTMLInputElement | null>(null);
+const backInputRef = useRef<HTMLInputElement | null>(null);
+const selfieInputRef = useRef<HTMLInputElement | null>(null);
+
+const openFilePicker = (which: "front" | "back" | "selfie") => {
+  if (which === "front") frontInputRef.current?.click();
+  if (which === "back") backInputRef.current?.click();
+  if (which === "selfie") selfieInputRef.current?.click();
+};
+
+const onPickFile =
+  (which: "front" | "back" | "selfie") =>
+  (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    if (!file) return;
+
+    // 只允許圖片（你也可以移除這段）
+    if (!file.type.startsWith("image/")) {
+      toast.error("請選擇圖片檔（jpg/png）");
+      e.target.value = "";
+      return;
+    }
+
+    if (which === "front") setFrontFile(file);
+    if (which === "back") setBackFile(file);
+    if (which === "selfie") setSelfieFile(file);
+
+    // 允許再次選同一個檔案也能觸發 onChange
+    e.target.value = "";
+  };
+
 
   useEffect(() => {
     if (user?.id) {
@@ -224,19 +263,56 @@ export default function ProfileKyc() {
                 </span>
                 <Label className="text-base font-medium">上傳證件</Label>
               </div>
+              <input
+                ref={frontInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={onPickFile("front")}
+              />
+              <input
+                ref={backInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={onPickFile("back")}
+              />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="border-2 border-dashed border-gray-200 rounded-lg p-8 text-center hover:border-primary transition-colors cursor-pointer">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openFilePicker("front")}
+                  onKeyDown={(e) => e.key === "Enter" && openFilePicker("front")}
+                  className="border-2 border-dashed border-gray-200 rounded-lg p-8 text-center hover:border-primary transition-colors cursor-pointer"
+                >
                   <Upload className="mx-auto text-gray-400 mb-2" />
                   <p className="text-sm text-gray-500">證件正面</p>
                   <p className="text-xs text-gray-400 mt-1">拖曳上傳或點擊選擇</p>
+
+                  {frontFile && (
+                    <p className="text-xs mt-3 text-gray-600 break-all">
+                      已選擇：{frontFile.name}
+                    </p>
+                  )}
                 </div>
-                <div className="border-2 border-dashed border-gray-200 rounded-lg p-8 text-center hover:border-primary transition-colors cursor-pointer">
+
+                <div 
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openFilePicker("back")}
+                  onKeyDown={(e) => e.key === "Enter" && openFilePicker("back")}
+                  className="border-2 border-dashed border-gray-200 rounded-lg p-8 text-center hover:border-primary transition-colors cursor-pointer">
                   <Upload className="mx-auto text-gray-400 mb-2" />
                   <p className="text-sm text-gray-500">證件反面</p>
                   <p className="text-xs text-gray-400 mt-1">拖曳上傳或點擊選擇</p>
-                </div>
+                  {backFile && (
+                  <p className="text-xs mt-3 text-gray-600 break-all">
+                    已選擇：{backFile.name}
+                  </p>
+                )}
               </div>
             </div>
+          </div>
 
             {/* Step 3: Selfie */}
             <div className="space-y-4">
@@ -249,9 +325,28 @@ export default function ProfileKyc() {
               <p className="text-sm text-gray-500">
                 請手持證件自拍，確保臉部與證件清晰可見
               </p>
-              <div className="border-2 border-dashed border-gray-200 rounded-lg p-8 text-center hover:border-primary transition-colors cursor-pointer max-w-xs">
+              <input
+                ref={selfieInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={onPickFile("selfie")}
+              />
+
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => openFilePicker("selfie")}
+                onKeyDown={(e) => e.key === "Enter" && openFilePicker("selfie")}
+                className="border-2 border-dashed border-gray-200 rounded-lg p-8 text-center hover:border-primary transition-colors cursor-pointer max-w-xs"
+              >
                 <Upload className="mx-auto text-gray-400 mb-2" />
                 <p className="text-sm text-gray-500">拖曳上傳或點擊選擇</p>
+                {selfieFile && (
+                  <p className="text-xs mt-3 text-gray-600 break-all">
+                    已選擇：{selfieFile.name}
+                  </p>
+                )}
               </div>
             </div>
 

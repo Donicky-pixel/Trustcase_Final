@@ -316,12 +316,14 @@ export default function ProfileEdit() {
       <Tabs defaultValue="basic" className="w-full">
         <TabsList className="mb-6">
           <TabsTrigger value="basic">基本資料</TabsTrigger>
-          <TabsTrigger value="skills">技能專長</TabsTrigger>
-          <TabsTrigger value="portfolio">作品集</TabsTrigger>
-          {profile?.role === "freelancer" && (
-            <TabsTrigger value="service">服務資訊</TabsTrigger>
-          )}
-        </TabsList>
+           {profile?.role === "freelancer" && (
+              <>
+                <TabsTrigger value="skills">技能專長</TabsTrigger>
+                <TabsTrigger value="portfolio">作品集</TabsTrigger>
+                <TabsTrigger value="service">服務資訊</TabsTrigger>
+              </>
+            )}
+          </TabsList>
 
         <TabsContent value="basic">
           <BasicInfoTab
@@ -332,37 +334,38 @@ export default function ProfileEdit() {
           />
         </TabsContent>
 
-        <TabsContent value="skills">
-          <SkillsTab
-            skills={skills}
-            experienceLevel={extendedProfile?.experience_level || null}
-            onAddSkill={handleAddSkill}
-            onRemoveSkill={handleRemoveSkill}
-            onUpdateExperience={handleUpdateExperience}
-            isSaving={isSaving}
-          />
-        </TabsContent>
-
-        <TabsContent value="portfolio">
-          <PortfolioTab
-            items={portfolioItems}
-            onAdd={handleAddPortfolioItem}
-            onUpdate={handleUpdatePortfolioItem}
-            onDelete={handleDeletePortfolioItem}
-            isSaving={isSaving}
-          />
-        </TabsContent>
-
         {profile?.role === "freelancer" && (
-          <TabsContent value="service">
-            <ServiceInfoTab
-              settings={serviceSettings}
-              onSave={handleSaveServiceSettings}
-              isSaving={isSaving}
-            />
-          </TabsContent>
+          <>
+            <TabsContent value="skills">
+              <SkillsTab
+                skills={skills}
+                experienceLevel={extendedProfile?.experience_level || null}
+                onAddSkill={handleAddSkill}
+                onRemoveSkill={handleRemoveSkill}
+                onUpdateExperience={handleUpdateExperience}
+                isSaving={isSaving}
+              />
+            </TabsContent>
+
+            <TabsContent value="portfolio">
+              <PortfolioTab
+                items={portfolioItems}
+                onAdd={handleAddPortfolioItem}
+                onUpdate={handleUpdatePortfolioItem}
+                onDelete={handleDeletePortfolioItem}
+                isSaving={isSaving}
+              />
+            </TabsContent>
+
+            <TabsContent value="service">
+              <ServiceInfoTab
+                settings={serviceSettings}
+                onSave={handleSaveServiceSettings}
+                isSaving={isSaving}
+              />
+            </TabsContent>
+          </>
         )}
-      </Tabs>
-    </ProfileLayoutAuth>
-  );
-}
+            </Tabs>
+          </ProfileLayoutAuth>
+        );}

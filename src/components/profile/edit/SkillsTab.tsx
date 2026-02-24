@@ -1,8 +1,6 @@
-import { useState } from "react";
+import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -11,7 +9,24 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { X, Plus } from "lucide-react";
+import { X, ChevronsUpDown, Check } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+
 import type { UserSkill, ExperienceLevel } from "@/types/profile";
 import { experienceLevelLabels } from "@/types/profile";
 
@@ -26,14 +41,175 @@ interface SkillsTabProps {
 
 const domainOptions = [
   "網站開發",
+  "前端開發",
+  "後端開發",
+  "全端開發",
   "API 開發",
   "系統架構",
-  "AI/ML",
-  "行動開發",
+  "微服務架構",
   "雲端服務",
-  "資料庫設計",
   "DevOps",
+  "SRE",
+  "資料庫設計",
+  "資料工程",
+  "大數據",
+  "AI/ML",
+  "深度學習",
+  "NLP",
+  "電腦視覺",
+  "MLOps",
+  "資安",
+  "滲透測試",
+  "行動開發",
+  "iOS 開發",
+  "Android 開發",
+  "跨平台開發",
+  "測試自動化",
+  "CI/CD",
+  "物聯網",
+  "區塊鏈",
+  "遊戲開發",
+  "UI/UX",
 ];
+
+const languageOptions = ["JavaScript",
+  "TypeScript",
+  "Python",
+  "Java",
+  "C",
+  "C++",
+  "C#",
+  "Go",
+  "Rust",
+  "PHP",
+  "Ruby",
+  "Swift",
+  "Kotlin",
+  "Dart",
+  "Scala",
+  "R",
+  "MATLAB",
+  "SQL",
+  "Bash",
+  "PowerShell",
+  "Lua",
+  "Perl",
+  "Objective-C",
+  "Haskell",
+  "Elixir",
+  "Erlang",
+  "Julia",
+  "Groovy",
+  "VB.NET",
+  "Assembly"];
+
+const frameworkOptions = [
+  "React",
+  "Next.js",
+  "Vue",
+  "Nuxt",
+  "Angular",
+  "Svelte",
+  "SvelteKit",
+  "Node.js",
+  "Express",
+  "NestJS",
+  "FastAPI",
+  "Django",
+  "Flask",
+  "Spring Boot",
+  "Laravel",
+  "Ruby on Rails",
+  "ASP.NET Core",
+  "Gin",
+  "Fiber",
+  "Phoenix",
+  "GraphQL",
+  "Apollo GraphQL",
+  "Tailwind CSS",
+  "Bootstrap",
+  "Material UI",
+  "Prisma",
+  "TypeORM",
+  "Docker",
+  "Kubernetes",
+  "Terraform",
+];
+
+/**
+ * ✅ 可搜尋、多選、點選切換 的 Popover + Command
+ */
+function MultiSelectCombobox({
+  label,
+  placeholder,
+  options,
+  selectedValues,
+  onToggle,
+  disabled,
+  widthClass = "w-56",
+}: {
+  label: string;
+  placeholder: string;
+  options: string[];
+  selectedValues: string[];
+  onToggle: (value: string) => void;
+  disabled?: boolean;
+  widthClass?: string;
+}) {
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          disabled={disabled}
+          className={cn(widthClass, "justify-between")}
+          aria-expanded={open}
+        >
+          {placeholder}
+          <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+
+      <PopoverContent className={cn(widthClass, "p-0")} align="end">
+        <Command shouldFilter>
+          <CommandInput placeholder={`搜尋${label}...`} />
+          <CommandList>
+            <CommandEmpty>找不到相關選項</CommandEmpty>
+
+            <CommandGroup>
+              {options.map((opt) => {
+                const selected = selectedValues.includes(opt);
+
+                return (
+                  <CommandItem
+                    key={opt}
+                    value={opt}
+                    onSelect={() => {
+                      onToggle(opt);
+                      // 多選通常不關閉，使用者可以連點選多個
+                      // 若你希望選一次就關閉，打開下面這行：
+                      // setOpen(false);
+                    }}
+                  >
+                    <Check
+                      className={cn(
+                        "mr-2 h-4 w-4",
+                        selected ? "opacity-100" : "opacity-0"
+                      )}
+                    />
+                    {opt}
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export function SkillsTab({
   skills,
@@ -43,167 +219,154 @@ export function SkillsTab({
   onUpdateExperience,
   isSaving,
 }: SkillsTabProps) {
-  const [newLanguage, setNewLanguage] = useState("");
-  const [newFramework, setNewFramework] = useState("");
-  const [selectedDomains, setSelectedDomains] = useState<string[]>(
-    skills.filter((s) => s.category === "domain").map((s) => s.skill_name)
-  );
-
   const languageSkills = skills.filter((s) => s.category === "language");
   const frameworkSkills = skills.filter((s) => s.category === "framework");
+  const domainSkills = skills.filter((s) => s.category === "domain");
 
-  const handleAddLanguage = () => {
-    if (newLanguage.trim()) {
-      onAddSkill("language", newLanguage.trim());
-      setNewLanguage("");
-    }
-  };
-
-  const handleAddFramework = () => {
-    if (newFramework.trim()) {
-      onAddSkill("framework", newFramework.trim());
-      setNewFramework("");
-    }
-  };
-
-  const handleDomainToggle = (domain: string) => {
-    const existingSkill = skills.find(
-      (s) => s.category === "domain" && s.skill_name === domain
+  const toggleSkill = (category: string, value: string) => {
+    const existing = skills.find(
+      (s) => s.category === category && s.skill_name === value
     );
-    
-    if (existingSkill) {
-      onRemoveSkill(existingSkill.id);
-      setSelectedDomains(selectedDomains.filter((d) => d !== domain));
-    } else {
-      onAddSkill("domain", domain);
-      setSelectedDomains([...selectedDomains, domain]);
-    }
+
+    if (existing) onRemoveSkill(existing.id);
+    else onAddSkill(category, value);
   };
+
+  const selectedLanguages = languageSkills.map((s) => s.skill_name);
+  const selectedFrameworks = frameworkSkills.map((s) => s.skill_name);
+  const selectedDomains = domainSkills.map((s) => s.skill_name);
 
   return (
-    <div className="space-y-8">
-      {/* Programming Languages */}
-      <div className="space-y-4">
-        <Label>程式語言</Label>
-        <div className="flex flex-wrap gap-2">
-          {languageSkills.map((skill) => (
-            <Badge
-              key={skill.id}
-              variant="secondary"
-              className="flex items-center gap-1"
-            >
-              {skill.skill_name}
-              <button
-                type="button"
-                onClick={() => onRemoveSkill(skill.id)}
-                className="ml-1 hover:text-red-500"
+    <div className="space-y-10">
+      {/* ================= 程式語言 ================= */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <Label className="text-base font-semibold">程式語言</Label>
+
+          <MultiSelectCombobox
+            label="語言"
+            placeholder="選擇語言"
+            options={languageOptions}
+            selectedValues={selectedLanguages}
+            onToggle={(v) => toggleSkill("language", v)}
+            disabled={isSaving}
+            widthClass="w-56"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-3 pt-1">
+          {languageSkills.length === 0 ? (
+            <p className="text-sm text-muted-foreground">尚未選擇程式語言</p>
+          ) : (
+            languageSkills.map((skill) => (
+              <Badge
+                key={skill.id}
+                variant="secondary"
+                className="px-3 py-1 text-sm"
               >
-                <X size={14} />
-              </button>
-            </Badge>
-          ))}
-          <div className="flex items-center gap-2">
-            <Input
-              value={newLanguage}
-              onChange={(e) => setNewLanguage(e.target.value)}
-              placeholder="新增語言"
-              className="w-32 h-8"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleAddLanguage();
-                }
-              }}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleAddLanguage}
-            >
-              <Plus size={14} />
-            </Button>
-          </div>
+                {skill.skill_name}
+                <button
+                  type="button"
+                  onClick={() => onRemoveSkill(skill.id)}
+                  className="ml-2 hover:text-red-500"
+                >
+                  <X size={14} />
+                </button>
+              </Badge>
+            ))
+          )}
         </div>
       </div>
 
-      {/* Frameworks / Tools */}
-      <div className="space-y-4">
-        <Label>框架 / 工具</Label>
-        <div className="flex flex-wrap gap-2">
-          {frameworkSkills.map((skill) => (
-            <Badge
-              key={skill.id}
-              variant="secondary"
-              className="flex items-center gap-1"
-            >
-              {skill.skill_name}
-              <button
-                type="button"
-                onClick={() => onRemoveSkill(skill.id)}
-                className="ml-1 hover:text-red-500"
+      {/* ================= 框架 ================= */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <Label className="text-base font-semibold">框架 / 工具</Label>
+
+          <MultiSelectCombobox
+            label="框架"
+            placeholder="選擇框架"
+            options={frameworkOptions}
+            selectedValues={selectedFrameworks}
+            onToggle={(v) => toggleSkill("framework", v)}
+            disabled={isSaving}
+            widthClass="w-56"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-3 pt-1">
+          {frameworkSkills.length === 0 ? (
+            <p className="text-sm text-muted-foreground">尚未選擇框架</p>
+          ) : (
+            frameworkSkills.map((skill) => (
+              <Badge
+                key={skill.id}
+                variant="secondary"
+                className="px-3 py-1 text-sm"
               >
-                <X size={14} />
-              </button>
-            </Badge>
-          ))}
-          <div className="flex items-center gap-2">
-            <Input
-              value={newFramework}
-              onChange={(e) => setNewFramework(e.target.value)}
-              placeholder="新增框架"
-              className="w-32 h-8"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleAddFramework();
-                }
-              }}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleAddFramework}
-            >
-              <Plus size={14} />
-            </Button>
-          </div>
+                {skill.skill_name}
+                <button
+                  type="button"
+                  onClick={() => onRemoveSkill(skill.id)}
+                  className="ml-2 hover:text-red-500"
+                >
+                  <X size={14} />
+                </button>
+              </Badge>
+            ))
+          )}
         </div>
       </div>
 
-      {/* Domain Expertise */}
-      <div className="space-y-4">
-        <Label>專長領域</Label>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          {domainOptions.map((domain) => {
-            const isChecked = skills.some(
-              (s) => s.category === "domain" && s.skill_name === domain
-            );
-            return (
-              <label
-                key={domain}
-                className="flex items-center gap-2 cursor-pointer"
+      {/* ================= 專長領域 ================= */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <Label className="text-base font-semibold">專長領域</Label>
+
+          <MultiSelectCombobox
+            label="領域"
+            placeholder="選擇領域"
+            options={domainOptions}
+            selectedValues={selectedDomains}
+            onToggle={(v) => toggleSkill("domain", v)}
+            disabled={isSaving}
+            widthClass="w-56"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-3 pt-1">
+          {domainSkills.length === 0 ? (
+            <p className="text-sm text-muted-foreground">尚未選擇專長領域</p>
+          ) : (
+            domainSkills.map((skill) => (
+              <Badge
+                key={skill.id}
+                variant="secondary"
+                className="px-3 py-1 text-sm"
               >
-                <Checkbox
-                  checked={isChecked}
-                  onCheckedChange={() => handleDomainToggle(domain)}
-                />
-                <span className="text-sm">{domain}</span>
-              </label>
-            );
-          })}
+                {skill.skill_name}
+                <button
+                  type="button"
+                  onClick={() => onRemoveSkill(skill.id)}
+                  className="ml-2 hover:text-red-500"
+                >
+                  <X size={14} />
+                </button>
+              </Badge>
+            ))
+          )}
         </div>
       </div>
 
-      {/* Experience Level */}
-      <div className="space-y-2">
-        <Label>經驗年資</Label>
+      {/* ================= 經驗 ================= */}
+      <div className="space-y-3">
+        <Label className="text-base font-semibold">經驗年資</Label>
+
         <Select
           value={experienceLevel || "less_than_1"}
           onValueChange={(v) => onUpdateExperience(v as ExperienceLevel)}
         >
-          <SelectTrigger className="w-48">
+          <SelectTrigger className="w-60">
             <SelectValue placeholder="選擇年資" />
           </SelectTrigger>
           <SelectContent>
