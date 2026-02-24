@@ -19,7 +19,7 @@ export interface ExtendedProfile {
   avatar_url: string | null;
   bio: string | null;
   phone: string | null;
-  role: "client" | "freelancer";
+  role: "client" | "freelancer" | "hybrid";
   location: string | null;
   experience_level: ExperienceLevel | null;
   timezone: string | null;
@@ -64,7 +64,7 @@ export interface PortfolioItem {
 export interface UserSkill {
   id: string;
   user_id: string;
-  category: "language" | "framework" | "domain";
+  category: "language" | "framework" | "domain"  ;
   skill_name: string;
   created_at: string;
 }

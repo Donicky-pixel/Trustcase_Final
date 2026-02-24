@@ -7,7 +7,6 @@ import { SkillsTab } from "@/components/profile/edit/SkillsTab";
 import { PortfolioTab } from "@/components/profile/edit/PortfolioTab";
 import { ServiceInfoTab } from "@/components/profile/edit/ServiceInfoTab";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import type { 
@@ -19,12 +18,15 @@ import type {
   FreelancerRole 
 } from "@/types/profile";
 
+const BACKEND_URL = "https://nwq4r6mr-8000.asse.devtunnels.ms/api/v1";
+
 export default function ProfileEdit() {
   const { user, profile, isLoading: authLoading } = useAuth(true);
   const navigate = useNavigate();
   
   const [extendedProfile, setExtendedProfile] = useState<ExtendedProfile | null>(null);
-  const [freelancerProfile, setFreelancerProfile] = useState<{ role: FreelancerRole } | null>(null);
+  // 修改 state 結構以存儲職業 ID
+  const [freelancerProfile, setFreelancerProfile] = useState<{ role: FreelancerRole; skill_id?: string } | null>(null);
   const [skills, setSkills] = useState<UserSkill[]>([]);
   const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>([]);
   const [serviceSettings, setServiceSettings] = useState<ServiceSettings | null>(null);
@@ -33,269 +35,238 @@ export default function ProfileEdit() {
 
   useEffect(() => {
     if (user?.id) {
+      console.log("🔥 目前登入的 User ID:", user.id);
       fetchProfileData();
     }
   }, [user?.id]);
 
-  const fetchProfileData = async () => {
+  // 1. 抓取資料
+const fetchProfileData = async () => {
+  if (!user?.id) return;
+  setIsLoading(true);
+
+  try {
+    const [profileRes, skillsRes, portfolioRes] = await Promise.all([
+      fetch(`${BACKEND_URL}/users/${user.id}`),
+      fetch(`${BACKEND_URL}/user_skills/${user.id}`),
+      fetch(`${BACKEND_URL}/user_portfolio_items/${user.id}`),
+      fetch(`${BACKEND_URL}/skills`)
+    ]);
+
+    if (profileRes.ok) {
+      setExtendedProfile(await profileRes.json());
+    }
+
+    if (skillsRes.ok) {
+      const rawSkills = await skillsRes.json();
+      console.log("📦 rawSkills:", rawSkills);
+
+      const formattedSkills = rawSkills.map((item: any) => ({
+        id: item.id,
+        skill_id: item.skill_id,
+        category: item.skills?.category || "未分類",
+        skill_name: item.skills?.name || "未知技能"
+      }));
+
+      console.log("🎯 formattedSkills:", formattedSkills);
+      setSkills(formattedSkills);
+
+      const currentRole = formattedSkills.find((s: any) => s.category === "professional_role");
+      console.log("👔 currentRole:", currentRole);
+
+      if (currentRole) {
+        setFreelancerProfile({
+          role: currentRole.skill_name as FreelancerRole,
+          skill_id: currentRole.skill_id
+        });
+      } else {
+        setFreelancerProfile(null);
+      }
+    } else {
+      console.log("❌ skillsRes 失敗, status:", skillsRes.status);
+    }
+
+    if (portfolioRes.ok) {
+      setPortfolioItems(await portfolioRes.json());
+    }
+
+    if (profile?.role === "freelancer") {
+      const settingsRes = await fetch(`${BACKEND_URL}/settings/service/${user.id}`);
+      if (settingsRes.ok) {
+        setServiceSettings(await settingsRes.json());
+      }
+    }
+
+  } catch (error) {
+    console.error("抓取資料失敗:", error);
+    toast.error("無法載入個人資料");
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+  // 2. 更新基本資料 (包含職業 ID 更新)
+  const handleSaveBasicInfo = async (data: any) => {
+  if (!user?.id) return;
+  setIsSaving(true);
+
+  try {
+    const { freelancer_role, ...profileData } = data;
+
+    // A. 更新基本 Profile
+    const response = await fetch(`${BACKEND_URL}/users/${user.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(profileData),
+    });
+    if (!response.ok) throw new Error("基本資料更新失敗");
+
+    // B. 更新職業角色：先從技能列表查出對應的 skill_id
+    if (freelancer_role) {
+      // 從已載入的 skills 中找出對應職業的 skill_id
+      const matchedSkill = skills.find(
+        (s) => s.category === "professional_role" && s.skill_name === freelancer_role
+      );
+
+      // 如果找不到（例如是新選的職業），就先查 API
+      let skillId = matchedSkill?.skill_id;
+
+      if (!skillId) {
+        const skillsRes = await fetch(`${BACKEND_URL}/skills?category=professional_role`);
+        if (skillsRes.ok) {
+          const allRoleSkills = await skillsRes.json();
+          const found = allRoleSkills.find((s: any) => s.name === freelancer_role);
+          skillId = found?.id;
+        }
+      }
+
+      if (!skillId) throw new Error(`找不到職業「${freelancer_role}」對應的 skill_id`);
+
+      const roleResponse = await fetch(`${BACKEND_URL}/users/${user.id}/role`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ skill_id: skillId }), // ← 傳 skill_id
+      });
+      if (!roleResponse.ok) throw new Error("職業更新失敗");
+    }
+
+    toast.success("基本資料與職業已更新");
+    fetchProfileData();
+  } catch (error) {
+    console.error("Error saving basic info:", error);
+    toast.error(error instanceof Error ? error.message : "儲存失敗，請稍後再試");
+  } finally {
+    setIsSaving(false);
+  }
+};
+
+  // 3. 技能管理 (新增)
+  const handleAddSkill = async (category: string, skillName: string) => {
     if (!user?.id) return;
-    setIsLoading(true);
-
     try {
-      // Fetch extended profile
-      const { data: profileData } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("user_id", user.id)
-        .single();
-
-      if (profileData) {
-        setExtendedProfile(profileData as unknown as ExtendedProfile);
-      }
-
-      // Fetch freelancer profile if user is freelancer
-      if (profile?.role === "freelancer") {
-        const { data: freelancerData } = await supabase
-          .from("freelancer_profiles")
-          .select("role")
-          .eq("user_id", user.id)
-          .single();
-        
-        if (freelancerData) {
-          setFreelancerProfile(freelancerData);
-        }
-      }
-
-      // Fetch skills
-      const { data: skillsData } = await supabase
-        .from("user_skills")
-        .select("*")
-        .eq("user_id", user.id);
-
-      if (skillsData) {
-        setSkills(skillsData as unknown as UserSkill[]);
-      }
-
-      // Fetch portfolio items
-      const { data: portfolioData } = await supabase
-        .from("portfolio_items")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("order_index");
-
-      if (portfolioData) {
-        setPortfolioItems(portfolioData as unknown as PortfolioItem[]);
-      }
-
-      // Fetch service settings (for freelancers)
-      if (profile?.role === "freelancer") {
-        const { data: settingsData } = await supabase
-          .from("service_settings")
-          .select("*")
-          .eq("user_id", user.id)
-          .single();
-
-        if (settingsData) {
-          setServiceSettings(settingsData as unknown as ServiceSettings);
-        }
-      }
+      const response = await fetch(`${BACKEND_URL}/user_skills`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user.id,
+          skill_name: skillName,
+          category: category
+        }),
+      });
+      if (!response.ok) throw new Error("新增技能失敗");
+      toast.success("技能已新增");
+      fetchProfileData();
     } catch (error) {
-      console.error("Error fetching profile data:", error);
-    } finally {
-      setIsLoading(false);
+      toast.error("新增技能失敗");
     }
   };
 
-  const handleSaveBasicInfo = async (data: Partial<ExtendedProfile> & { freelancer_role?: FreelancerRole }) => {
+  // 4. 技能管理 (移除)
+  const handleRemoveSkill = async (skillId: string) => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/user_skills/${skillId}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("移除失敗");
+      setSkills(skills.filter((s) => s.id !== skillId));
+      toast.success("技能已移除");
+    } catch (error) {
+      toast.error("移除技能失敗");
+    }
+  };
+
+  // 5. 更新經驗年資
+  const handleUpdateExperience = async (level: ExperienceLevel) => {
     if (!user?.id) return;
     setIsSaving(true);
-
     try {
-      const { freelancer_role, ...profileData } = data;
-
-      // Update profile
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .update(profileData)
-        .eq("user_id", user.id);
-
-      if (profileError) throw profileError;
-
-      // Update freelancer role if applicable
-      if (freelancer_role && profile?.role === "freelancer") {
-        const { error: freelancerError } = await supabase
-          .from("freelancer_profiles")
-          .update({ role: freelancer_role })
-          .eq("user_id", user.id);
-
-        if (freelancerError) throw freelancerError;
-      }
-
-      toast.success("基本資料已更新");
+      const response = await fetch(`${BACKEND_URL}/settings/service/${user.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ experience_level: level }),
+      });
+      if (!response.ok) throw new Error("更新年資失敗");
+      toast.success("經驗年資已更新");
       fetchProfileData();
     } catch (error) {
-      console.error("Error saving basic info:", error);
-      toast.error("儲存失敗，請稍後再試");
+      toast.error("更新失敗");
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleAddSkill = async (category: string, skillName: string) => {
-    if (!user?.id) return;
-    
-    try {
-      const { data, error } = await supabase
-        .from("user_skills")
-        .insert({
-          user_id: user.id,
-          category,
-          skill_name: skillName,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-      if (data) {
-        setSkills([...skills, data as unknown as UserSkill]);
-        toast.success("技能已新增");
-      }
-    } catch (error) {
-      console.error("Error adding skill:", error);
-      toast.error("新增技能失敗");
-    }
-  };
-
-  const handleRemoveSkill = async (skillId: string) => {
-    try {
-      const { error } = await supabase
-        .from("user_skills")
-        .delete()
-        .eq("id", skillId);
-
-      if (error) throw error;
-      setSkills(skills.filter((s) => s.id !== skillId));
-      toast.success("技能已移除");
-    } catch (error) {
-      console.error("Error removing skill:", error);
-      toast.error("移除技能失敗");
-    }
-  };
-
-  const handleUpdateExperience = async (level: ExperienceLevel) => {
-    if (!user?.id) return;
-    
-    try {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ experience_level: level })
-        .eq("user_id", user.id);
-
-      if (error) throw error;
-      toast.success("經驗年資已更新");
-    } catch (error) {
-      console.error("Error updating experience:", error);
-      toast.error("更新失敗");
-    }
-  };
-
-  const handleAddPortfolioItem = async (
-    item: Omit<PortfolioItem, "id" | "user_id" | "created_at" | "updated_at">
-  ) => {
+  // 6. 作品集管理
+  const handleAddPortfolioItem = async (item: any) => {
     if (!user?.id) return;
     setIsSaving(true);
-
     try {
-      const { data, error } = await supabase
-        .from("portfolio_items")
-        .insert({
-          user_id: user.id,
-          ...item,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-      if (data) {
-        setPortfolioItems([...portfolioItems, data as unknown as PortfolioItem]);
-        toast.success("作品已新增");
-      }
+      const payload = { user_id: user.id, ...item, technologies: Array.isArray(item.technologies) ? item.technologies : [] };
+      const response = await fetch(`${BACKEND_URL}/user_portfolio_items`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (!response.ok) throw new Error("新增作品失敗");
+      toast.success("作品已新增");
+      fetchProfileData();
     } catch (error) {
-      console.error("Error adding portfolio item:", error);
       toast.error("新增作品失敗");
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleUpdatePortfolioItem = async (id: string, item: Partial<PortfolioItem>) => {
+  const handleUpdatePortfolioItem = async (id: string, item: any) => {
     setIsSaving(true);
-
     try {
-      const { error } = await supabase
-        .from("portfolio_items")
-        .update(item)
-        .eq("id", id);
-
-      if (error) throw error;
-      setPortfolioItems(
-        portfolioItems.map((p) => (p.id === id ? { ...p, ...item } : p))
-      );
+      const response = await fetch(`${BACKEND_URL}/user_portfolio_items/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(item) });
+      if (!response.ok) throw new Error("更新失敗");
       toast.success("作品已更新");
+      fetchProfileData();
     } catch (error) {
-      console.error("Error updating portfolio item:", error);
-      toast.error("更新作品失敗");
+      toast.error("更新失敗");
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleDeletePortfolioItem = async (id: string) => {
+    if (!confirm("確定要刪除這個作品嗎？")) return;
     try {
-      const { error } = await supabase
-        .from("portfolio_items")
-        .delete()
-        .eq("id", id);
-
-      if (error) throw error;
+      const response = await fetch(`${BACKEND_URL}/user_portfolio_items/${id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("刪除失敗");
       setPortfolioItems(portfolioItems.filter((p) => p.id !== id));
       toast.success("作品已刪除");
     } catch (error) {
-      console.error("Error deleting portfolio item:", error);
-      toast.error("刪除作品失敗");
+      toast.error("刪除失敗");
     }
   };
 
-  const handleSaveServiceSettings = async (data: Partial<ServiceSettings>) => {
+  // 9. 服務設定儲存
+  const handleSaveServiceSettings = async (data: any) => {
     if (!user?.id) return;
     setIsSaving(true);
-
     try {
-      if (serviceSettings) {
-        // Update existing
-        const { error } = await supabase
-          .from("service_settings")
-          .update(data)
-          .eq("user_id", user.id);
-
-        if (error) throw error;
-      } else {
-        // Create new
-        const { error } = await supabase
-          .from("service_settings")
-          .insert({
-            user_id: user.id,
-            ...data,
-          });
-
-        if (error) throw error;
-      }
-
+      const response = await fetch(`${BACKEND_URL}/settings/service/${user.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+      if (!response.ok) throw new Error("儲存失敗");
       toast.success("服務資訊已更新");
       fetchProfileData();
     } catch (error) {
-      console.error("Error saving service settings:", error);
-      toast.error("儲存失敗，請稍後再試");
+      toast.error("儲存失敗");
     } finally {
       setIsSaving(false);
     }
@@ -316,19 +287,21 @@ export default function ProfileEdit() {
       <Tabs defaultValue="basic" className="w-full">
         <TabsList className="mb-6">
           <TabsTrigger value="basic">基本資料</TabsTrigger>
-           {profile?.role === "freelancer" && (
-              <>
-                <TabsTrigger value="skills">技能專長</TabsTrigger>
-                <TabsTrigger value="portfolio">作品集</TabsTrigger>
-                <TabsTrigger value="service">服務資訊</TabsTrigger>
-              </>
-            )}
-          </TabsList>
+          {profile?.role === "freelancer" && (
+            <>
+              <TabsTrigger value="skills">技能專長</TabsTrigger>
+              <TabsTrigger value="portfolio">作品集</TabsTrigger>
+              <TabsTrigger value="service">服務資訊</TabsTrigger>
+            </>
+          )}
+        </TabsList>
 
         <TabsContent value="basic">
           <BasicInfoTab
             profile={extendedProfile}
+            // 💡 這裡改傳入目前的 role 作為預設職業
             freelancerRole={freelancerProfile?.role || null}
+            isFreelancer={profile?.role === "freelancer"} 
             onSave={handleSaveBasicInfo}
             isSaving={isSaving}
           />
@@ -339,7 +312,7 @@ export default function ProfileEdit() {
             <TabsContent value="skills">
               <SkillsTab
                 skills={skills}
-                experienceLevel={extendedProfile?.experience_level || null}
+                experienceLevel={serviceSettings?.experience_level || null}
                 onAddSkill={handleAddSkill}
                 onRemoveSkill={handleRemoveSkill}
                 onUpdateExperience={handleUpdateExperience}
@@ -366,6 +339,7 @@ export default function ProfileEdit() {
             </TabsContent>
           </>
         )}
-            </Tabs>
-          </ProfileLayoutAuth>
-        );}
+      </Tabs>
+    </ProfileLayoutAuth>
+  );
+}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState ,useEffect} from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +18,7 @@ import { freelancerRoleLabels } from "@/types/profile";
 interface BasicInfoTabProps {
   profile: ExtendedProfile | null;
   freelancerRole: FreelancerRole | null;
+  isFreelancer: boolean;  // ← 新增
   onSave: (data: Partial<ExtendedProfile> & { freelancer_role?: FreelancerRole }) => void;
   isSaving: boolean;
 }
@@ -35,6 +36,27 @@ export function BasicInfoTab({ profile, freelancerRole, onSave, isSaving }: Basi
   const [phone, setPhone] = useState(profile?.phone || "");
   const [location, setLocation] = useState(profile?.location || "");
   const [role, setRole] = useState<FreelancerRole>(freelancerRole || "fullstack");
+
+    // ✅ 當 freelancerRole 從父層非同步載入後，同步更新本地 state
+
+  
+  useEffect(() => {
+    if (freelancerRole) {
+      setRole(freelancerRole);
+    }
+  }, [freelancerRole]);
+
+  // ✅ 同樣處理 profile 的其他欄位
+  useEffect(() => {
+    if (profile) {
+      setDisplayName(profile.display_name || "");
+      setBio(profile.bio || "");
+      setPhone(profile.phone || "");
+      setLocation(profile.location || "");
+    }
+  }, [profile]);
+
+
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,7 +108,7 @@ export function BasicInfoTab({ profile, freelancerRole, onSave, isSaving }: Basi
       </div>
 
       {/* Professional Role (for freelancers) */}
-      {profile?.role === "freelancer" && (
+      {(profile?.role === "freelancer"|| freelancerRole !== undefined) && (
         <div className="space-y-2">
           <Label htmlFor="role">
             專業角色 <span className="text-red-500">*</span>
