@@ -28,7 +28,10 @@ import type {
   ProfileVisibility,
   ContactVisibility 
 } from "@/types/profile";
+
 import { profileVisibilityLabels, contactVisibilityLabels } from "@/types/profile";
+
+const BACKEND_URL = "https://nwq4r6mr-8000.asse.devtunnels.ms/api/v1";
 
 export default function ProfileSettings() {
   const { user, isLoading: authLoading } = useAuth(true);
@@ -69,19 +72,16 @@ export default function ProfileSettings() {
       fetchSettings();
     }
   }, [user?.id]);
+const fetchSettings = async () => {
+  if (!user?.id) return;
+  setIsLoading(true);
 
-  const fetchSettings = async () => {
-    if (!user?.id) return;
-    setIsLoading(true);
-
-    try {
-      // Fetch notification settings
-      const { data: notifData } = await supabase
-        .from("notification_settings")
-        .select("*")
-        .eq("user_id", user.id)
-        .single();
-
+  try {
+    // 1. 抓取通知設定 (透過 FastAPI)
+    const notifRes = await fetch(`${BACKEND_URL}/settings/notification/${user.id}`);
+    if (notifRes.ok) {
+      const notifData = await notifRes.json();
+      console.log("🟢 抓到的通知設定內容：", notifData);
       if (notifData) {
         setEmailNewMessage(notifData.email_new_message ?? true);
         setEmailNewBid(notifData.email_new_bid ?? true);
@@ -90,66 +90,68 @@ export default function ProfileSettings() {
         setDesktopNotifications(notifData.desktop_notifications ?? true);
         setSoundEnabled(notifData.sound_enabled ?? true);
       }
-
-      // Fetch privacy settings
-      const { data: privacyData } = await supabase
-        .from("privacy_settings")
-        .select("*")
-        .eq("user_id", user.id)
-        .single();
-
-      if (privacyData) {
-        setProfileVisibility((privacyData.profile_visibility as ProfileVisibility) || "public");
-        setContactVisibility((privacyData.contact_visibility as ContactVisibility) || "clients_only");
-        setAllowSearchIndexing(privacyData.allow_search_indexing ?? false);
-        setShowInLeaderboard(privacyData.show_in_leaderboard ?? true);
-        setShowInTalentPool(privacyData.show_in_talent_pool ?? true);
-      }
-
-      // Fetch security settings
-      const { data: securityData } = await supabase
-        .from("security_settings")
-        .select("*")
-        .eq("user_id", user.id)
-        .single();
-
-      if (securityData) {
-        setTwoFactorEnabled(securityData.two_factor_enabled ?? false);
-      }
-    } catch (error) {
-      // Settings may not exist yet
-    } finally {
-      setIsLoading(false);
     }
-  };
 
-  const handleSaveNotifications = async () => {
-    if (!user?.id) return;
-    setIsSaving(true);
+    // 2. 抓取隱私設定 (目前還在用 Supabase)
+      const privacyRes = await fetch(`${BACKEND_URL}/settings/privacy/${user.id}`);
+    if (privacyRes.ok) {
+      const privacyData = await privacyRes.json();
+      console.log("🟢 抓到的隱私設定內容：", privacyData);
 
-    try {
-      const { error } = await supabase
-        .from("notification_settings")
-        .upsert({
-          user_id: user.id,
-          email_new_message: emailNewMessage,
-          email_new_bid: emailNewBid,
-          email_payment: emailPayment,
-          email_daily_digest: emailDailyDigest,
-          desktop_notifications: desktopNotifications,
-          sound_enabled: soundEnabled,
-        });
-
-      if (error) throw error;
-      toast.success("通知設定已儲存");
-    } catch (error) {
-      console.error("Error saving notification settings:", error);
-      toast.error("儲存失敗");
-    } finally {
-      setIsSaving(false);
+    if (privacyData) {
+      setProfileVisibility((privacyData.profile_visibility as ProfileVisibility) || "public");
+      setContactVisibility((privacyData.contact_visibility as ContactVisibility) || "clients_only");
+      setAllowSearchIndexing(privacyData.allow_search_indexing ?? false);
+      setShowInLeaderboard(privacyData.show_in_leaderboard ?? true);
+      setShowInTalentPool(privacyData.show_in_talent_pool ?? true);
     }
-  };
+    }
 
+    // 3. 抓取安全設定
+    const { data: securityData } = await supabase
+      .from("security_settings")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (securityData) {
+      setTwoFactorEnabled(securityData.two_factor_enabled ?? false);
+    }
+  } catch (error) {
+    console.error("抓取設定時發生錯誤:", error);
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+const handleSaveNotifications = async () => {
+  if (!user?.id) return;
+  setIsSaving(true);
+
+  try {
+    const response = await fetch(`${BACKEND_URL}/settings/notification/${user.id}`, {
+      method: "POST", // 或是用 PATCH，取決於妳後端怎麼寫
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email_new_message: emailNewMessage,
+        email_new_bid: emailNewBid,
+        email_payment: emailPayment,
+        email_daily_digest: emailDailyDigest,
+        desktop_notifications: desktopNotifications,
+        sound_enabled: soundEnabled,
+      }),
+    });
+
+    if (!response.ok) throw new Error("API 儲存失敗");
+    
+    toast.success("通知設定已透過 API 成功更新");
+  } catch (error) {
+    console.error("儲存通知設定出錯:", error);
+    toast.error("儲4失敗，請檢查 API 連線");
+  } finally {
+    setIsSaving(false);
+  }
+};
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -179,31 +181,34 @@ export default function ProfileSettings() {
     }
   };
 
-  const handleSavePrivacy = async () => {
-    if (!user?.id) return;
-    setIsSaving(true);
+const handleSavePrivacy = async () => {
+  if (!user?.id) return;
+  setIsSaving(true);
 
-    try {
-      const { error } = await supabase
-        .from("privacy_settings")
-        .upsert({
-          user_id: user.id,
-          profile_visibility: profileVisibility,
-          contact_visibility: contactVisibility,
-          allow_search_indexing: allowSearchIndexing,
-          show_in_leaderboard: showInLeaderboard,
-          show_in_talent_pool: showInTalentPool,
-        });
+  try {
+    // 🚀 改用 fetch 傳給 FastAPI
+    const response = await fetch(`${BACKEND_URL}/settings/privacy/${user.id}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        profile_visibility: profileVisibility,
+        contact_visibility: contactVisibility,
+        allow_search_indexing: allowSearchIndexing,
+        show_in_leaderboard: showInLeaderboard,
+        show_in_talent_pool: showInTalentPool,
+      }),
+    });
 
-      if (error) throw error;
-      toast.success("隱私設定已儲存");
-    } catch (error) {
-      console.error("Error saving privacy settings:", error);
-      toast.error("儲存失敗");
-    } finally {
-      setIsSaving(false);
-    }
-  };
+    if (!response.ok) throw new Error("API 儲存失敗");
+
+    toast.success("隱私設定已透過 API 成功更新");
+  } catch (error) {
+    console.error("儲存隱私設定出錯:", error);
+    toast.error("儲存失敗，請檢查連線");
+  } finally {
+    setIsSaving(false);
+  }
+};
 
   if (authLoading || isLoading) {
     return (
