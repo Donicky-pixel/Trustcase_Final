@@ -6,6 +6,8 @@ from .skills import router as skills_router
 from .skills_list import router as skills_list_router
 from .portfolio import router as portfolio_router
 from .settings import router as settings_router
+from .talents import router as talents_router
+from .milestones import router as milestones_router
 
 router = APIRouter()
 
@@ -41,4 +43,22 @@ router.include_router(
 
 
 
-router.include_router(skills_list_router, prefix="/skills", tags=["技能清單"])
+router.include_router(
+    skills_list_router, 
+    prefix="/skills", 
+    tags=["技能清單"])
+
+router.include_router(
+    talents_router,
+    prefix="/talents",
+    tags=["人才庫 (talents)"]
+)
+
+
+
+# 加在最後面
+router.include_router(
+    milestones_router,
+    prefix="/milestones",
+    tags=["里程碑 (Milestones)"]
+)
