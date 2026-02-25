@@ -30,7 +30,7 @@ const locations = [
   "台東縣", "澎湖縣", "金門縣", "連江縣", "海外"
 ];
 
-export function BasicInfoTab({ profile, freelancerRole, onSave, isSaving }: BasicInfoTabProps) {
+export function BasicInfoTab({ profile, freelancerRole, isFreelancer, onSave, isSaving }: BasicInfoTabProps) {
   const [displayName, setDisplayName] = useState(profile?.display_name || "");
   const [bio, setBio] = useState(profile?.bio || "");
   const [phone, setPhone] = useState(profile?.phone || "");
@@ -108,7 +108,7 @@ export function BasicInfoTab({ profile, freelancerRole, onSave, isSaving }: Basi
       </div>
 
       {/* Professional Role (for freelancers) */}
-      {(profile?.role === "freelancer"|| freelancerRole !== undefined) && (
+      {isFreelancer && (
         <div className="space-y-2">
           <Label htmlFor="role">
             專業角色 <span className="text-red-500">*</span>
