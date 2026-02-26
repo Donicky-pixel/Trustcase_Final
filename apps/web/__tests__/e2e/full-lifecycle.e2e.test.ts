@@ -218,7 +218,7 @@ describe('Full Lifecycle E2E', () => {
     expect(actions).toContain('contract_signed');
     expect(actions).toContain('milestone_created');
     expect(actions).toContain('milestone_funded');
-    expect(actions).toContain('deliverable_submitted');
+    expect(actions).toContain('delivery_submitted');
     expect(actions).toContain('checklist_updated');
     expect(actions).toContain('milestone_approved');
     expect(actions).toContain('payment_released');
@@ -285,8 +285,8 @@ describe('Full Lifecycle E2E', () => {
 
     // Verify audit trail shows the revision
     const logs = AuditService._getAll();
-    expect(logs.find((l) => l.action === 'revision_requested')).toBeDefined();
-    const submitLogs = logs.filter((l) => l.action === 'deliverable_submitted');
+    expect(logs.find((l) => l.action === 'milestone_revision_requested')).toBeDefined();
+    const submitLogs = logs.filter((l) => l.action === 'delivery_submitted');
     expect(submitLogs).toHaveLength(2); // Two submissions
   });
 
@@ -493,8 +493,8 @@ describe('Full Lifecycle E2E', () => {
     });
 
     // Execute all auditable actions
-    await SpecService.generate(PROJECT_ID, CLIENT, { prompt: 'test' });
-    const spec = await SpecService.generate(PROJECT_ID, CLIENT, { prompt: 'v2' });
+    await SpecService.generate(PROJECT_ID, CLIENT, { description: 'test' });
+    const spec = await SpecService.generate(PROJECT_ID, CLIENT, { description: 'v2' });
     await SpecService.confirm(spec.id, CLIENT);
 
     const contract = await ContractService.generate(PROJECT_ID, CLIENT);
@@ -523,7 +523,7 @@ describe('Full Lifecycle E2E', () => {
       'contract_signed',
       'milestone_created',
       'milestone_funded',
-      'deliverable_submitted',
+      'delivery_submitted',
       'checklist_updated',
       'milestone_approved',
       'payment_released',
