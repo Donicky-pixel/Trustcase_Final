@@ -223,6 +223,10 @@ describe('EscrowService', () => {
     });
 
     it('rejects invalid bank account', async () => {
+      // Give some balance so we get past the balance check
+      await EscrowService.recordDeposit(FREELANCER, 'mile_dummy', 500, 'pi_dummy');
+      await EscrowService.recordRelease(CLIENT, FREELANCER, 'mile_dummy', 500, 'tr_dummy');
+
       await expect(
         EscrowService.withdraw(FREELANCER, { amount: 100, bank_account_id: 'ba_nonexistent' })
       ).rejects.toThrow('Bank account');
