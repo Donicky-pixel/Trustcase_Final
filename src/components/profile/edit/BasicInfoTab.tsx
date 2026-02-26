@@ -13,9 +13,13 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Upload, Loader2 } from "lucide-react";
 import type { ExtendedProfile, FreelancerRole } from "@/types/profile";
-import { freelancerRoleLabels } from "@/types/profile";
 
-const BACKEND_URL = "https://nwq4r6mr-8000.asse.devtunnels.ms/api/v1";
+const BACKEND_URL = "/api/v1";
+
+interface RoleOption {
+  id: number;
+  name: string;
+}
 
 interface BasicInfoTabProps {
   profile: ExtendedProfile | null;
@@ -37,10 +41,28 @@ export function BasicInfoTab({ profile, freelancerRole, isFreelancer, onSave, is
   const [bio, setBio] = useState(profile?.bio || "");
   const [phone, setPhone] = useState(profile?.phone || "");
   const [location, setLocation] = useState(profile?.location || "");
-  const [role, setRole] = useState<FreelancerRole>(freelancerRole || "fullstack");
+  const [role, setRole] = useState<string>(freelancerRole || "");
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || "");
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // ── 從 API 抓專業角色選項 ─────────────────────
+  const [roleOptions, setRoleOptions] = useState<RoleOption[]>([]);
+
+  useEffect(() => {
+    const fetchRoleOptions = async () => {
+      try {
+        const res = await fetch(`${BACKEND_URL}/skills?category=professional_role`);
+        if (res.ok) {
+          const data: RoleOption[] = await res.json();
+          setRoleOptions(data.map((s) => ({ id: s.id, name: s.name.trim() })));
+        }
+      } catch (err) {
+        console.error("抓取專業角色失敗:", err);
+      }
+    };
+    fetchRoleOptions();
+  }, []);
 
   useEffect(() => {
     if (freelancerRole) setRole(freelancerRole);
@@ -97,7 +119,7 @@ export function BasicInfoTab({ profile, freelancerRole, isFreelancer, onSave, is
       bio,
       phone,
       location,
-      freelancer_role: role,
+      freelancer_role: role as FreelancerRole,
     });
   };
 
@@ -162,20 +184,20 @@ export function BasicInfoTab({ profile, freelancerRole, isFreelancer, onSave, is
         />
       </div>
 
-      {/* Professional Role */}
+      {/* Professional Role — 從資料庫抓 */}
       {isFreelancer && (
         <div className="space-y-2">
           <Label htmlFor="role">
             專業角色 <span className="text-red-500">*</span>
           </Label>
-          <Select value={role} onValueChange={(v) => setRole(v as FreelancerRole)}>
+          <Select value={role} onValueChange={setRole}>
             <SelectTrigger>
               <SelectValue placeholder="選擇角色" />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(freelancerRoleLabels).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
+              {roleOptions.map((opt) => (
+                <SelectItem key={opt.id} value={opt.name}>
+                  {opt.name}
                 </SelectItem>
               ))}
             </SelectContent>

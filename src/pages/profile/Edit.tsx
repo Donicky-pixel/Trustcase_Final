@@ -18,7 +18,7 @@ import type {
   FreelancerRole 
 } from "@/types/profile";
 
-const BACKEND_URL = "https://nwq4r6mr-8000.asse.devtunnels.ms/api/v1";
+const BACKEND_URL = "/api/v1";
 
 export default function ProfileEdit() {
   const { user, profile, isLoading: authLoading } = useAuth(true);
@@ -32,13 +32,33 @@ export default function ProfileEdit() {
   const [serviceSettings, setServiceSettings] = useState<ServiceSettings | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-
+  const [roleOptions, setRoleOptions] = useState<{ id: number; name: string }[]>([]);
+  
   useEffect(() => {
+
     if (user?.id) {
       console.log("🔥 目前登入的 User ID:", user.id);
       fetchProfileData();
     }
-  }, [user?.id]);
+  }, [user?.id]
+
+);
+
+useEffect(() => {
+  const fetchRoleOptions = async () => {
+    try {
+      const res = await fetch(`/api/v1/skills?category=professional_role`);
+      if (res.ok) {
+        const data = await res.json();
+        setRoleOptions(data.map((s: any) => ({ id: s.id, name: s.name.trim() })));
+      }
+    } catch (err) {
+      console.error("抓取專業角色失敗:", err);
+    }
+  };
+  fetchRoleOptions();
+}, []);
+
 
   // 1. 抓取資料
 const fetchProfileData = async () => {
@@ -161,25 +181,46 @@ const fetchProfileData = async () => {
 };
 
   // 3. 技能管理 (新增)
-  const handleAddSkill = async (category: string, skillName: string) => {
-    if (!user?.id) return;
-    try {
-      const response = await fetch(`${BACKEND_URL}/user_skills`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: user.id,
-          skill_name: skillName,
-          category: category
-        }),
-      });
-      if (!response.ok) throw new Error("新增技能失敗");
-      toast.success("技能已新增");
-      fetchProfileData();
-    } catch (error) {
-      toast.error("新增技能失敗");
-    }
+ const handleAddSkill = async (category: string, skillName: string) => {
+  if (!user?.id) return;
+
+  // 先樂觀更新 UI
+  const tempId = `temp-${Date.now()}`;
+  const optimisticSkill: UserSkill = {
+    id: tempId,
+    skill_id: "",
+    category,
+    skill_name: skillName,
   };
+  setSkills((prev) => [...prev, optimisticSkill]);
+
+  try {
+    const response = await fetch(`${BACKEND_URL}/user_skills`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user_id: user.id,
+        skill_name: skillName,
+        category,
+      }),
+    });
+    if (!response.ok) throw new Error("新增技能失敗");
+
+    // 成功後用真實資料取代 tempId
+    const newSkill = await response.json();
+    setSkills((prev) =>
+      prev.map((s) =>
+        s.id === tempId
+          ? { ...s, id: newSkill.id, skill_id: newSkill.skill_id }
+          : s
+      )
+    );
+  } catch (error) {
+    // 失敗就回滾
+    setSkills((prev) => prev.filter((s) => s.id !== tempId));
+    toast.error("新增技能失敗");
+  }
+};
 
   // 4. 技能管理 (移除)
   const handleRemoveSkill = async (skillId: string) => {
@@ -302,6 +343,7 @@ const fetchProfileData = async () => {
             // 💡 這裡改傳入目前的 role 作為預設職業
             freelancerRole={freelancerProfile?.role || null}
             isFreelancer={profile?.role === "freelancer"} 
+            roleOptions={roleOptions}
             onSave={handleSaveBasicInfo}
             isSaving={isSaving}
           />

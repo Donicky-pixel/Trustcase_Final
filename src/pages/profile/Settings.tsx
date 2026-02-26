@@ -31,7 +31,7 @@ import type {
 
 import { profileVisibilityLabels, contactVisibilityLabels } from "@/types/profile";
 
-const BACKEND_URL = "https://nwq4r6mr-8000.asse.devtunnels.ms/api/v1";
+const BACKEND_URL = "/api/v1";
 
 export default function ProfileSettings() {
   const { user, isLoading: authLoading } = useAuth(true);
