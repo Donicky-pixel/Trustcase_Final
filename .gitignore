@@ -37,3 +37,11 @@ dist/
 
 # 環境變數
 .env
+
+# 忽略 Python 虛擬環境
+venv/
+app/venv/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
