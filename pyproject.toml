@@ -1,0 +1,14 @@
+[project]
+name = "trustcase-api"
+version = "0.1.0"
+description = "TrustCase Platform API - AI-driven software delivery escrow"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
