@@ -30,6 +30,18 @@ async def create_project_draft(data: ProjectCreateRequest, current_user: dict = 
     created = await project_service.create_project(project_dict)
     return created
 
+@api_router_projects.post("/projects/direct-publish", response_model=ProjectResponse)
+async def create_and_publish_project(data: ProjectCreateRequest, current_user: dict = Depends(require_client)):
+    """
+    建立專案草稿並立刻發布 (P0)
+    """
+    project_dict = data.dict(exclude_unset=True)
+    if "client_id" not in project_dict and current_user.get("id"):
+        project_dict["client_id"] = current_user["id"]
+        
+    created_and_published = await project_service.create_and_publish_project(project_dict)
+    return created_and_published
+
 @api_router_projects.get("/projects", response_model=PaginatedProjectResponse)
 async def list_projects(
     page: int = Query(1, ge=1),

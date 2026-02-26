@@ -49,6 +49,12 @@ class ProjectService:
         await event_bus.emit("project_created", project_id=project["id"], project_data=project)
         return project
 
+    async def create_and_publish_project(self, project_data: dict) -> Dict:
+        """建立草稿並立刻發布"""
+        project = await self.create_project(project_data)
+        updated_project = await self.update_status(project["id"], ProjectStatus.PUBLISHED)
+        return updated_project
+
     async def get_projects(self, 
                            skip: int = 0, 
                            limit: int = 10,
