@@ -55,8 +55,8 @@ describe('SpecService', () => {
     });
 
     it('increments version on regeneration', async () => {
-      const v1 = await SpecService.generate(PROJECT_ID, CLIENT, { prompt: 'First version' });
-      const v2 = await SpecService.generate(PROJECT_ID, CLIENT, { prompt: 'Updated version' });
+      const v1 = await SpecService.generate(PROJECT_ID, CLIENT, { description: 'First version' });
+      const v2 = await SpecService.generate(PROJECT_ID, CLIENT, { description: 'Updated version' });
 
       expect(v1.version).toBe(1);
       expect(v2.version).toBe(2);
@@ -64,7 +64,7 @@ describe('SpecService', () => {
     });
 
     it('generates audit log', async () => {
-      await SpecService.generate(PROJECT_ID, CLIENT, { prompt: 'test' });
+      await SpecService.generate(PROJECT_ID, CLIENT, { description: 'test' });
       const logs = AuditService._getAll();
       expect(logs.find((l) => l.action === 'spec_generated')).toBeDefined();
     });
@@ -74,14 +74,14 @@ describe('SpecService', () => {
 
   describe('confirm', () => {
     it('transitions draft → confirmed', async () => {
-      const spec = await SpecService.generate(PROJECT_ID, CLIENT, { prompt: 'test' });
+      const spec = await SpecService.generate(PROJECT_ID, CLIENT, { description: 'test' });
       const confirmed = await SpecService.confirm(spec.id, CLIENT);
 
       expect(confirmed.status).toBe('confirmed');
     });
 
     it('rejects confirming already-confirmed spec', async () => {
-      const spec = await SpecService.generate(PROJECT_ID, CLIENT, { prompt: 'test' });
+      const spec = await SpecService.generate(PROJECT_ID, CLIENT, { description: 'test' });
       await SpecService.confirm(spec.id, CLIENT);
 
       await expect(
@@ -90,7 +90,7 @@ describe('SpecService', () => {
     });
 
     it('generates audit log', async () => {
-      const spec = await SpecService.generate(PROJECT_ID, CLIENT, { prompt: 'test' });
+      const spec = await SpecService.generate(PROJECT_ID, CLIENT, { description: 'test' });
       await SpecService.confirm(spec.id, CLIENT);
 
       const logs = AuditService._getAll();
@@ -102,22 +102,22 @@ describe('SpecService', () => {
 
   describe('query', () => {
     it('getById returns spec', async () => {
-      const spec = await SpecService.generate(PROJECT_ID, CLIENT, { prompt: 'test' });
+      const spec = await SpecService.generate(PROJECT_ID, CLIENT, { description: 'test' });
       const found = await SpecService.getById(spec.id);
       expect(found?.id).toBe(spec.id);
     });
 
     it('getByProject returns all versions', async () => {
-      await SpecService.generate(PROJECT_ID, CLIENT, { prompt: 'v1' });
-      await SpecService.generate(PROJECT_ID, CLIENT, { prompt: 'v2' });
+      await SpecService.generate(PROJECT_ID, CLIENT, { description: 'v1' });
+      await SpecService.generate(PROJECT_ID, CLIENT, { description: 'v2' });
 
       const specs = await SpecService.getByProject(PROJECT_ID);
       expect(specs).toHaveLength(2);
     });
 
     it('getLatestByProject returns newest version', async () => {
-      await SpecService.generate(PROJECT_ID, CLIENT, { prompt: 'v1' });
-      await SpecService.generate(PROJECT_ID, CLIENT, { prompt: 'v2' });
+      await SpecService.generate(PROJECT_ID, CLIENT, { description: 'v1' });
+      await SpecService.generate(PROJECT_ID, CLIENT, { description: 'v2' });
 
       const latest = await SpecService.getLatestByProject(PROJECT_ID);
       expect(latest?.version).toBe(2);
@@ -162,7 +162,7 @@ describe('SpecService', () => {
 
   describe('estimate', () => {
     it('returns cost estimate with breakdown', async () => {
-      const spec = await SpecService.generate(PROJECT_ID, CLIENT, { prompt: 'A web app' });
+      const spec = await SpecService.generate(PROJECT_ID, CLIENT, { description: 'A web app' });
 
       const estimate = await SpecService.estimate(CLIENT, {
         spec_id: spec.id,
