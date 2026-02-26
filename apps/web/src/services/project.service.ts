@@ -152,6 +152,10 @@ export const ProjectService = {
     project.updated_at = now();
     projects.set(project.id, project);
 
+    await AuditService.logAction(project.id, userId, 'project_published', {
+      project_id: project.id,
+    });
+
     return project;
   },
 
