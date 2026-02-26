@@ -8,6 +8,7 @@ from .portfolio import router as portfolio_router
 from .settings import router as settings_router
 from .talents import router as talents_router
 from .milestones import router as milestones_router
+from .upload import router as upload_router
 
 router = APIRouter()
 
@@ -61,4 +62,12 @@ router.include_router(
     milestones_router,
     prefix="/milestones",
     tags=["里程碑 (Milestones)"]
+)
+
+
+# 大頭貼上傳路徑
+router.include_router(
+    upload_router,
+    prefix="/upload",
+    tags=["檔案上傳 (Upload)"]
 )

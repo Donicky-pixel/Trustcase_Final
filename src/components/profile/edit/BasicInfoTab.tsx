@@ -1,4 +1,4 @@
-import { useState ,useEffect} from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,14 +11,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Upload, User } from "lucide-react";
+import { Upload, Loader2 } from "lucide-react";
 import type { ExtendedProfile, FreelancerRole } from "@/types/profile";
 import { freelancerRoleLabels } from "@/types/profile";
+
+const BACKEND_URL = "https://nwq4r6mr-8000.asse.devtunnels.ms/api/v1";
 
 interface BasicInfoTabProps {
   profile: ExtendedProfile | null;
   freelancerRole: FreelancerRole | null;
-  isFreelancer: boolean;  // ← 新增
+  isFreelancer: boolean;
   onSave: (data: Partial<ExtendedProfile> & { freelancer_role?: FreelancerRole }) => void;
   isSaving: boolean;
 }
@@ -36,27 +38,57 @@ export function BasicInfoTab({ profile, freelancerRole, isFreelancer, onSave, is
   const [phone, setPhone] = useState(profile?.phone || "");
   const [location, setLocation] = useState(profile?.location || "");
   const [role, setRole] = useState<FreelancerRole>(freelancerRole || "fullstack");
+  const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || "");
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // ✅ 當 freelancerRole 從父層非同步載入後，同步更新本地 state
-
-  
   useEffect(() => {
-    if (freelancerRole) {
-      setRole(freelancerRole);
-    }
+    if (freelancerRole) setRole(freelancerRole);
   }, [freelancerRole]);
 
-  // ✅ 同樣處理 profile 的其他欄位
   useEffect(() => {
     if (profile) {
       setDisplayName(profile.display_name || "");
       setBio(profile.bio || "");
       setPhone(profile.phone || "");
       setLocation(profile.location || "");
+      setAvatarUrl(profile.avatar_url || "");
     }
   }, [profile]);
 
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !profile?.id) return;
 
+    if (file.size > 5 * 1024 * 1024) {
+      alert("檔案大小不能超過 5MB");
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch(`${BACKEND_URL}/upload/avatar/${profile.id}`, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || "上傳失敗");
+      }
+
+      const data = await res.json();
+      setAvatarUrl(data.avatar_url);
+    } catch (err: any) {
+      alert(err.message || "上傳失敗，請稍後再試");
+    } finally {
+      setIsUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,20 +107,43 @@ export function BasicInfoTab({ profile, freelancerRole, isFreelancer, onSave, is
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Avatar Section */}
       <div className="flex items-start gap-6">
-        <Avatar className="w-24 h-24">
-          <AvatarImage src={profile?.avatar_url || undefined} />
-          <AvatarFallback className="text-2xl bg-primary-100 text-primary-600">
-            {userInitial.toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
+        <div className="relative">
+          <Avatar className="w-24 h-24">
+            <AvatarImage src={avatarUrl || undefined} />
+            <AvatarFallback className="text-2xl bg-primary-100 text-primary-600">
+              {userInitial.toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          {isUploadingAvatar && (
+            <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center">
+              <Loader2 className="w-6 h-6 text-white animate-spin" />
+            </div>
+          )}
+        </div>
         <div>
-          <Button type="button" variant="outline" size="sm">
-            <Upload size={16} className="mr-2" />
-            更換頭像
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={handleAvatarChange}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isUploadingAvatar}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {isUploadingAvatar ? (
+              <><Loader2 size={16} className="mr-2 animate-spin" />上傳中...</>
+            ) : (
+              <><Upload size={16} className="mr-2" />更換頭像</>
+            )}
           </Button>
           <p className="text-xs text-gray-500 mt-2">
             建議尺寸：200x200px<br />
-            支援格式：JPG, PNG
+            支援格式：JPG, PNG, WebP（最大 5MB）
           </p>
         </div>
       </div>
@@ -107,7 +162,7 @@ export function BasicInfoTab({ profile, freelancerRole, isFreelancer, onSave, is
         />
       </div>
 
-      {/* Professional Role (for freelancers) */}
+      {/* Professional Role */}
       {isFreelancer && (
         <div className="space-y-2">
           <Label htmlFor="role">
@@ -165,17 +220,11 @@ export function BasicInfoTab({ profile, freelancerRole, isFreelancer, onSave, is
             （僅對成交案主/接案者可見）
           </span>
         </h3>
-        
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>Email</Label>
-            <Input
-              value={profile?.email || ""}
-              disabled
-              className="bg-gray-50"
-            />
+            <Input value={profile?.email || ""} disabled className="bg-gray-50" />
           </div>
-          
           <div className="space-y-2">
             <Label htmlFor="phone">電話</Label>
             <Input
