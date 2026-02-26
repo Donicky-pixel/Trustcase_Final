@@ -454,6 +454,13 @@ export const MilestoneService = {
     const statusLight = computeStatusLight(ms.checklist);
     const isApproved = statusLight === 'green';
 
+    await AuditService.logAction(ms.project_id, userId, 'checklist_updated', {
+      milestone_id: ms.id,
+      item_index: data.item_index,
+      checked: data.checked,
+      status_light: statusLight,
+    });
+
     return { checklist: ms.checklist, is_approved: isApproved, status_light: statusLight };
   },
 
@@ -664,7 +671,7 @@ export const MilestoneService = {
       freelancer_id: data.freelancer_id || null,
       status: data.status || 'in_progress',
       contract_status: data.contract_status || 'active',
-      freelancer_stripe_account_id: data.freelancer_stripe_account_id || `acct_${data.freelancer_id || 'test'}`,
+      freelancer_stripe_account_id: 'freelancer_stripe_account_id' in data ? (data.freelancer_stripe_account_id ?? null) : `acct_${data.freelancer_id || 'test'}`,
     };
     projects.set(proj.id, proj);
     return proj;
