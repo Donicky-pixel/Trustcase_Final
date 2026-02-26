@@ -145,9 +145,13 @@ export type AuditAction =
   | 'checkout_initiated'
   | 'milestone_updated'
   | 'milestone_deleted'
+  | 'checklist_updated'
+  | 'project_published'
   | 'deliverable_downloaded'
   | 'deliverable_verified'
-  | 'contract_downloaded';
+  | 'contract_downloaded'
+  | 'project_intake_analyzed'
+  | 'project_intake_applied';
 
 export interface AuditLog {
   id: string;
