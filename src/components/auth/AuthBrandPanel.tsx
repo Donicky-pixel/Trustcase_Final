@@ -1,3 +1,4 @@
+import { Logo } from "@/components/brand/Logo";
 import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
 
@@ -18,11 +19,11 @@ export function AuthBrandPanel() {
 
       <div className="relative z-10">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2">
-          <div className="w-10 h-10 bg-white/20 backdrop-blur rounded-lg flex items-center justify-center">
-            <span className="font-bold text-xl">T</span>
-          </div>
-          <span className="font-bold text-2xl">TrustCase</span>
+        <Link to="/" className="flex items-center">
+          <Logo
+            height={300}
+            className="brightness-0 invert"
+          />
         </Link>
       </div>
 
@@ -55,6 +56,6 @@ export function AuthBrandPanel() {
           © 2026 TrustCase. All rights reserved.
         </p>
       </div>
-    </div>
+    </div >
   );
 }

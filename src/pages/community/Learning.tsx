@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { CommunityLayout } from "@/components/community/CommunityLayout";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+// 1. 替換 import (刪除舊的 supabase，引入新的 useSupabase)
+import { useSupabase } from "@/hooks/useSupabase";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +21,8 @@ const contentTypeIcons: Record<string, React.ReactNode> = {
 };
 
 export default function CommunityLearning() {
+  // 2. 在元件的最上方呼叫 Hook
+  const supabase = useSupabase();
   const { isLoading: authLoading } = useAuth(true);
   const [resources, setResources] = useState<LearningResource[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<LearningCategory | "all">("all");
@@ -35,7 +38,7 @@ export default function CommunityLearning() {
           .eq("is_published", true)
           .order("is_featured", { ascending: false })
           .order("order_index");
-        
+
         if (error) throw error;
         setResources(data || []);
       } catch (error) {
@@ -46,10 +49,10 @@ export default function CommunityLearning() {
     }
 
     fetchResources();
-  }, []);
+  }, [supabase]); // 將 supabase 加入 dependency array
 
-  const filteredResources = selectedCategory === "all" 
-    ? resources 
+  const filteredResources = selectedCategory === "all"
+    ? resources
     : resources.filter(r => r.category === selectedCategory);
 
   const featuredResources = filteredResources.filter(r => r.is_featured);
@@ -129,8 +132,8 @@ function ResourceCard({ resource }: { resource: LearningResource }) {
       {/* Thumbnail */}
       <div className="aspect-video bg-muted flex items-center justify-center">
         {resource.thumbnail_url ? (
-          <img 
-            src={resource.thumbnail_url} 
+          <img
+            src={resource.thumbnail_url}
             alt={resource.title}
             className="w-full h-full object-cover"
           />
@@ -140,7 +143,7 @@ function ResourceCard({ resource }: { resource: LearningResource }) {
           </div>
         )}
       </div>
-      
+
       <CardContent className="p-4 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <h3 className="font-medium text-foreground line-clamp-2">
@@ -150,13 +153,13 @@ function ResourceCard({ resource }: { resource: LearningResource }) {
             {learningCategoryLabels[resource.category]}
           </Badge>
         </div>
-        
+
         {resource.description && (
           <p className="text-sm text-muted-foreground line-clamp-2">
             {resource.description}
           </p>
         )}
-        
+
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1">
@@ -177,7 +180,7 @@ function ResourceCard({ resource }: { resource: LearningResource }) {
             </span>
           )}
         </div>
-        
+
         <Button className="w-full" size="sm">
           開始學習
         </Button>

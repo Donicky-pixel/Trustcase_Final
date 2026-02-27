@@ -8,24 +8,28 @@ import { ActiveProjects } from "@/components/dashboard/ActiveProjects";
 import { ActivityFeed } from "@/components/dashboard/ActivityFeed";
 
 export default function Dashboard() {
-  const { user, profile, isLoading, signOut } = useAuth(true);
+  const { user, profile, isLoading } = useAuth(true);
 
   useEffect(() => {
-    document.title = "Dashboard - TrustCase";
+    document.title = "控制台 - TrustCase";
   }, []);
 
-  const userRole = profile?.role || "client";
-  const displayName = profile?.display_name || user?.email?.split("@")[0] || null;
+  // 1. 取得名稱：如果 profile 還沒好，就先顯示「載入中」
+  const displayName = profile?.display_name || user?.fullName || "載入中...";
 
-  // Calculate total todos (mock count for now)
+  // 2. 處理 Role 型別：確保符合 TodoList 等組件要求的 "client" | "freelancer"
+  const userRole = (profile?.role === "freelancer") ? "freelancer" : "client";
+
   const todoCount = userRole === "client" ? 6 : 10;
 
+  // 如果還在讀取中，可以選擇顯示簡單的 Loading
+  if (isLoading) {
+    return <div className="flex items-center justify-center h-screen">載入中...</div>;
+  }
+
   return (
-    <DashboardLayout
-      isLoading={isLoading}
-      displayName={displayName}
-      onSignOut={signOut}
-    >
+    // 💡 修正點：移除引起紅字的 Props，讓 DashboardLayout 保持最單純的狀態
+    <DashboardLayout>
       <div className="space-y-6">
         {/* Welcome Banner */}
         <WelcomeBanner

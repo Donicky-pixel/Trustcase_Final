@@ -7,22 +7,25 @@ import { SkillsTab } from "@/components/profile/edit/SkillsTab";
 import { PortfolioTab } from "@/components/profile/edit/PortfolioTab";
 import { ServiceInfoTab } from "@/components/profile/edit/ServiceInfoTab";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+// 1. 替換 import (刪除舊的 supabase，引入新的 useSupabase)
+import { useSupabase } from "@/hooks/useSupabase";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import type { 
-  ExtendedProfile, 
-  UserSkill, 
-  PortfolioItem, 
+import type {
+  ExtendedProfile,
+  UserSkill,
+  PortfolioItem,
   ServiceSettings,
   ExperienceLevel,
-  FreelancerRole 
+  FreelancerRole
 } from "@/types/profile";
 
 export default function ProfileEdit() {
+  // 2. 在元件的最上方呼叫 Hook
+  const supabase = useSupabase();
   const { user, profile, isLoading: authLoading } = useAuth(true);
   const navigate = useNavigate();
-  
+
   const [extendedProfile, setExtendedProfile] = useState<ExtendedProfile | null>(null);
   const [freelancerProfile, setFreelancerProfile] = useState<{ role: FreelancerRole } | null>(null);
   const [skills, setSkills] = useState<UserSkill[]>([]);
@@ -35,7 +38,7 @@ export default function ProfileEdit() {
     if (user?.id) {
       fetchProfileData();
     }
-  }, [user?.id]);
+  }, [user?.id, supabase]); // 將 supabase 加入 dependency array
 
   const fetchProfileData = async () => {
     if (!user?.id) return;
@@ -60,7 +63,7 @@ export default function ProfileEdit() {
           .select("role")
           .eq("user_id", user.id)
           .single();
-        
+
         if (freelancerData) {
           setFreelancerProfile(freelancerData);
         }
@@ -143,7 +146,7 @@ export default function ProfileEdit() {
 
   const handleAddSkill = async (category: string, skillName: string) => {
     if (!user?.id) return;
-    
+
     try {
       const { data, error } = await supabase
         .from("user_skills")
@@ -184,7 +187,7 @@ export default function ProfileEdit() {
 
   const handleUpdateExperience = async (level: ExperienceLevel) => {
     if (!user?.id) return;
-    
+
     try {
       const { error } = await supabase
         .from("profiles")
@@ -316,14 +319,14 @@ export default function ProfileEdit() {
       <Tabs defaultValue="basic" className="w-full">
         <TabsList className="mb-6">
           <TabsTrigger value="basic">基本資料</TabsTrigger>
-           {profile?.role === "freelancer" && (
-              <>
-                <TabsTrigger value="skills">技能專長</TabsTrigger>
-                <TabsTrigger value="portfolio">作品集</TabsTrigger>
-                <TabsTrigger value="service">服務資訊</TabsTrigger>
-              </>
-            )}
-          </TabsList>
+          {profile?.role === "freelancer" && (
+            <>
+              <TabsTrigger value="skills">技能專長</TabsTrigger>
+              <TabsTrigger value="portfolio">作品集</TabsTrigger>
+              <TabsTrigger value="service">服務資訊</TabsTrigger>
+            </>
+          )}
+        </TabsList>
 
         <TabsContent value="basic">
           <BasicInfoTab
@@ -366,6 +369,7 @@ export default function ProfileEdit() {
             </TabsContent>
           </>
         )}
-            </Tabs>
-          </ProfileLayoutAuth>
-        );}
+      </Tabs>
+    </ProfileLayoutAuth>
+  );
+}

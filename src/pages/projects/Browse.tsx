@@ -118,7 +118,6 @@ const mockProjects: Project[] = [
 ];
 
 // Recommended projects (subset)
-const recommendedProjects = mockProjects.slice(0, 3);
 
 export default function ProjectsBrowse() {
   const [filters, setFilters] = useState<ProjectFilters>({});
@@ -127,7 +126,7 @@ export default function ProjectsBrowse() {
 
   useEffect(() => {
     document.title = "案件大廳 - TrustCase";
-    
+
     // Simulate loading
     const timer = setTimeout(() => {
       setProjects(mockProjects);
@@ -146,6 +145,7 @@ export default function ProjectsBrowse() {
   };
 
   // Apply filters (simplified for mock)
+  const recommendedProjects = projects.slice(0, 3);
   const filteredProjects = projects.filter((p) => {
     if (filters.category && p.category !== filters.category) return false;
     if (filters.project_type && p.project_type !== filters.project_type) return false;

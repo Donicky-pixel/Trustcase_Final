@@ -4,7 +4,8 @@ import { MbtiIntro } from "@/components/community/mbti/MbtiIntro";
 import { MbtiQuestion } from "@/components/community/mbti/MbtiQuestion";
 import { MbtiResult } from "@/components/community/mbti/MbtiResult";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+// 1. 替換 import (刪除舊的 supabase，引入新的 useSupabase)
+import { useSupabase } from "@/hooks/useSupabase";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MbtiQuestion as MbtiQuestionType, MbtiType } from "@/types/community";
@@ -12,9 +13,11 @@ import type { MbtiQuestion as MbtiQuestionType, MbtiType } from "@/types/communi
 type TestPhase = "intro" | "testing" | "result";
 
 export default function CommunityMbti() {
+  // 2. 在元件的最上方呼叫 Hook
+  const supabase = useSupabase();
   const { user, isLoading: authLoading } = useAuth(true);
   const { toast } = useToast();
-  
+
   const [phase, setPhase] = useState<TestPhase>("intro");
   const [questions, setQuestions] = useState<MbtiQuestionType[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -27,7 +30,7 @@ export default function CommunityMbti() {
   useEffect(() => {
     async function fetchData() {
       if (!user) return;
-      
+
       setIsLoading(true);
       try {
         // Fetch questions
@@ -35,7 +38,7 @@ export default function CommunityMbti() {
           .from("mbti_questions")
           .select("*")
           .order("question_number");
-        
+
         if (questionsError) throw questionsError;
         setQuestions(questionsData || []);
 
@@ -47,7 +50,7 @@ export default function CommunityMbti() {
           .order("completed_at", { ascending: false })
           .limit(1)
           .maybeSingle();
-        
+
         if (resultData) {
           setExistingResult(resultData.mbti_type as MbtiType);
           setResult(resultData.mbti_type as MbtiType);
@@ -60,7 +63,7 @@ export default function CommunityMbti() {
           .select("*")
           .eq("user_id", user.id)
           .maybeSingle();
-        
+
         if (progressData && !resultData) {
           setAnswers(progressData.answers as Record<number, "A" | "B">);
           setCurrentIndex(progressData.current_question - 1);
@@ -79,11 +82,11 @@ export default function CommunityMbti() {
     }
 
     fetchData();
-  }, [user, toast]);
+  }, [user, toast, supabase]); // 將 supabase 加入 dependency array
 
   const handleStart = async () => {
     if (!user) return;
-    
+
     try {
       // Create or update progress
       await supabase
@@ -93,7 +96,7 @@ export default function CommunityMbti() {
           answers: {},
           current_question: 1,
         });
-      
+
       setPhase("testing");
       setAnswers({});
       setCurrentIndex(0);
@@ -104,7 +107,7 @@ export default function CommunityMbti() {
 
   const handleAnswer = async (answer: "A" | "B") => {
     if (!user || !questions[currentIndex]) return;
-    
+
     const questionNumber = questions[currentIndex].question_number;
     const newAnswers = { ...answers, [questionNumber]: answer };
     setAnswers(newAnswers);
@@ -137,7 +140,7 @@ export default function CommunityMbti() {
 
   const calculateResult = (): MbtiType => {
     const scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
-    
+
     questions.forEach((q) => {
       const answer = answers[q.question_number];
       if (answer === "A") {
@@ -147,7 +150,7 @@ export default function CommunityMbti() {
       }
     });
 
-    const type = 
+    const type =
       (scores.E >= scores.I ? "E" : "I") +
       (scores.S >= scores.N ? "S" : "N") +
       (scores.T >= scores.F ? "T" : "F") +
@@ -158,9 +161,9 @@ export default function CommunityMbti() {
 
   const handleSubmit = async () => {
     if (!user) return;
-    
+
     const mbtiType = calculateResult();
-    
+
     // Calculate detailed scores
     const scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
     questions.forEach((q) => {
@@ -195,7 +198,7 @@ export default function CommunityMbti() {
 
       setResult(mbtiType);
       setPhase("result");
-      
+
       toast({
         title: "測試完成！",
         description: `你的接案人格是 ${mbtiType}`,
@@ -231,7 +234,7 @@ export default function CommunityMbti() {
   return (
     <CommunityLayout title="" description="">
       {phase === "intro" && <MbtiIntro onStart={handleStart} />}
-      
+
       {phase === "testing" && questions[currentIndex] && (
         <MbtiQuestion
           question={questions[currentIndex]}
@@ -247,7 +250,7 @@ export default function CommunityMbti() {
           onSubmit={handleSubmit}
         />
       )}
-      
+
       {phase === "result" && result && (
         <MbtiResult mbtiType={result} onRetake={handleRetake} />
       )}

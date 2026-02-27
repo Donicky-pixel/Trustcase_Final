@@ -1,133 +1,62 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom"; // 增加 useLocationimport { supabase } from "@/integrations/supabase/client";
-import { supabase } from "@/integrations/supabase/client";
-import type { User } from "@supabase/supabase-js";
-import type { Tables } from "@/integrations/supabase/types";
+import { useNavigate, useLocation } from "react-router-dom";
+import { useAuth as useClerkAuth, useUser } from "@clerk/clerk-react";
+import { useSupabase } from "@/hooks/useSupabase";
 
-type Profile = Tables<"profiles">;
-
-interface AuthState {
-  user: User | null;
-  profile: Profile | null;
-  isLoading: boolean;
-  isAuthenticated: boolean;
-}
 
 export function useAuth(requireAuth = false) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [authState, setAuthState] = useState<AuthState>({
-    user: null,
-    profile: null,
-    isLoading: true,
-    isAuthenticated: false,
-  });
+  const supabase = useSupabase();
+  const { isLoaded, isSignedIn, signOut: clerkSignOut } = useClerkAuth();
+  const { user } = useUser();
+  const [profile, setProfile] = useState<any>(null);
+  const [profileLoading, setProfileLoading] = useState(true);
 
   useEffect(() => {
-    let isMounted = true;
+    if (!isLoaded) return;
 
-    async function getSession() {
+    if (!isSignedIn) {
+      setProfile(null);
+      setProfileLoading(false);
+      if (requireAuth && !location.pathname.startsWith("/auth")) {
+        navigate("/auth/login", { replace: true });
+      }
+      return;
+    }
+
+    async function syncAndFetchProfile() {
+      if (!user) return;
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-             
-        if (!isMounted) return;
+        // 1. 單純去資料庫找看看這個人存不存在
+        const { data: dbUser, error } = await supabase
+          .from("users")
+          .select("*")
+          .eq("clerk_user_id", user.id)
+          .maybeSingle();
 
-        if (session?.user) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("user_id", session.user.id)
-            .maybeSingle();
-
-          setAuthState({
-            user: session.user,
-            profile: profile,
-            isLoading: false,
-            isAuthenticated: true,
-          });
-        } else {
-          setAuthState({
-            user: null,
-            profile: null,
-            isLoading: false,
-            isAuthenticated: false,
-          });
-
-          // 只有在需要認證，且目前不在登入頁時才跳轉
-          if (requireAuth && location.pathname !== "/auth/login") {
-            navigate("/auth/login?redirect=" + encodeURIComponent(location.pathname), { replace: true });
+        // 💡 關鍵邏輯：如果資料庫「沒有」這個人
+        // 代表他是剛註冊的全新用戶，我們直接送他去選身分，不要在這裡寫入資料庫！
+        if (!dbUser) {
+          if (location.pathname !== "/auth/role-selection") {
+            navigate("/auth/role-selection", { replace: true });
           }
-          // if (requireAuth) {
-          //   navigate("/auth/login?redirect=" + encodeURIComponent(window.location.pathname));
-          // }
+          setProfileLoading(false);
+          return; // 提早結束，等待用戶在選擇頁面點擊按鈕
         }
-      } catch (error) {
-        console.error("Auth error:", error);
-        setAuthState({
-          user: null,
-          profile: null,
-          isLoading: false,
-          isAuthenticated: false,
-        });
+
+        // 如果資料庫「有」這個人，代表他選過身分了，正常載入
+        setProfile({ ...dbUser, role: dbUser.identity_type });
+
+      } catch (err: any) {
+        console.error("Auth Hook 執行錯誤:", err.message);
+      } finally {
+        setProfileLoading(false);
       }
     }
 
-    getSession();
+    syncAndFetchProfile();
+  }, [isLoaded, isSignedIn, user?.id, location.pathname, navigate, supabase]);
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (!isMounted) return;
-      if (event === "SIGNED_OUT") {
-        setAuthState({ user: null, profile: null, isLoading: false, isAuthenticated: false });
-        if (requireAuth) navigate("/auth/login", { replace: true });
-      } else if (session) {
-        getSession(); // 重新取得最新 profile
-      }
-    });
-    // const { data: { subscription } } = supabase.auth.onAuthStateChange(
-    //   async (event, session) => {
-    //     if (!isMounted) return;
-
-    //     if (session?.user) {
-    //       const { data: profile } = await supabase
-    //         .from("profiles")
-    //         .select("*")
-    //         .eq("user_id", session.user.id)
-    //         .maybeSingle();
-
-    //       setAuthState({
-    //         user: session.user,
-    //         profile: profile,
-    //         isLoading: false,
-    //         isAuthenticated: true,
-    //       });
-    //     } else {
-    //       setAuthState({
-    //         user: null,
-    //         profile: null,
-    //         isLoading: false,
-    //         isAuthenticated: false,
-    //       });
-
-    //       if (requireAuth) {
-    //         navigate("/auth/login?redirect=" + encodeURIComponent(window.location.pathname));
-    //       }
-    //     }
-    //   }
-    // );
-   
-    
-    return () => {
-      isMounted = false;
-      subscription.unsubscribe();
-    };
-  // }, [navigate, requireAuth]);
-  }, [navigate, requireAuth, location.pathname]);
-
-  const signOut = async () => {
-    await supabase.auth.signOut();
-    // navigate("/");
-    navigate("/", { replace: true });
-  };
-
-  return { ...authState, signOut };
+  return { user, profile, isLoading: !isLoaded || profileLoading, isAuthenticated: !!isSignedIn, signOut: clerkSignOut };
 }

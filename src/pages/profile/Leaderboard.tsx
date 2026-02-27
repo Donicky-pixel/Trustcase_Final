@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { ProfileLayoutAuth } from "@/components/profile/ProfileLayoutAuth";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+// 1. 替換 import
+import { useSupabase } from "@/hooks/useSupabase";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Loader2, TrendingUp, TrendingDown, Target } from "lucide-react";
-import { 
-  rankTierLabels, 
+import {
+  rankTierLabels,
   rankTierEmojis,
   calculatePointsToNextTier,
   getNextRankTier
@@ -25,6 +26,8 @@ interface RankEntry {
 }
 
 export default function ProfileLeaderboard() {
+  // 2. 在元件的最上方呼叫 Hook
+  const supabase = useSupabase();
   const { user, profile, isLoading: authLoading } = useAuth(true);
   const [isLoading, setIsLoading] = useState(true);
   const [globalRank, setGlobalRank] = useState(42);
@@ -50,7 +53,8 @@ export default function ProfileLeaderboard() {
     } else if (user?.id) {
       setIsLoading(false);
     }
-  }, [user?.id, profile?.role]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, profile?.role, supabase]);
 
   const fetchRankData = async () => {
     if (!user?.id) return;
@@ -149,9 +153,8 @@ export default function ProfileLeaderboard() {
             {nearbyRanks.map((entry) => (
               <div
                 key={entry.rank}
-                className={`flex items-center justify-between p-3 rounded-lg ${
-                  entry.isMe ? 'bg-primary/10 border border-primary/20' : 'bg-gray-50'
-                }`}
+                className={`flex items-center justify-between p-3 rounded-lg ${entry.isMe ? 'bg-primary/10 border border-primary/20' : 'bg-gray-50'
+                  }`}
               >
                 <div className="flex items-center gap-3">
                   <span className="w-8 text-sm font-medium text-gray-500">
@@ -175,9 +178,8 @@ export default function ProfileLeaderboard() {
                   <span className="text-sm text-gray-600 w-20 text-right">
                     {entry.points.toLocaleString()} RP
                   </span>
-                  <span className={`text-sm w-12 text-right ${
-                    entry.change > 0 ? 'text-green-600' : entry.change < 0 ? 'text-red-600' : 'text-gray-400'
-                  }`}>
+                  <span className={`text-sm w-12 text-right ${entry.change > 0 ? 'text-green-600' : entry.change < 0 ? 'text-red-600' : 'text-gray-400'
+                    }`}>
                     {entry.change > 0 ? '+' : ''}{entry.change}
                   </span>
                 </div>

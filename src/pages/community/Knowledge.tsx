@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CommunityLayout } from "@/components/community/CommunityLayout";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+// 1. 替換 import (刪除舊的 supabase，引入新的 useSupabase)
+import { useSupabase } from "@/hooks/useSupabase";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,10 +19,12 @@ import { useToast } from "@/hooks/use-toast";
 const categories: KnowledgeCategory[] = ["入門指南", "發案流程", "接案流程", "金流相關", "爭議處理", "帳號設定"];
 
 export default function CommunityKnowledge() {
+  // 2. 在元件的最上方呼叫 Hook
+  const supabase = useSupabase();
   const { user, isLoading: authLoading } = useAuth(true);
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
-  
+
   const [articles, setArticles] = useState<KnowledgeArticle[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<KnowledgeCategory | null>(null);
   const [selectedArticle, setSelectedArticle] = useState<KnowledgeArticle | null>(null);
@@ -49,7 +52,7 @@ export default function CommunityKnowledge() {
           .select("*")
           .eq("is_published", true)
           .order("order_index");
-        
+
         if (error) throw error;
         setArticles(data || []);
       } catch (error) {
@@ -60,25 +63,25 @@ export default function CommunityKnowledge() {
     }
 
     fetchArticles();
-  }, []);
+  }, [supabase]); // 將 supabase 加入 dependency array
 
   // Check user feedback when article changes
   useEffect(() => {
     async function checkFeedback() {
       if (!user || !selectedArticle) return;
-      
+
       const { data } = await supabase
         .from("knowledge_article_feedback")
         .select("is_helpful")
         .eq("user_id", user.id)
         .eq("article_id", selectedArticle.id)
         .maybeSingle();
-      
+
       setUserFeedback(data?.is_helpful ?? null);
     }
 
     checkFeedback();
-  }, [user, selectedArticle]);
+  }, [user, selectedArticle, supabase]); // 將 supabase 加入 dependency array
 
   const handleArticleClick = (article: KnowledgeArticle) => {
     setSelectedArticle(article);
@@ -113,7 +116,7 @@ export default function CommunityKnowledge() {
   };
 
   const filteredArticles = articles.filter(article => {
-    const matchesSearch = searchQuery === "" || 
+    const matchesSearch = searchQuery === "" ||
       article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       article.content.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = !selectedCategory || article.category === selectedCategory;

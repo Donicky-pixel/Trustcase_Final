@@ -9,6 +9,9 @@ interface CommunityLayoutProps {
   children: ReactNode;
   title: string;
   description?: string;
+  /** ✅ 是否顯示上方大標題（你說會閃一下的那塊） */
+  showPageHeader?: boolean;
+
 }
 
 const navItems = [
@@ -18,21 +21,28 @@ const navItems = [
   { href: "/community/knowledge", label: "知識庫", icon: HelpCircle },
 ];
 
-export function CommunityLayout({ children, title, description }: CommunityLayoutProps) {
+
+export function CommunityLayout({
+  children,
+  title,
+  description,
+  showPageHeader = false, // ✅ 你要直接消失：預設 false
+}: CommunityLayoutProps) {
   const location = useLocation();
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Header />
-      
-      <main className="flex-1 container mx-auto px-4 py-8">
-        {/* Page Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground">{title}</h1>
-          {description && (
-            <p className="mt-2 text-muted-foreground">{description}</p>
-          )}
-        </div>
+
+      <main className="flex-1 container mx-auto px-4 pt-24 md:pt-28 pb-8">
+        {/* ✅ Page Header（你說會先出現再消失的字） */}
+        {showPageHeader && (
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold text-foreground">{title}</h1>
+            {description && <p className="mt-2 text-muted-foreground">{description}</p>}
+          </div>
+        )}
+
 
         {/* Navigation Tabs */}
         <div className="mb-8 border-b border-border">
@@ -66,4 +76,5 @@ export function CommunityLayout({ children, title, description }: CommunityLayou
       <Footer />
     </div>
   );
+
 }
