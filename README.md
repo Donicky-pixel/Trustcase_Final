@@ -1,73 +1,102 @@
-# Welcome to your Lovable project
+# TrustCase
 
-## Project info
+這是一個基於 Vite + React + TypeScript 所建置的現代化專案。
+後端搭配 FastAPI 與 Supabase 構建，致力於提供一個穩定、高效的人才媒合平台。
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## 技術堆疊 (Tech Stack)
 
-## How can I edit this code?
+### 前端 (Frontend)
+- **核心框架:** React 18
+- **建置工具:** Vite
+- **型別檢查:** TypeScript
+- **UI 元件庫:** [shadcn/ui](https://ui.shadcn.com/) + Radix UI
+- **樣式工具:** Tailwind CSS + Tailwind Merge
+- **狀態管理:** Zustand
+- **資料獲取:** 原生 Fetch API 封裝 (搭配 Custom Hooks)
 
-There are several ways of editing your application.
+### 後端與資料庫 (Backend & Database)
+- **API 框架:** FastAPI (Python)
+- **BaaS 平台:** Supabase (PostgreSQL, Authentication, Storage)
 
-**Use Lovable**
+---
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## 🚀 專案啟動指南
 
-Changes made via Lovable will be committed automatically to this repo.
+確保您的開發環境已安裝 Node.js 與 npm (建議使用 nvm 管理版本)。
 
-**Use your preferred IDE**
+### 選項一：只啟動前端 (使用現有線上 API 或 Mock Data)
+如果只需測試前端畫面，請確認 `.env` 無需或指向正確的遠端 API：
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
+```bash
+# 1. 複製專案
 git clone <YOUR_GIT_URL>
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+# 2. 進入專案資料夾
+cd trustcase
 
-# Step 3: Install the necessary dependencies.
-npm i
+# 3. 安裝前端套件
+npm install
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# 4. 啟動前端開發伺服器
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+### 選項二：完整啟動前後端 (Full-Stack Dev)
+若要完整測試 API 呼叫，您需要同時啟動 FastAPI 後端。專案根目錄已包含後端所需的環境配置檔 (`requirements.txt`, `pyproject.toml`)。
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+**開啟兩個終端機視窗：**
 
-**Use GitHub Codespaces**
+#### 終端機 1 - 啟動 FastAPI 後端
+```bash
+# 1. 確認位於專案根目錄
+cd trustcase
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+# 2. 安裝 Python 依賴套件 (推薦使用 uv 或 pip)
+# 如果使用 pip：
+pip install -r requirements.txt
+# 或者如果您使用 uv 管理器：
+uv sync
 
-## What technologies are used for this project?
+# 3. 進入後端子資料夾並啟動伺服器 (將運行於 port 8000)
+cd app
+uvicorn trustcase_api.main:app --reload --port 8000
+```
 
-This project is built with:
+#### 終端機 2 - 啟動 React 前端
+```bash
+# 1. 確認位於專案根目錄
+cd trustcase
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+# 2. 安裝與啟動前端
+npm install
+npm run dev
+```
 
-## How can I deploy this project?
+---
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+## 📁 前端 API 架構 (3-Tier API Architecture)
 
-## Can I connect a custom domain to my Lovable project?
+為了解決邏輯耦合度高的問題，我們採用了業界推薦的「三層式架構」來管理前後端的 API 溝通。
 
-Yes, you can!
+### **1. 基礎配置層 (Base Configuration)**
+- **路徑:** `src/lib/api-client.ts`
+- **職責:** 負責封裝 `fetch` 或 `axios`，集中管理 `baseURL`、`headers` (包含 Token 的攜帶)，以及全域的錯誤攔截與處理。
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+### **2. 請求邏輯層 (Request Services)**
+- **路徑:** `src/api/*.api.ts`
+- **職責:** 將各個模組 (例如 profile, settings, talents) 的 API 網址以及請求參數進行整理與封裝。元件不需要關心實際的 API 路徑是什麼。
+- **範例:** `profileApi.getProfile(id)`、`talentsApi.getTalents(skip, limit)` 等。
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+### **3. 資料獲取層 (Custom Hooks)**
+- **路徑:** `src/hooks/use*.ts` (例如 `useProfileEdit`, `useSettings`, `useTalents`)
+- **職責:** 提供狀態管理 (如 `isLoading`, `isSaving`, `error` ) 以及資料操作函式。UI 元件只需呼叫 Custom Hook 取得資料與函式即可，達到 UI 與商業邏輯抽離的目的。
+
+---
+
+## 🛠 開發相關指令
+
+- `npm run dev`：啟動具備 Hot-Reload 的本地開發伺服器
+- `npm run build`：將應用程式打包為 Production 版本 (輸出至 `dist/`)
+- `npm run preview`：在本地預覽 Production 的打包結果
+- `npm run lint`：執行 ESLint 程式碼檢查
+- `npx tsc --noEmit`：執行 TypeScript 型別檢查而不輸出編譯檔案

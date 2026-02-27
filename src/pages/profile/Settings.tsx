@@ -2,8 +2,7 @@ import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProfileLayoutAuth } from "@/components/profile/ProfileLayoutAuth";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import { useSettings } from "@/hooks/useSettings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,7 +10,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import {
   Bell,
   Shield,
@@ -22,44 +20,24 @@ import {
   Smartphone,
   LogOut,
 } from "lucide-react";
-import type { 
-  PrivacySettings, 
-  SecuritySettings, 
+import type {
   ProfileVisibility,
-  ContactVisibility 
+  ContactVisibility
 } from "@/types/profile";
-
 import { profileVisibilityLabels, contactVisibilityLabels } from "@/types/profile";
-
-const BACKEND_URL = "/api/v1";
 
 export default function ProfileSettings() {
   const { user, isLoading: authLoading } = useAuth(true);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
 
-  // Notification settings (from existing notification_settings table)
-  const [emailNewMessage, setEmailNewMessage] = useState(true);
-  const [emailNewBid, setEmailNewBid] = useState(true);
-  const [emailPayment, setEmailPayment] = useState(true);
-  const [emailDailyDigest, setEmailDailyDigest] = useState(false);
-  const [desktopNotifications, setDesktopNotifications] = useState(true);
-  const [soundEnabled, setSoundEnabled] = useState(true);
-
-  // Security settings
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-
-  // Privacy settings
-  const [profileVisibility, setProfileVisibility] = useState<ProfileVisibility>("public");
-  const [contactVisibility, setContactVisibility] = useState<ContactVisibility>("clients_only");
-  const [allowSearchIndexing, setAllowSearchIndexing] = useState(false);
-
-  // Visibility settings
-  const [showInLeaderboard, setShowInLeaderboard] = useState(true);
-  const [showInTalentPool, setShowInTalentPool] = useState(true);
+  const {
+    isLoading,
+    isSaving,
+    settings,
+    fetchSettings,
+    handleSaveNotifications,
+    handleSavePrivacy,
+    handleChangePassword
+  } = useSettings(user?.id);
 
   // Mock login sessions
   const [sessions] = useState([
@@ -71,144 +49,8 @@ export default function ProfileSettings() {
     if (user?.id) {
       fetchSettings();
     }
-  }, [user?.id]);
-const fetchSettings = async () => {
-  if (!user?.id) return;
-  setIsLoading(true);
+  }, [user?.id, fetchSettings]);
 
-  try {
-    // 1. 抓取通知設定 (透過 FastAPI)
-    const notifRes = await fetch(`${BACKEND_URL}/settings/notification/${user.id}`);
-    if (notifRes.ok) {
-      const notifData = await notifRes.json();
-      console.log("🟢 抓到的通知設定內容：", notifData);
-      if (notifData) {
-        setEmailNewMessage(notifData.email_new_message ?? true);
-        setEmailNewBid(notifData.email_new_bid ?? true);
-        setEmailPayment(notifData.email_payment ?? true);
-        setEmailDailyDigest(notifData.email_daily_digest ?? false);
-        setDesktopNotifications(notifData.desktop_notifications ?? true);
-        setSoundEnabled(notifData.sound_enabled ?? true);
-      }
-    }
-
-    // 2. 抓取隱私設定 (目前還在用 Supabase)
-      const privacyRes = await fetch(`${BACKEND_URL}/settings/privacy/${user.id}`);
-    if (privacyRes.ok) {
-      const privacyData = await privacyRes.json();
-      console.log("🟢 抓到的隱私設定內容：", privacyData);
-
-    if (privacyData) {
-      setProfileVisibility((privacyData.profile_visibility as ProfileVisibility) || "public");
-      setContactVisibility((privacyData.contact_visibility as ContactVisibility) || "clients_only");
-      setAllowSearchIndexing(privacyData.allow_search_indexing ?? false);
-      setShowInLeaderboard(privacyData.show_in_leaderboard ?? true);
-      setShowInTalentPool(privacyData.show_in_talent_pool ?? true);
-    }
-    }
-
-    // 3. 抓取安全設定
-    const { data: securityData } = await supabase
-      .from("security_settings")
-      .select("*")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (securityData) {
-      setTwoFactorEnabled(securityData.two_factor_enabled ?? false);
-    }
-  } catch (error) {
-    console.error("抓取設定時發生錯誤:", error);
-  } finally {
-    setIsLoading(false);
-  }
-};
-
-const handleSaveNotifications = async () => {
-  if (!user?.id) return;
-  setIsSaving(true);
-
-  try {
-    const response = await fetch(`${BACKEND_URL}/settings/notification/${user.id}`, {
-      method: "POST", // 或是用 PATCH，取決於妳後端怎麼寫
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email_new_message: emailNewMessage,
-        email_new_bid: emailNewBid,
-        email_payment: emailPayment,
-        email_daily_digest: emailDailyDigest,
-        desktop_notifications: desktopNotifications,
-        sound_enabled: soundEnabled,
-      }),
-    });
-
-    if (!response.ok) throw new Error("API 儲存失敗");
-    
-    toast.success("通知設定已透過 API 成功更新");
-  } catch (error) {
-    console.error("儲存通知設定出錯:", error);
-    toast.error("儲4失敗，請檢查 API 連線");
-  } finally {
-    setIsSaving(false);
-  }
-};
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (newPassword !== confirmPassword) {
-      toast.error("新密碼與確認密碼不符");
-      return;
-    }
-
-    setIsSaving(true);
-
-    try {
-      const { error } = await supabase.auth.updateUser({
-        password: newPassword,
-      });
-
-      if (error) throw error;
-      
-      toast.success("密碼已更新");
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-    } catch (error: any) {
-      console.error("Error changing password:", error);
-      toast.error(error.message || "密碼更新失敗");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-const handleSavePrivacy = async () => {
-  if (!user?.id) return;
-  setIsSaving(true);
-
-  try {
-    // 🚀 改用 fetch 傳給 FastAPI
-    const response = await fetch(`${BACKEND_URL}/settings/privacy/${user.id}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        profile_visibility: profileVisibility,
-        contact_visibility: contactVisibility,
-        allow_search_indexing: allowSearchIndexing,
-        show_in_leaderboard: showInLeaderboard,
-        show_in_talent_pool: showInTalentPool,
-      }),
-    });
-
-    if (!response.ok) throw new Error("API 儲存失敗");
-
-    toast.success("隱私設定已透過 API 成功更新");
-  } catch (error) {
-    console.error("儲存隱私設定出錯:", error);
-    toast.error("儲存失敗，請檢查連線");
-  } finally {
-    setIsSaving(false);
-  }
-};
 
   if (authLoading || isLoading) {
     return (
@@ -249,29 +91,29 @@ const handleSavePrivacy = async () => {
             <div className="space-y-3">
               <label className="flex items-center gap-3 cursor-pointer">
                 <Checkbox
-                  checked={emailNewMessage}
-                  onCheckedChange={(c) => setEmailNewMessage(c === true)}
+                  checked={settings.emailNewMessage}
+                  onCheckedChange={(c) => settings.setEmailNewMessage(c === true)}
                 />
                 <span className="text-sm">收到新訊息</span>
               </label>
               <label className="flex items-center gap-3 cursor-pointer">
                 <Checkbox
-                  checked={emailNewBid}
-                  onCheckedChange={(c) => setEmailNewBid(c === true)}
+                  checked={settings.emailNewBid}
+                  onCheckedChange={(c) => settings.setEmailNewBid(c === true)}
                 />
                 <span className="text-sm">收到投標</span>
               </label>
               <label className="flex items-center gap-3 cursor-pointer">
                 <Checkbox
-                  checked={emailPayment}
-                  onCheckedChange={(c) => setEmailPayment(c === true)}
+                  checked={settings.emailPayment}
+                  onCheckedChange={(c) => settings.setEmailPayment(c === true)}
                 />
                 <span className="text-sm">付款/收款</span>
               </label>
               <label className="flex items-center gap-3 cursor-pointer">
                 <Checkbox
-                  checked={emailDailyDigest}
-                  onCheckedChange={(c) => setEmailDailyDigest(c === true)}
+                  checked={settings.emailDailyDigest}
+                  onCheckedChange={(c) => settings.setEmailDailyDigest(c === true)}
                 />
                 <span className="text-sm">每週摘要</span>
               </label>
@@ -283,15 +125,15 @@ const handleSavePrivacy = async () => {
             <div className="space-y-3">
               <label className="flex items-center gap-3 cursor-pointer">
                 <Checkbox
-                  checked={desktopNotifications}
-                  onCheckedChange={(c) => setDesktopNotifications(c === true)}
+                  checked={settings.desktopNotifications}
+                  onCheckedChange={(c) => settings.setDesktopNotifications(c === true)}
                 />
                 <span className="text-sm">桌面通知</span>
               </label>
               <label className="flex items-center gap-3 cursor-pointer">
                 <Checkbox
-                  checked={soundEnabled}
-                  onCheckedChange={(c) => setSoundEnabled(c === true)}
+                  checked={settings.soundEnabled}
+                  onCheckedChange={(c) => settings.setSoundEnabled(c === true)}
                 />
                 <span className="text-sm">聲音提示</span>
               </label>
@@ -316,8 +158,8 @@ const handleSavePrivacy = async () => {
                   <Input
                     id="currentPassword"
                     type="password"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    value={settings.currentPassword}
+                    onChange={(e) => settings.setCurrentPassword(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
@@ -325,8 +167,8 @@ const handleSavePrivacy = async () => {
                   <Input
                     id="newPassword"
                     type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
+                    value={settings.newPassword}
+                    onChange={(e) => settings.setNewPassword(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
@@ -334,8 +176,8 @@ const handleSavePrivacy = async () => {
                   <Input
                     id="confirmPassword"
                     type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    value={settings.confirmPassword}
+                    onChange={(e) => settings.setConfirmPassword(e.target.value)}
                   />
                 </div>
                 <Button type="submit" disabled={isSaving}>
@@ -353,11 +195,11 @@ const handleSavePrivacy = async () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600">
-                    狀態：{twoFactorEnabled ? "已啟用" : "未啟用"}
+                    狀態：{settings.twoFactorEnabled ? "已啟用" : "未啟用"}
                   </p>
                 </div>
                 <Button variant="outline">
-                  {twoFactorEnabled ? "關閉" : "啟用"}兩步驟驗證
+                  {settings.twoFactorEnabled ? "關閉" : "啟用"}兩步驟驗證
                 </Button>
               </div>
             </CardContent>
@@ -412,8 +254,8 @@ const handleSavePrivacy = async () => {
           <div className="space-y-4">
             <Label>個人資料可見度</Label>
             <RadioGroup
-              value={profileVisibility}
-              onValueChange={(v) => setProfileVisibility(v as ProfileVisibility)}
+              value={settings.profileVisibility}
+              onValueChange={(v) => settings.setProfileVisibility(v as ProfileVisibility)}
               className="space-y-2"
             >
               {Object.entries(profileVisibilityLabels).map(([value, label]) => (
@@ -430,8 +272,8 @@ const handleSavePrivacy = async () => {
           <div className="space-y-4">
             <Label>聯絡資訊可見度</Label>
             <RadioGroup
-              value={contactVisibility}
-              onValueChange={(v) => setContactVisibility(v as ContactVisibility)}
+              value={settings.contactVisibility}
+              onValueChange={(v) => settings.setContactVisibility(v as ContactVisibility)}
               className="space-y-2"
             >
               {Object.entries(contactVisibilityLabels).map(([value, label]) => (
@@ -449,8 +291,8 @@ const handleSavePrivacy = async () => {
             <Label>搜尋引擎</Label>
             <label className="flex items-center gap-3 cursor-pointer">
               <Checkbox
-                checked={allowSearchIndexing}
-                onCheckedChange={(c) => setAllowSearchIndexing(c === true)}
+                checked={settings.allowSearchIndexing}
+                onCheckedChange={(c) => settings.setAllowSearchIndexing(c === true)}
               />
               <span className="text-sm">允許搜尋引擎索引我的個人頁面</span>
             </label>
@@ -468,8 +310,8 @@ const handleSavePrivacy = async () => {
             <div className="space-y-3">
               <label className="flex items-center gap-3 cursor-pointer">
                 <Checkbox
-                  checked={showInLeaderboard}
-                  onCheckedChange={(c) => setShowInLeaderboard(c === true)}
+                  checked={settings.showInLeaderboard}
+                  onCheckedChange={(c) => settings.setShowInLeaderboard(c === true)}
                 />
                 <span className="text-sm">顯示在全站排行榜</span>
               </label>
@@ -481,8 +323,8 @@ const handleSavePrivacy = async () => {
             <div className="space-y-3">
               <label className="flex items-center gap-3 cursor-pointer">
                 <Checkbox
-                  checked={showInTalentPool}
-                  onCheckedChange={(c) => setShowInTalentPool(c === true)}
+                  checked={settings.showInTalentPool}
+                  onCheckedChange={(c) => settings.setShowInTalentPool(c === true)}
                 />
                 <span className="text-sm">在人才搜尋結果中顯示</span>
               </label>

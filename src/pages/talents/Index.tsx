@@ -11,32 +11,12 @@ import {
   PaginationLink, PaginationNext, PaginationPrevious,
 } from "@/components/ui/pagination";
 import { toast } from "@/hooks/use-toast";
+import { useTalents } from "@/hooks/useTalents";
 
-// ── 型別 ──────────────────────────────────────────
-interface TalentListItem {
-  id: string;
-  userId: string;
-  displayName: string;
-  location: string;
-  availability: string;
-  skills: string[];
-  role: string | null;
-  onTimeRate: number;
-  firstPassRate: number;
-  completedProjects: number;
-  averageRating: number;
-  totalReviews: number;
-  isAvailable: boolean;
-  // [未啟用] 待 rank 系統實作後加回
-  // rankTier: string;
-}
-
-// ── Filter 選項 ───────────────────────────────────
 const sortOptions = [
   { value: "recommended", label: "推薦排序" },
   { value: "ontime_high", label: "準時率高到低" },
   { value: "projects_high", label: "完成專案數" },
-  // { value: "rank_high", label: "牌位高到低" }, // [未啟用]
 ];
 
 const roleOptions = [
@@ -49,18 +29,6 @@ const roleOptions = [
   { value: "qa", label: "QA" },
 ];
 
-// [未啟用] 待 rank 系統實作後解開
-// const rankOptions = [
-//   { value: "iron", label: "鐵牌" },
-//   { value: "bronze", label: "銅牌" },
-//   { value: "silver", label: "銀牌" },
-//   { value: "gold", label: "金牌" },
-//   { value: "platinum", label: "白金" },
-//   { value: "diamond", label: "鑽石" },
-//   { value: "master", label: "大師" },
-//   { value: "grandmaster", label: "宗師" },
-// ];
-
 const mockProjects = [
   { id: "proj-1", title: "電商後台管理系統" },
   { id: "proj-2", title: "社群平台 App" },
@@ -68,10 +36,7 @@ const mockProjects = [
 ];
 
 export default function TalentsIndex() {
-  const [isLoading, setIsLoading] = useState(true);
-  const [talents, setTalents] = useState<TalentListItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const { talents, total, isLoading, error, fetchTalents } = useTalents();
   const [favorites, setFavorites] = useState<string[]>([]);
 
   // Filters
@@ -79,7 +44,6 @@ export default function TalentsIndex() {
   const [sortValue, setSortValue] = useState("recommended");
   const [roleValue, setRoleValue] = useState("all");
   const [availabilityValue, setAvailabilityValue] = useState("all");
-  // [未啟用] const [rankValue, setRankValue] = useState("all");
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -93,58 +57,10 @@ export default function TalentsIndex() {
     document.title = "人才庫 - TrustCase";
   }, []);
 
-  // ── 抓 API 資料 ───────────────────────────────
   useEffect(() => {
-    const fetchTalents = async () => {
-      try {
-        setIsLoading(true);
-        const skip = (currentPage - 1) * itemsPerPage;
-        const res = await fetch(`/api/v1/talents?skip=${skip}&limit=${itemsPerPage}`);
-        if (!res.ok) throw new Error("載入失敗");
-
-        const data = await res.json();
-
-        const mapped: TalentListItem[] = (data.data ?? []).map((u: any) => {
-          const stats = u.freelancer_stats ?? {};
-          const skills = (u.user_skills ?? [])
-            .map((us: any) => us.skills?.name ?? "")
-            .filter(Boolean);
-
-          const roleSkill = (u.user_skills ?? [])
-            .find((us: any) => us.skills?.category === "professional_role");
-
-          return {
-            id: u.id,
-            userId: u.id,
-            displayName: u.display_name ?? "未命名",
-            location: u.location ?? "",
-            availability: u.service_settings?.availability ?? "",
-            skills,
-            role: roleSkill?.skills?.name ?? null,
-            onTimeRate: stats.on_time_rate
-              ? Math.round(Number(stats.on_time_rate) * 100)
-              : 0,
-            firstPassRate: stats.first_pass_rate
-              ? Math.round(Number(stats.first_pass_rate) * 100)
-              : 0,
-            completedProjects: stats.completed_projects ?? 0,
-            averageRating: u.average_rating ?? 0,
-            totalReviews: u.total_reviews ?? 0,
-            isAvailable: u.service_settings?.availability === "available",
-          };
-        });
-
-        setTalents(mapped);
-        setTotal(data.total ?? mapped.length);
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchTalents();
-  }, [currentPage]);
+    const skip = (currentPage - 1) * itemsPerPage;
+    fetchTalents(skip, itemsPerPage);
+  }, [currentPage, fetchTalents]);
 
   const handleClearFilters = () => {
     setSearchValue("");
@@ -232,17 +148,14 @@ export default function TalentsIndex() {
           roleOptions={roleOptions}
           roleValue={roleValue}
           onRoleChange={(v) => { setRoleValue(v); setCurrentPage(1); }}
-          // [未啟用] rankOptions={rankOptions}
-          // [未啟用] rankValue={rankValue}
-          // [未啟用] onRankChange={setRankValue}
           rankOptions={[]}
           rankValue="all"
-          onRankChange={() => {}}
+          onRankChange={() => { }}
           availabilityValue={availabilityValue}
           onAvailabilityChange={(v) => { setAvailabilityValue(v); setCurrentPage(1); }}
           skillOptions={[]}
           selectedSkills={[]}
-          onSkillsChange={() => {}}
+          onSkillsChange={() => { }}
           activeFiltersCount={activeFiltersCount}
           onClearFilters={handleClearFilters}
         />
