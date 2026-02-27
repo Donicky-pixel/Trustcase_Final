@@ -5,239 +5,142 @@ import { TalentCard } from "@/components/explore/TalentCard";
 import { EmptyState } from "@/components/explore/EmptyState";
 import { CardGridSkeleton } from "@/components/explore/CardSkeleton";
 import { CTABanner } from "@/components/explore/CTABanner";
-import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
+import {
+  Pagination, PaginationContent, PaginationItem,
+  PaginationLink, PaginationNext, PaginationPrevious,
+} from "@/components/ui/pagination";
 
-// Mock data for demonstration
-const mockTalents = [
-  {
-    id: "1",
-    userId: "user-1",
-    displayName: "David Chen",
-    role: "fullstack",
-    location: "台北",
-    rankTier: "diamond",
-    skills: ["React", "Node.js", "AWS", "PostgreSQL", "TypeScript"],
-    onTimeRate: 98,
-    firstPassRate: 92,
-    completedProjects: 45,
-    averageRating: 4.9,
-    totalReviews: 38,
-    isAvailable: true,
-  },
-  {
-    id: "2",
-    userId: "user-2",
-    displayName: "Emily Wang",
-    role: "ui_ux",
-    location: "新竹",
-    rankTier: "platinum",
-    skills: ["Figma", "UI Design", "User Research", "Prototyping"],
-    onTimeRate: 95,
-    firstPassRate: 88,
-    completedProjects: 32,
-    averageRating: 4.8,
-    totalReviews: 28,
-    isAvailable: true,
-  },
-  {
-    id: "3",
-    userId: "user-3",
-    displayName: "Kevin Liu",
-    role: "backend",
-    location: "台中",
-    rankTier: "gold",
-    skills: ["Python", "Django", "PostgreSQL", "Redis"],
-    onTimeRate: 90,
-    firstPassRate: 85,
-    completedProjects: 23,
-    averageRating: 4.6,
-    totalReviews: 20,
-    isAvailable: false,
-  },
-  {
-    id: "4",
-    userId: "user-4",
-    displayName: "Sophie Lin",
-    role: "frontend",
-    location: "高雄",
-    rankTier: "master",
-    skills: ["React", "Vue", "TypeScript", "Tailwind CSS", "Next.js"],
-    onTimeRate: 99,
-    firstPassRate: 96,
-    completedProjects: 67,
-    averageRating: 4.95,
-    totalReviews: 55,
-    isAvailable: true,
-  },
-  {
-    id: "5",
-    userId: "user-5",
-    displayName: "Jason Huang",
-    role: "devops",
-    location: "台北",
-    rankTier: "silver",
-    skills: ["Docker", "Kubernetes", "AWS", "CI/CD"],
-    onTimeRate: 88,
-    firstPassRate: 82,
-    completedProjects: 15,
-    averageRating: 4.5,
-    totalReviews: 12,
-    isAvailable: true,
-  },
-  {
-    id: "6",
-    userId: "user-6",
-    displayName: "Amy Chen",
-    role: "pm",
-    location: "台北",
-    rankTier: "gold",
-    skills: ["Agile", "Scrum", "JIRA", "產品規劃"],
-    onTimeRate: 94,
-    firstPassRate: 90,
-    completedProjects: 28,
-    averageRating: 4.7,
-    totalReviews: 24,
-    isAvailable: true,
-  },
-  {
-    id: "7",
-    userId: "user-7",
-    displayName: "Michael Wu",
-    role: "fullstack",
-    location: "新北",
-    rankTier: "bronze",
-    skills: ["React", "Express", "MongoDB"],
-    onTimeRate: 85,
-    firstPassRate: 78,
-    completedProjects: 8,
-    averageRating: 4.3,
-    totalReviews: 6,
-    isAvailable: true,
-  },
-  {
-    id: "8",
-    userId: "user-8",
-    displayName: "Linda Tsai",
-    role: "qa",
-    location: "桃園",
-    rankTier: "platinum",
-    skills: ["自動化測試", "Selenium", "Cypress", "API Testing"],
-    onTimeRate: 97,
-    firstPassRate: 94,
-    completedProjects: 41,
-    averageRating: 4.85,
-    totalReviews: 35,
-    isAvailable: false,
-  },
-];
+// ── 型別 ──────────────────────────────────────────
+interface TalentListItem {
+  id: string;
+  displayName: string;
+  location: string | null;
+  availability: string | null;
+  skills: { name: string; category: string }[];
+  onTimeRate: number;
+  firstPassRate: number;
+  completedProjects: number;
+  averageRating: number | null;
+  totalReviews: number;
+  // [未啟用] 待 rank 系統實作後加回
+  // rankTier: string;
+}
 
-const roleOptions = [
-  { value: "frontend", label: "Frontend" },
-  { value: "backend", label: "Backend" },
-  { value: "fullstack", label: "Full-stack" },
-  { value: "ui_ux", label: "UI/UX" },
-  { value: "pm", label: "PM" },
-  { value: "devops", label: "DevOps" },
-  { value: "qa", label: "QA" },
-];
-
-const rankOptions = [
-  { value: "iron", label: "鐵牌" },
-  { value: "bronze", label: "銅牌" },
-  { value: "silver", label: "銀牌" },
-  { value: "gold", label: "金牌" },
-  { value: "platinum", label: "白金" },
-  { value: "diamond", label: "鑽石" },
-  { value: "master", label: "大師" },
-  { value: "grandmaster", label: "宗師" },
-];
-
+// ── Filter 選項 ───────────────────────────────────
 const sortOptions = [
   { value: "recommended", label: "推薦排序" },
-  { value: "rank_high", label: "牌位高到低" },
   { value: "ontime_high", label: "準時率高到低" },
   { value: "projects_high", label: "完成專案數" },
+  // { value: "rank_high", label: "牌位高到低" },  // [未啟用] 待 rank 系統實作
 ];
 
-const skillOptions = [
-  { value: "React", label: "React" },
-  { value: "Vue", label: "Vue" },
-  { value: "Node.js", label: "Node.js" },
-  { value: "Python", label: "Python" },
-  { value: "TypeScript", label: "TypeScript" },
-  { value: "AWS", label: "AWS" },
-  { value: "Docker", label: "Docker" },
-  { value: "Figma", label: "Figma" },
+const availabilityOptions = [
+  { value: "all", label: "全部" },
+  { value: "available", label: "可接案" },
+  { value: "busy", label: "忙碌中" },
 ];
-
-const rankOrder = ["iron", "bronze", "silver", "gold", "platinum", "diamond", "master", "grandmaster"];
 
 export default function ExploreTalents() {
   const [isLoading, setIsLoading] = useState(true);
-  const [talents, setTalents] = useState(mockTalents);
+  const [talents, setTalents] = useState<TalentListItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+
   const [searchValue, setSearchValue] = useState("");
   const [sortValue, setSortValue] = useState("recommended");
-  const [roleValue, setRoleValue] = useState("all");
-  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [availabilityValue, setAvailabilityValue] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
 
   useEffect(() => {
     document.title = "探索人才 - TrustCase";
-    const timer = setTimeout(() => setIsLoading(false), 1000);
-    return () => clearTimeout(timer);
   }, []);
+
+  // ── 抓 API 資料 ───────────────────────────────
+  useEffect(() => {
+    const fetchTalents = async () => {
+      try {
+        setIsLoading(true);
+        const skip = (currentPage - 1) * itemsPerPage;
+        const res = await fetch(`/api/v1/talents?skip=${skip}&limit=${itemsPerPage}`);
+        if (!res.ok) throw new Error("載入失敗");
+
+        const data = await res.json();
+
+        const mapped: TalentListItem[] = (data.data ?? []).map((u: any) => {
+          const stats = u.freelancer_stats ?? {};
+          const skills = (u.user_skills ?? [])
+            .map((us: any) => ({
+              name: us.skills?.name ?? "",
+              category: us.skills?.category ?? "framework",
+            }))
+            .filter((s: any) => s.name);
+
+          return {
+            id: u.id,
+            displayName: u.display_name ?? "未命名",
+            location: u.location ?? null,
+            availability: u.service_settings?.availability ?? null,
+            skills,
+            onTimeRate: stats.on_time_rate
+              ? Math.round(Number(stats.on_time_rate) * 100)
+              : 0,
+            firstPassRate: stats.first_pass_rate
+              ? Math.round(Number(stats.first_pass_rate) * 100)
+              : 0,
+            completedProjects: stats.completed_projects ?? 0,
+            averageRating: u.average_rating ?? null,
+            totalReviews: u.total_reviews ?? 0,
+          };
+        });
+
+        setTalents(mapped);
+        setTotal(data.total ?? mapped.length);
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchTalents();
+  }, [currentPage]);
 
   const handleClearFilters = () => {
     setSearchValue("");
-    setRoleValue("all");
-    setSelectedSkills([]);
+    setAvailabilityValue("all");
+    setCurrentPage(1);
   };
 
-  // Filter logic
+  // ── 前端 filter（search + availability）────────
   const filteredTalents = talents.filter((talent) => {
-    if (searchValue && !talent.displayName.toLowerCase().includes(searchValue.toLowerCase())) {
+    if (
+      searchValue &&
+      !talent.displayName.toLowerCase().includes(searchValue.toLowerCase())
+    ) {
       return false;
     }
-    if (roleValue !== "all" && talent.role !== roleValue) {
+    if (availabilityValue !== "all" && talent.availability !== availabilityValue) {
       return false;
-    }
-    if (selectedSkills.length > 0) {
-      const hasSkill = selectedSkills.some((skill) =>
-        talent.skills.includes(skill)
-      );
-      if (!hasSkill) return false;
     }
     return true;
   });
 
-  // Sort logic
+  // ── 前端排序 ──────────────────────────────────
   const sortedTalents = [...filteredTalents].sort((a, b) => {
     switch (sortValue) {
-      case "rank_high":
-        return rankOrder.indexOf(b.rankTier) - rankOrder.indexOf(a.rankTier);
       case "ontime_high":
         return b.onTimeRate - a.onTimeRate;
       case "projects_high":
         return b.completedProjects - a.completedProjects;
       default:
-        // Recommended: sort by rating then rank
-        if (b.averageRating !== a.averageRating) {
-          return b.averageRating - a.averageRating;
-        }
-        return rankOrder.indexOf(b.rankTier) - rankOrder.indexOf(a.rankTier);
+        // recommended: 評分優先
+        return (b.averageRating ?? 0) - (a.averageRating ?? 0);
     }
   });
 
-  // Pagination
-  const totalPages = Math.ceil(sortedTalents.length / itemsPerPage);
-  const paginatedTalents = sortedTalents.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
-
-  const activeFiltersCount =
-    (roleValue !== "all" ? 1 : 0) + selectedSkills.length;
+  const totalPages = Math.ceil(total / itemsPerPage);
+  const activeFiltersCount = availabilityValue !== "all" ? 1 : 0;
 
   return (
     <ExploreLayout>
@@ -246,25 +149,22 @@ export default function ExploreTalents() {
         <div className="container-tight py-8">
           <h1 className="text-h1 text-gray-900 mb-2">探索人才</h1>
           <p className="text-body-lg text-gray-600">
-            {filteredTalents.length} 位專業接案者等你挖掘
+            {isLoading ? "載入中..." : `${total} 位專業接案者等你挖掘`}
           </p>
         </div>
       </div>
 
       {/* Filter Bar */}
       <FilterBar
-        searchPlaceholder="搜尋人才姓名或技能..."
+        searchPlaceholder="搜尋人才姓名..."
         searchValue={searchValue}
-        onSearchChange={setSearchValue}
+        onSearchChange={(v) => { setSearchValue(v); setCurrentPage(1); }}
         sortOptions={sortOptions}
         sortValue={sortValue}
         onSortChange={setSortValue}
-        categoryOptions={roleOptions}
-        categoryValue={roleValue}
-        onCategoryChange={setRoleValue}
-        skillOptions={skillOptions}
-        selectedSkills={selectedSkills}
-        onSkillsChange={setSelectedSkills}
+        categoryOptions={availabilityOptions}
+        categoryValue={availabilityValue}
+        onCategoryChange={(v) => { setAvailabilityValue(v); setCurrentPage(1); }}
         activeFiltersCount={activeFiltersCount}
         onClearFilters={handleClearFilters}
       />
@@ -273,22 +173,38 @@ export default function ExploreTalents() {
       <div className="container-tight py-8">
         {isLoading ? (
           <CardGridSkeleton count={8} type="talent" />
-        ) : paginatedTalents.length === 0 ? (
+        ) : error ? (
+          <p className="text-center text-gray-500 py-20">{error}</p>
+        ) : sortedTalents.length === 0 ? (
           <EmptyState onClearFilters={handleClearFilters} />
         ) : (
           <>
             <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mb-8">
-              {paginatedTalents.map((talent) => (
-                <TalentCard key={talent.id} {...talent} />
+              {sortedTalents.map((talent) => (
+                <TalentCard
+                  key={talent.id}
+                  id={talent.id}
+                  userId={talent.id}
+                  displayName={talent.displayName}
+                  location={talent.location ?? ""}
+                  skills={talent.skills.map((s) => s.name)}
+                  onTimeRate={talent.onTimeRate}
+                  firstPassRate={talent.firstPassRate}
+                  completedProjects={talent.completedProjects}
+                  averageRating={talent.averageRating ?? 0}
+                  totalReviews={talent.totalReviews}
+                  isAvailable={talent.availability === "available"}
+                  // [未啟用] 待 rank 系統實作後加回
+                  // rankTier={talent.rankTier}
+                  // role={talent.role}
+                />
               ))}
             </div>
 
-            {/* CTA Banner */}
             <div className="mb-8">
               <CTABanner type="talents" />
             </div>
 
-            {/* Pagination */}
             {totalPages > 1 && (
               <Pagination>
                 <PaginationContent>

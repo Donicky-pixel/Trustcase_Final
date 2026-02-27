@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,15 +11,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Upload } from "lucide-react";
+import { Upload, Loader2 } from "lucide-react";
 import type { ExtendedProfile, FreelancerRole } from "@/types/profile";
-import { freelancerRoleLabels } from "@/types/profile";
+
+const BACKEND_URL = "/api/v1";
+
+interface RoleOption {
+  id: number;
+  name: string;
+}
 
 interface BasicInfoTabProps {
   profile: ExtendedProfile | null;
   freelancerRole: FreelancerRole | null;
-  // 🛠️ 擴充 onSave 型別，讓外層可以接收到實體檔案 (avatar_file)
-  onSave: (data: Partial<ExtendedProfile> & { freelancer_role?: FreelancerRole, avatar_file?: File }) => void;
+  isFreelancer: boolean;
+  onSave: (data: Partial<ExtendedProfile> & { freelancer_role?: FreelancerRole }) => void;
   isSaving: boolean;
 }
 
@@ -30,15 +36,84 @@ const locations = [
   "台東縣", "澎湖縣", "金門縣", "連江縣", "海外"
 ];
 
-export function BasicInfoTab({ profile, freelancerRole, onSave, isSaving }: BasicInfoTabProps) {
+export function BasicInfoTab({ profile, freelancerRole, isFreelancer, onSave, isSaving }: BasicInfoTabProps) {
   const [displayName, setDisplayName] = useState(profile?.display_name || "");
   const [bio, setBio] = useState(profile?.bio || "");
   const [phone, setPhone] = useState(profile?.phone || "");
   const [location, setLocation] = useState(profile?.location || "");
-  const [role, setRole] = useState<FreelancerRole>(freelancerRole || "fullstack");
+  const [role, setRole] = useState<string>(freelancerRole || "");
+  const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || "");
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // ── 從 API 抓專業角色選項 ─────────────────────
+  const [roleOptions, setRoleOptions] = useState<RoleOption[]>([]);
+
+  useEffect(() => {
+    const fetchRoleOptions = async () => {
+      try {
+        const res = await fetch(`${BACKEND_URL}/skills?category=professional_role`);
+        if (res.ok) {
+          const data: RoleOption[] = await res.json();
+          setRoleOptions(data.map((s) => ({ id: s.id, name: s.name.trim() })));
+        }
+      } catch (err) {
+        console.error("抓取專業角色失敗:", err);
+      }
+    };
+    fetchRoleOptions();
+  }, []);
+
+  useEffect(() => {
+    if (freelancerRole) setRole(freelancerRole);
+  }, [freelancerRole]);
+
+  useEffect(() => {
+    if (profile) {
+      setDisplayName(profile.display_name || "");
+      setBio(profile.bio || "");
+      setPhone(profile.phone || "");
+      setLocation(profile.location || "");
+      setAvatarUrl(profile.avatar_url || "");
+    }
+  }, [profile]);
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !profile?.id) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert("檔案大小不能超過 5MB");
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch(`${BACKEND_URL}/upload/avatar/${profile.id}`, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || "上傳失敗");
+      }
+
+      const data = await res.json();
+      setAvatarUrl(data.avatar_url);
+    } catch (err: any) {
+      alert(err.message || "上傳失敗，請稍後再試");
+    } finally {
+      setIsUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
   // ✅ 新增：處理檔案選擇與預覽的狀態
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  // const fileInputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(profile?.avatar_url || null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
@@ -66,8 +141,7 @@ export function BasicInfoTab({ profile, freelancerRole, onSave, isSaving }: Basi
       bio,
       phone,
       location,
-      freelancer_role: role,
-      avatar_file: selectedFile || undefined, // 將選中的檔案一起傳出去
+      freelancer_role: role as FreelancerRole,
     });
   };
 
@@ -77,30 +151,43 @@ export function BasicInfoTab({ profile, freelancerRole, onSave, isSaving }: Basi
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Avatar Section */}
       <div className="flex items-start gap-6">
-        <Avatar className="w-24 h-24 border border-gray-100 shadow-sm">
-          {/* ✅ 改用 previewUrl，這樣選完照片會立刻顯示預覽 */}
-          <AvatarImage src={previewUrl || undefined} className="object-cover" />
-          <AvatarFallback className="text-2xl bg-primary-100 text-primary-600">
-            {userInitial.toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
+        <div className="relative">
+          <Avatar className="w-24 h-24">
+            <AvatarImage src={avatarUrl || undefined} />
+            <AvatarFallback className="text-2xl bg-primary-100 text-primary-600">
+              {userInitial.toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          {isUploadingAvatar && (
+            <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center">
+              <Loader2 className="w-6 h-6 text-white animate-spin" />
+            </div>
+          )}
+        </div>
         <div>
-          {/* ✅ 隱藏的檔案上傳元件 */}
           <input
-            type="file"
             ref={fileInputRef}
-            onChange={handleFileChange}
-            accept="image/jpeg, image/png, image/webp"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
             className="hidden"
+            onChange={handleAvatarChange}
           />
-          {/* ✅ 觸發檔案選擇的按鈕 */}
-          <Button type="button" variant="outline" size="sm" onClick={handleButtonClick}>
-            <Upload size={16} className="mr-2" />
-            更換頭像
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isUploadingAvatar}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {isUploadingAvatar ? (
+              <><Loader2 size={16} className="mr-2 animate-spin" />上傳中...</>
+            ) : (
+              <><Upload size={16} className="mr-2" />更換頭像</>
+            )}
           </Button>
           <p className="text-xs text-gray-500 mt-2">
             建議尺寸：200x200px<br />
-            支援格式：JPG, PNG, WebP
+            支援格式：JPG, PNG, WebP（最大 5MB）
           </p>
         </div>
       </div>
@@ -119,20 +206,20 @@ export function BasicInfoTab({ profile, freelancerRole, onSave, isSaving }: Basi
         />
       </div>
 
-      {/* Professional Role (for freelancers) */}
-      {profile?.role === "freelancer" && (
+      {/* Professional Role — 從資料庫抓 */}
+      {isFreelancer && (
         <div className="space-y-2">
           <Label htmlFor="role">
             專業角色 <span className="text-red-500">*</span>
           </Label>
-          <Select value={role} onValueChange={(v) => setRole(v as FreelancerRole)}>
+          <Select value={role} onValueChange={setRole}>
             <SelectTrigger>
               <SelectValue placeholder="選擇角色" />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(freelancerRoleLabels).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
+              {roleOptions.map((opt) => (
+                <SelectItem key={opt.id} value={opt.name}>
+                  {opt.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -177,17 +264,11 @@ export function BasicInfoTab({ profile, freelancerRole, onSave, isSaving }: Basi
             （僅對成交案主/接案者可見）
           </span>
         </h3>
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>Email</Label>
-            <Input
-              value={profile?.email || ""}
-              disabled
-              className="bg-gray-50 text-gray-500"
-            />
+            <Input value={profile?.email || ""} disabled className="bg-gray-50" />
           </div>
-
           <div className="space-y-2">
             <Label htmlFor="phone">電話</Label>
             <Input

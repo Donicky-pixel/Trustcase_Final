@@ -1,0 +1,21 @@
+[project]
+name = "trustcase"
+version = "0.1.0"
+description = "TrustCase Project with FastAPI Backend"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "boto3>=1.42.57",
+    "fastapi>=0.133.1",
+    "pydantic>=2.12.5",
+    "pydantic-settings>=2.13.1",
+    "supabase>=2.28.0",
+    "svix>=1.86.0",
+    "uvicorn>=0.41.0",
+]
+
+[tool.uv.workspace]
+members = [
+    "trustcase",
+    "app",
+]
