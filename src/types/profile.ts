@@ -64,9 +64,10 @@ export interface PortfolioItem {
 export interface UserSkill {
   id: string;
   user_id: string;
-  category: "language" | "framework" | "domain"  ;
+  category: "language" | "framework" | "domain" | "professional_role";
   skill_name: string;
   created_at: string;
+  skill_id: string;
 }
 
 // Service Settings
@@ -252,18 +253,18 @@ export function getNextRankTier(current: RankTier): RankTier | null {
 export function calculateRankProgress(tier: RankTier, points: number): number {
   const nextTier = getNextRankTier(tier);
   if (!nextTier) return 100;
-  
+
   const currentThreshold = rankTierThresholds[tier];
   const nextThreshold = rankTierThresholds[nextTier];
   const range = nextThreshold - currentThreshold;
   const progress = points - currentThreshold;
-  
+
   return Math.min(100, Math.max(0, Math.round((progress / range) * 100)));
 }
 
 export function calculatePointsToNextTier(tier: RankTier, points: number): number {
   const nextTier = getNextRankTier(tier);
   if (!nextTier) return 0;
-  
+
   return Math.max(0, rankTierThresholds[nextTier] - points);
 }
