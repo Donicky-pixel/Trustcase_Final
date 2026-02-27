@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProfileLayoutAuth } from "@/components/profile/ProfileLayoutAuth";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+// 1. 替換 import (刪除舊的 supabase，引入新的 useSupabase)
+import { useSupabase } from "@/hooks/useSupabase";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +32,9 @@ import type {
 import { profileVisibilityLabels, contactVisibilityLabels } from "@/types/profile";
 
 export default function ProfileSettings() {
+  // 2. 在元件的最上方呼叫 Hook
+  const supabase = useSupabase();
+
   const { user, isLoading: authLoading } = useAuth(true);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -68,7 +72,8 @@ export default function ProfileSettings() {
     if (user?.id) {
       fetchSettings();
     }
-  }, [user?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, supabase]);
 
   const fetchSettings = async () => {
     if (!user?.id) return;
@@ -161,6 +166,8 @@ export default function ProfileSettings() {
     setIsSaving(true);
 
     try {
+      // 注意：如果您完全切換到 Clerk，這裡更改密碼的邏輯可能需要改用 Clerk 的 API
+      // 目前保留 supabase 寫法，但後續可能需要評估
       const { error } = await supabase.auth.updateUser({
         password: newPassword,
       });

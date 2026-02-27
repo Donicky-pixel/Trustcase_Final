@@ -1,3 +1,4 @@
+import { Logo } from "@/components/brand/Logo";
 import { Link } from "react-router-dom";
 
 const footerLinks = {
@@ -32,15 +33,13 @@ export function Footer() {
   return (
     <footer className="bg-gray-900 text-gray-300">
       <div className="container-tight section-padding">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 lg:gap-12">
           {/* Brand */}
           <div className="lg:col-span-2">
-            <Link to="/" className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 bg-primary-500 rounded-lg flex items-center justify-center">
-                <span className="text-primary-foreground font-bold text-lg">T</span>
-              </div>
-              <span className="font-bold text-xl text-white">TrustCase</span>
+            <Link to="/" className="flex items-center mb-8">
+              <Logo height={300} />
             </Link>
+
             <p className="text-body-sm text-gray-400 max-w-xs">
               讓外包更安心 — 台灣首個以履約保障為核心的軟體外包平台
             </p>

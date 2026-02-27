@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { CommunityLayout } from "@/components/community/CommunityLayout";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+// 1. 替換 import (刪除舊的 supabase，引入新的 useSupabase)
+import { useSupabase } from "@/hooks/useSupabase";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +13,9 @@ import { socialLinks } from "@/types/community";
 import type { CommunityEvent } from "@/types/community";
 
 export default function CommunitySocial() {
+  // 2. 在元件的最上方呼叫 Hook
+  const supabase = useSupabase();
+
   const { isLoading: authLoading } = useAuth(true);
   const [events, setEvents] = useState<CommunityEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -37,7 +41,7 @@ export default function CommunitySocial() {
     }
 
     fetchEvents();
-  }, []);
+  }, [supabase]); // 將 supabase 加入 dependency array
 
   if (authLoading || isLoading) {
     return (

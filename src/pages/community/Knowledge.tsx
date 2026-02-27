@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CommunityLayout } from "@/components/community/CommunityLayout";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+// 1. 替換 import (刪除舊的 supabase，引入新的 useSupabase)
+import { useSupabase } from "@/hooks/useSupabase";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,9 @@ import { useToast } from "@/hooks/use-toast";
 const categories: KnowledgeCategory[] = ["入門指南", "發案流程", "接案流程", "金流相關", "爭議處理", "帳號設定"];
 
 export default function CommunityKnowledge() {
+  // 2. 在元件的最上方呼叫 Hook
+  const supabase = useSupabase();
+
   const { user, isLoading: authLoading } = useAuth(true);
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -60,7 +64,7 @@ export default function CommunityKnowledge() {
     }
 
     fetchArticles();
-  }, []);
+  }, [supabase]); // 將 supabase 加入 dependency array
 
   // Check user feedback when article changes
   useEffect(() => {
@@ -78,7 +82,7 @@ export default function CommunityKnowledge() {
     }
 
     checkFeedback();
-  }, [user, selectedArticle]);
+  }, [user, selectedArticle, supabase]); // 將 supabase 加入 dependency array
 
   const handleArticleClick = (article: KnowledgeArticle) => {
     setSelectedArticle(article);

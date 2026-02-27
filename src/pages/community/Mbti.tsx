@@ -4,7 +4,8 @@ import { MbtiIntro } from "@/components/community/mbti/MbtiIntro";
 import { MbtiQuestion } from "@/components/community/mbti/MbtiQuestion";
 import { MbtiResult } from "@/components/community/mbti/MbtiResult";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+// 1. 替換 import (刪除舊的 supabase，引入新的 useSupabase)
+import { useSupabase } from "@/hooks/useSupabase";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MbtiQuestion as MbtiQuestionType, MbtiType } from "@/types/community";
@@ -12,6 +13,9 @@ import type { MbtiQuestion as MbtiQuestionType, MbtiType } from "@/types/communi
 type TestPhase = "intro" | "testing" | "result";
 
 export default function CommunityMbti() {
+  // 2. 在元件的最上方呼叫 Hook
+  const supabase = useSupabase();
+
   const { user, isLoading: authLoading } = useAuth(true);
   const { toast } = useToast();
   
@@ -79,7 +83,7 @@ export default function CommunityMbti() {
     }
 
     fetchData();
-  }, [user, toast]);
+  }, [user, toast, supabase]); // 將 supabase 加入 dependency array
 
   const handleStart = async () => {
     if (!user) return;

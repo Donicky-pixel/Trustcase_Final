@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,14 +11,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Upload, User } from "lucide-react";
+import { Upload } from "lucide-react";
 import type { ExtendedProfile, FreelancerRole } from "@/types/profile";
 import { freelancerRoleLabels } from "@/types/profile";
 
 interface BasicInfoTabProps {
   profile: ExtendedProfile | null;
   freelancerRole: FreelancerRole | null;
-  onSave: (data: Partial<ExtendedProfile> & { freelancer_role?: FreelancerRole }) => void;
+  // 🛠️ 擴充 onSave 型別，讓外層可以接收到實體檔案 (avatar_file)
+  onSave: (data: Partial<ExtendedProfile> & { freelancer_role?: FreelancerRole, avatar_file?: File }) => void;
   isSaving: boolean;
 }
 
@@ -36,6 +37,28 @@ export function BasicInfoTab({ profile, freelancerRole, onSave, isSaving }: Basi
   const [location, setLocation] = useState(profile?.location || "");
   const [role, setRole] = useState<FreelancerRole>(freelancerRole || "fullstack");
 
+  // ✅ 新增：處理檔案選擇與預覽的狀態
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(profile?.avatar_url || null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  // 當使用者在資料夾選好檔案時觸發
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // 1. 儲存實體檔案準備上傳
+      setSelectedFile(file);
+      // 2. 產生本地預覽網址，讓畫面即時更新
+      const objectUrl = URL.createObjectURL(file);
+      setPreviewUrl(objectUrl);
+    }
+  };
+
+  // 點擊「更換頭像」按鈕時，觸發隱藏的 input
+  const handleButtonClick = () => {
+    fileInputRef.current?.click();
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSave({
@@ -44,6 +67,7 @@ export function BasicInfoTab({ profile, freelancerRole, onSave, isSaving }: Basi
       phone,
       location,
       freelancer_role: role,
+      avatar_file: selectedFile || undefined, // 將選中的檔案一起傳出去
     });
   };
 
@@ -53,20 +77,30 @@ export function BasicInfoTab({ profile, freelancerRole, onSave, isSaving }: Basi
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Avatar Section */}
       <div className="flex items-start gap-6">
-        <Avatar className="w-24 h-24">
-          <AvatarImage src={profile?.avatar_url || undefined} />
+        <Avatar className="w-24 h-24 border border-gray-100 shadow-sm">
+          {/* ✅ 改用 previewUrl，這樣選完照片會立刻顯示預覽 */}
+          <AvatarImage src={previewUrl || undefined} className="object-cover" />
           <AvatarFallback className="text-2xl bg-primary-100 text-primary-600">
             {userInitial.toUpperCase()}
           </AvatarFallback>
         </Avatar>
         <div>
-          <Button type="button" variant="outline" size="sm">
+          {/* ✅ 隱藏的檔案上傳元件 */}
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            accept="image/jpeg, image/png, image/webp"
+            className="hidden"
+          />
+          {/* ✅ 觸發檔案選擇的按鈕 */}
+          <Button type="button" variant="outline" size="sm" onClick={handleButtonClick}>
             <Upload size={16} className="mr-2" />
             更換頭像
           </Button>
           <p className="text-xs text-gray-500 mt-2">
             建議尺寸：200x200px<br />
-            支援格式：JPG, PNG
+            支援格式：JPG, PNG, WebP
           </p>
         </div>
       </div>
@@ -150,7 +184,7 @@ export function BasicInfoTab({ profile, freelancerRole, onSave, isSaving }: Basi
             <Input
               value={profile?.email || ""}
               disabled
-              className="bg-gray-50"
+              className="bg-gray-50 text-gray-500"
             />
           </div>
           

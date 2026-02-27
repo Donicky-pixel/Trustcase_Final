@@ -2,7 +2,8 @@ import { useRef } from "react";
 import { useState, useEffect } from "react";
 import { ProfileLayoutAuth } from "@/components/profile/ProfileLayoutAuth";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+// 1. 替換 import (刪除舊的 supabase，引入新的 useSupabase)
+import { useSupabase } from "@/hooks/useSupabase";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -21,6 +22,9 @@ import type { KycVerification, IdDocumentType, KycStatus } from "@/types/profile
 import { kycStatusLabels, idDocumentTypeLabels } from "@/types/profile";
 
 export default function ProfileKyc() {
+  // 2. 在元件的最上方呼叫 Hook
+  const supabase = useSupabase();
+
   const { user, isLoading: authLoading } = useAuth(true);
   const [kyc, setKyc] = useState<KycVerification | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -28,48 +32,48 @@ export default function ProfileKyc() {
   const [documentType, setDocumentType] = useState<IdDocumentType>("national_id");
 
   // 檔案 state
-const [frontFile, setFrontFile] = useState<File | null>(null);
-const [backFile, setBackFile] = useState<File | null>(null);
-const [selfieFile, setSelfieFile] = useState<File | null>(null);
+  const [frontFile, setFrontFile] = useState<File | null>(null);
+  const [backFile, setBackFile] = useState<File | null>(null);
+  const [selfieFile, setSelfieFile] = useState<File | null>(null);
 
-// 三個 input 的 ref
-const frontInputRef = useRef<HTMLInputElement | null>(null);
-const backInputRef = useRef<HTMLInputElement | null>(null);
-const selfieInputRef = useRef<HTMLInputElement | null>(null);
+  // 三個 input 的 ref
+  const frontInputRef = useRef<HTMLInputElement | null>(null);
+  const backInputRef = useRef<HTMLInputElement | null>(null);
+  const selfieInputRef = useRef<HTMLInputElement | null>(null);
 
-const openFilePicker = (which: "front" | "back" | "selfie") => {
-  if (which === "front") frontInputRef.current?.click();
-  if (which === "back") backInputRef.current?.click();
-  if (which === "selfie") selfieInputRef.current?.click();
-};
-
-const onPickFile =
-  (which: "front" | "back" | "selfie") =>
-  (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
-    if (!file) return;
-
-    // 只允許圖片（你也可以移除這段）
-    if (!file.type.startsWith("image/")) {
-      toast.error("請選擇圖片檔（jpg/png）");
-      e.target.value = "";
-      return;
-    }
-
-    if (which === "front") setFrontFile(file);
-    if (which === "back") setBackFile(file);
-    if (which === "selfie") setSelfieFile(file);
-
-    // 允許再次選同一個檔案也能觸發 onChange
-    e.target.value = "";
+  const openFilePicker = (which: "front" | "back" | "selfie") => {
+    if (which === "front") frontInputRef.current?.click();
+    if (which === "back") backInputRef.current?.click();
+    if (which === "selfie") selfieInputRef.current?.click();
   };
 
+  const onPickFile =
+    (which: "front" | "back" | "selfie") =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0] ?? null;
+      if (!file) return;
+
+      // 只允許圖片（你也可以移除這段）
+      if (!file.type.startsWith("image/")) {
+        toast.error("請選擇圖片檔（jpg/png）");
+        e.target.value = "";
+        return;
+      }
+
+      if (which === "front") setFrontFile(file);
+      if (which === "back") setBackFile(file);
+      if (which === "selfie") setSelfieFile(file);
+
+      // 允許再次選同一個檔案也能觸發 onChange
+      e.target.value = "";
+    };
 
   useEffect(() => {
     if (user?.id) {
       fetchKycStatus();
     }
-  }, [user?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, supabase]);
 
   const fetchKycStatus = async () => {
     if (!user?.id) return;

@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { ProfileLayoutAuth } from "@/components/profile/ProfileLayoutAuth";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+// 1. 替換 import
+import { useSupabase } from "@/hooks/useSupabase";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Loader2, TrendingUp, TrendingDown, Target } from "lucide-react";
@@ -25,6 +26,9 @@ interface RankEntry {
 }
 
 export default function ProfileLeaderboard() {
+  // 2. 在元件的最上方呼叫 Hook
+  const supabase = useSupabase();
+
   const { user, profile, isLoading: authLoading } = useAuth(true);
   const [isLoading, setIsLoading] = useState(true);
   const [globalRank, setGlobalRank] = useState(42);
@@ -50,7 +54,8 @@ export default function ProfileLeaderboard() {
     } else if (user?.id) {
       setIsLoading(false);
     }
-  }, [user?.id, profile?.role]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, profile?.role, supabase]);
 
   const fetchRankData = async () => {
     if (!user?.id) return;

@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+// 1. 引入 Clerk 的工具
+import { SignedIn, SignedOut, UserButton } from "@clerk/clerk-react";
 
 const navLinks = [
   { label: "探索案件", href: "/projects" },
@@ -56,14 +58,24 @@ export function Header() {
             ))}
           </nav>
 
-          {/* Desktop CTA */}
+          {/* Desktop CTA - 加入 Clerk 的驗證判斷 */}
           <div className="hidden lg:flex items-center gap-3">
-            <Button variant="ghost" asChild>
-              <Link to="/auth/login">登入</Link>
-            </Button>
-            <Button variant="default" asChild>
-              <Link to="/auth/register">免費註冊</Link>
-            </Button>
+            <SignedOut>
+              {/* 未登入顯示：登入 / 註冊 */}
+              <Button variant="ghost" asChild>
+                <Link to="/auth/login">登入</Link>
+              </Button>
+              <Button variant="default" asChild>
+                <Link to="/auth/register">免費註冊</Link>
+              </Button>
+            </SignedOut>
+            <SignedIn>
+              {/* 已登入顯示：控制台按鈕與使用者選單 */}
+              <Button variant="outline" asChild className="mr-2">
+                 <Link to="/dashboard">控制台</Link>
+              </Button>
+              <UserButton afterSignOutUrl="/" />
+            </SignedIn>
           </div>
 
           {/* Mobile Menu Button */}
@@ -77,7 +89,7 @@ export function Header() {
         </div>
       </div>
 
-      {/* Mobile Menu */}
+      {/* Mobile Menu - 同步加入 Clerk 的驗證判斷 */}
       {isMobileMenuOpen && (
         <div className="lg:hidden bg-background border-t border-gray-200 animate-fade-in">
           <div className="container-tight py-4">
@@ -94,12 +106,23 @@ export function Header() {
               ))}
             </nav>
             <div className="flex flex-col gap-3 mt-4 pt-4 border-t border-gray-200">
-              <Button variant="ghost" className="w-full justify-center" asChild>
-                <Link to="/auth/login">登入</Link>
-              </Button>
-              <Button variant="default" className="w-full justify-center" asChild>
-                <Link to="/auth/register">免費註冊</Link>
-              </Button>
+              <SignedOut>
+                <Button variant="ghost" className="w-full justify-center" asChild>
+                  <Link to="/auth/login">登入</Link>
+                </Button>
+                <Button variant="default" className="w-full justify-center" asChild>
+                  <Link to="/auth/register">免費註冊</Link>
+                </Button>
+              </SignedOut>
+              <SignedIn>
+                <div className="flex items-center justify-between px-4">
+                  <span className="text-gray-600 font-medium">我的帳號</span>
+                  <UserButton afterSignOutUrl="/" />
+                </div>
+                <Button variant="outline" className="w-full justify-center mt-2" asChild>
+                   <Link to="/dashboard">前往控制台</Link>
+                </Button>
+              </SignedIn>
             </div>
           </div>
         </div>

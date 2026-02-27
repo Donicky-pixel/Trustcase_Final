@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { CommunityLayout } from "@/components/community/CommunityLayout";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+// 1. 替換 import (刪除舊的 supabase，引入新的 useSupabase)
+import { useSupabase } from "@/hooks/useSupabase";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +21,9 @@ const contentTypeIcons: Record<string, React.ReactNode> = {
 };
 
 export default function CommunityLearning() {
+  // 2. 在元件的最上方呼叫 Hook
+  const supabase = useSupabase();
+
   const { isLoading: authLoading } = useAuth(true);
   const [resources, setResources] = useState<LearningResource[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<LearningCategory | "all">("all");
@@ -46,7 +50,7 @@ export default function CommunityLearning() {
     }
 
     fetchResources();
-  }, []);
+  }, [supabase]); // 將 supabase 加入 dependency array
 
   const filteredResources = selectedCategory === "all" 
     ? resources 
