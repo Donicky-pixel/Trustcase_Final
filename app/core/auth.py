@@ -36,16 +36,21 @@ def verify_clerk_token(credentials: HTTPAuthorizationCredentials = Security(secu
             signing_key.key,
             algorithms=["RS256"],
             # If you want to verify audience (aud), pass audience="YOUR_AUDIENCE"
-            options={"verify_aud": False}
+            options={"verify_aud": False},
+            leeway=60
         )
         
         return payload
         
     except jwt.PyJWKClientError as e:
+        print(f"--- DEBUG AUTH ERROR: JWK Client Error --- {str(e)}")
         raise HTTPException(status_code=401, detail=f"JWK Client Error: {str(e)}")
     except jwt.ExpiredSignatureError:
+        print("--- DEBUG AUTH ERROR: Token has expired ---")
         raise HTTPException(status_code=401, detail="Token has expired")
     except jwt.DecodeError as e:
+        print(f"--- DEBUG AUTH ERROR: Invalid Token --- {str(e)}")
         raise HTTPException(status_code=401, detail=f"Invalid Token: {str(e)}")
     except Exception as e:
+        print(f"--- DEBUG AUTH ERROR: Unauthorized --- Type: {type(e).__name__}, Msg: {str(e)}")
         raise HTTPException(status_code=401, detail=f"Unauthorized: {str(e)}")
