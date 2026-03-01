@@ -43,14 +43,14 @@ export default function ProfileEdit() {
     handleUpdatePortfolioItem,
     handleDeletePortfolioItem,
     handleSaveServiceSettings
-  } = useProfileEdit(user?.id, profile?.role);
+  } = useProfileEdit(profile?.id, profile?.role);
 
   useEffect(() => {
-    if (user?.id) {
-      console.log("🔥 目前登入的 User ID:", user.id);
+    if (profile?.id) {
+      console.log("🔥 目前登入的 User ID:", profile.id);
       fetchProfileData();
     }
-  }, [user?.id, fetchProfileData]);
+  }, [profile?.id, fetchProfileData]);
 
   if (authLoading || isLoading) {
     return (
@@ -92,7 +92,7 @@ export default function ProfileEdit() {
             <TabsContent value="skills">
               <SkillsTab
                 skills={skills}
-                experienceLevel={extendedProfile?.experience_level || null}
+                experienceLevel={serviceSettings?.experience_level || null}
                 onAddSkill={handleAddSkill}
                 onRemoveSkill={handleRemoveSkill}
                 onUpdateExperience={handleUpdateExperience}

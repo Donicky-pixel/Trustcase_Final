@@ -18,12 +18,15 @@ import {
   Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface DashboardSidebarProps {
   isCollapsed: boolean;
   onToggle: () => void;
   onSignOut: () => void;
   displayName?: string | null;
+  userRole?: string | null;
+  avatarUrl?: string | null;
 }
 
 type Role = "client" | "freelancer";
@@ -48,9 +51,11 @@ export function DashboardSidebar({
   onToggle,
   onSignOut,
   displayName,
+  userRole,
+  avatarUrl,
 }: DashboardSidebarProps) {
   const location = useLocation();
-  const role = (localStorage.getItem("role") as Role) ?? "client";
+  const role = (userRole as Role) || "client";
 
   const filteredMainNavItems = mainNavItems.filter((item) => item.roles.includes(role));
 
@@ -133,9 +138,12 @@ export function DashboardSidebar({
       {/* 🛠️ User Section 修正區 */}
       <div className="border-t border-gray-100 p-4 bg-gray-50/50">
         <div className={cn("flex items-center gap-3", isCollapsed && "justify-center")}>
-          <div className="w-9 h-9 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0 overflow-hidden border border-primary-200">
-            <User size={18} className="text-primary-600" />
-          </div>
+          <Avatar className="w-9 h-9 border border-gray-200">
+            <AvatarImage src={avatarUrl || undefined} className="object-cover" />
+            <AvatarFallback className="bg-primary-100 text-primary-600 font-semibold">
+              {(displayName || "U").charAt(0).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
           {!isCollapsed && (
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">

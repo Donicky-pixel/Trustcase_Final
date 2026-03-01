@@ -48,24 +48,24 @@ export default function ProfileLeaderboard() {
   ]);
 
   useEffect(() => {
-    if (user?.id && profile?.role === "freelancer") {
+    if (profile?.id && profile?.role === "freelancer") {
       fetchRankData();
-    } else if (user?.id) {
+    } else if (profile?.id) {
       setIsLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, profile?.role, supabase]);
+  }, [profile?.id, profile?.role, supabase]);
 
   const fetchRankData = async () => {
-    if (!user?.id) return;
+    if (!profile?.id) return;
     setIsLoading(true);
 
     try {
       const { data: freelancerData } = await supabase
-        .from("freelancer_profiles")
+        .from("freelancer_stats")
         .select("rank_tier, role")
-        .eq("user_id", user.id)
-        .single();
+        .eq("user_id", profile.id)
+        .maybeSingle();
 
       if (freelancerData) {
         setMyTier((freelancerData.rank_tier as RankTier) || "iron");

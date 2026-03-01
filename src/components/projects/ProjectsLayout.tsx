@@ -21,7 +21,7 @@ export function ProjectsLayout({
   const { user, profile, isLoading, signOut } = useAuth(true);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
-  const displayName = profile?.display_name || user?.email?.split("@")[0] || null;
+  const displayName = profile?.display_name || user?.fullName || user?.emailAddresses?.[0]?.emailAddress?.split("@")[0] || null;
 
   if (isLoading) {
     return (
@@ -43,6 +43,7 @@ export function ProjectsLayout({
           onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
           onSignOut={signOut}
           displayName={displayName}
+          userRole={profile?.role}
         />
       </div>
 

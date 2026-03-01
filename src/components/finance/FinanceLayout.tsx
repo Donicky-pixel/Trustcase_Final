@@ -1,11 +1,11 @@
 import { ReactNode, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { 
-  LayoutDashboard, 
-  Receipt, 
-  CreditCard, 
-  FileText 
+import {
+  LayoutDashboard,
+  Receipt,
+  CreditCard,
+  FileText
 } from "lucide-react";
 import { DashboardMobileNav } from "@/components/dashboard/DashboardMobileNav";
 import { DashboardSidebar } from "@/components/dashboard/DashboardSidebar";
@@ -26,7 +26,8 @@ const navItems = [
 export function FinanceLayout({ children, title }: FinanceLayoutProps) {
   const location = useLocation();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const { profile, signOut } = useAuth(true);
+  const { user, profile, signOut } = useAuth(true);
+  const displayName = profile?.display_name || user?.fullName || user?.emailAddresses?.[0]?.emailAddress?.split("@")[0] || null;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -36,7 +37,8 @@ export function FinanceLayout({ children, title }: FinanceLayoutProps) {
           isCollapsed={isSidebarCollapsed}
           onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
           onSignOut={signOut}
-          displayName={profile?.display_name}
+          displayName={displayName}
+          userRole={profile?.role}
         />
       </div>
 

@@ -4,8 +4,8 @@ import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-// 1. 引入 Clerk 的工具
 import { SignedIn, SignedOut, UserButton } from "@clerk/clerk-react";
+import { UserMenu } from "@/components/layout/UserMenu";
 
 const navLinks = [
   { label: "探索案件", href: "/projects" },
@@ -71,10 +71,10 @@ export function Header() {
             </SignedOut>
             <SignedIn>
               {/* 已登入顯示：控制台按鈕與使用者選單 */}
-              <Button variant="outline" asChild className="mr-2">
+              <Button variant="outline" asChild className="mr-4">
                 <Link to="/dashboard">控制台</Link>
               </Button>
-              <UserButton afterSignOutUrl="/" />
+              <UserMenu />
             </SignedIn>
           </div>
 
@@ -117,7 +117,7 @@ export function Header() {
               <SignedIn>
                 <div className="flex items-center justify-between px-4">
                   <span className="text-gray-600 font-medium">我的帳號</span>
-                  <UserButton afterSignOutUrl="/" />
+                  <UserMenu />
                 </div>
                 <Button variant="outline" className="w-full justify-center mt-2" asChild>
                   <Link to="/dashboard">前往控制台</Link>

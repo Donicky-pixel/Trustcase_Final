@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
+import { useAuth } from "@/hooks/useAuth";
 import { User, Shield, BarChart3, Trophy, Settings } from "lucide-react";
 
 interface ProfileLayoutAuthProps {
@@ -24,8 +25,9 @@ const navItems = [
 
 export function ProfileLayoutAuth({ children, title }: ProfileLayoutAuthProps) {
   const location = useLocation();
+  const { profile } = useAuth();
 
-  const role = (localStorage.getItem("role") as Role) ?? "client";
+  const role = (profile?.role as Role) || "client";
   const visibleNavItems = navItems.filter(item => item.roles.includes(role));
 
 

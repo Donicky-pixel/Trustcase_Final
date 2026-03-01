@@ -24,7 +24,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
 
   // 🛠️ 修正邏輯：優先使用資料庫中的 display_name
-  const nameToShow = profile?.display_name || user?.fullName || "載入中...";
+  const nameToShow = profile?.display_name || user?.fullName || user?.emailAddresses?.[0]?.emailAddress?.split("@")[0] || "載入中...";
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -34,8 +34,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           isCollapsed={isSidebarCollapsed}
           onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
           onSignOut={signOut}
-
-          displayName={nameToShow} // 這裡傳入正確的名字
+          displayName={nameToShow}
+          userRole={profile?.role}
+          avatarUrl={profile?.avatar_url}
         />
       </div>
 

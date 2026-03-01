@@ -2,8 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CommunityLayout } from "@/components/community/CommunityLayout";
 import { useAuth } from "@/hooks/useAuth";
-// 1. 替換 import (刪除舊的 supabase，引入新的 useSupabase)
-import { useSupabase } from "@/hooks/useSupabase";
+import { useKnowledgeArticles } from "@/hooks/useKnowledgeArticles";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,22 +13,17 @@ import { Search, ChevronRight, ThumbsUp, ThumbsDown, ArrowLeft, MessageCircle } 
 import { cn } from "@/lib/utils";
 import type { KnowledgeArticle, KnowledgeCategory } from "@/types/community";
 import { knowledgeCategoryLabels } from "@/types/community";
-import { useToast } from "@/hooks/use-toast";
 
 const categories: KnowledgeCategory[] = ["入門指南", "發案流程", "接案流程", "金流相關", "爭議處理", "帳號設定"];
 
 export default function CommunityKnowledge() {
-  // 2. 在元件的最上方呼叫 Hook
-  const supabase = useSupabase();
-  const { user, isLoading: authLoading } = useAuth(true);
-  const { toast } = useToast();
+  const { profile, isLoading: authLoading } = useAuth(true);
+  const { articles, isLoading, getFeedback, submitFeedback } = useKnowledgeArticles(profile?.id);
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [articles, setArticles] = useState<KnowledgeArticle[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<KnowledgeCategory | null>(null);
   const [selectedArticle, setSelectedArticle] = useState<KnowledgeArticle | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
   const [userFeedback, setUserFeedback] = useState<boolean | null>(null);
 
   // Load article from URL
@@ -37,51 +31,15 @@ export default function CommunityKnowledge() {
     const slug = searchParams.get("article");
     if (slug && articles.length > 0) {
       const article = articles.find(a => a.slug === slug);
-      if (article) {
-        setSelectedArticle(article);
-      }
+      if (article) setSelectedArticle(article);
     }
   }, [searchParams, articles]);
 
-  useEffect(() => {
-    async function fetchArticles() {
-      setIsLoading(true);
-      try {
-        const { data, error } = await supabase
-          .from("knowledge_articles")
-          .select("*")
-          .eq("is_published", true)
-          .order("order_index");
-
-        if (error) throw error;
-        setArticles(data || []);
-      } catch (error) {
-        console.error("Error fetching articles:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    fetchArticles();
-  }, [supabase]); // 將 supabase 加入 dependency array
-
   // Check user feedback when article changes
   useEffect(() => {
-    async function checkFeedback() {
-      if (!user || !selectedArticle) return;
-
-      const { data } = await supabase
-        .from("knowledge_article_feedback")
-        .select("is_helpful")
-        .eq("user_id", user.id)
-        .eq("article_id", selectedArticle.id)
-        .maybeSingle();
-
-      setUserFeedback(data?.is_helpful ?? null);
-    }
-
-    checkFeedback();
-  }, [user, selectedArticle, supabase]); // 將 supabase 加入 dependency array
+    if (!profile?.id || !selectedArticle) return;
+    getFeedback(selectedArticle.id).then(val => setUserFeedback(val));
+  }, [profile?.id, selectedArticle, getFeedback]);
 
   const handleArticleClick = (article: KnowledgeArticle) => {
     setSelectedArticle(article);
@@ -94,25 +52,9 @@ export default function CommunityKnowledge() {
   };
 
   const handleFeedback = async (isHelpful: boolean) => {
-    if (!user || !selectedArticle) return;
-
-    try {
-      await supabase
-        .from("knowledge_article_feedback")
-        .upsert({
-          user_id: user.id,
-          article_id: selectedArticle.id,
-          is_helpful: isHelpful,
-        });
-
-      setUserFeedback(isHelpful);
-      toast({
-        title: "感謝你的回饋！",
-        description: isHelpful ? "很高興這篇文章對你有幫助" : "我們會努力改進內容",
-      });
-    } catch (error) {
-      console.error("Error submitting feedback:", error);
-    }
+    if (!selectedArticle) return;
+    const success = await submitFeedback(selectedArticle.id, isHelpful);
+    if (success) setUserFeedback(isHelpful);
   };
 
   const filteredArticles = articles.filter(article => {

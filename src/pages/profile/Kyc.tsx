@@ -24,7 +24,7 @@ import { kycStatusLabels, idDocumentTypeLabels } from "@/types/profile";
 export default function ProfileKyc() {
   // 2. 在元件的最上方呼叫 Hook
   const supabase = useSupabase();
-  const { user, isLoading: authLoading } = useAuth(true);
+  const { user, profile, isLoading: authLoading } = useAuth(true);
   const [kyc, setKyc] = useState<KycVerification | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -68,21 +68,21 @@ export default function ProfileKyc() {
       };
 
   useEffect(() => {
-    if (user?.id) {
+    if (profile?.id) {
       fetchKycStatus();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, supabase]);
+  }, [profile?.id, supabase]);
 
   const fetchKycStatus = async () => {
-    if (!user?.id) return;
+    if (!profile?.id) return;
     setIsLoading(true);
 
     try {
       const { data, error } = await supabase
         .from("kyc_verifications")
         .select("*")
-        .eq("user_id", user.id)
+        .eq("user_id", profile.id)
         .single();
 
       if (data) {
@@ -97,7 +97,7 @@ export default function ProfileKyc() {
   };
 
   const handleSubmitKyc = async () => {
-    if (!user?.id) return;
+    if (!profile?.id) return;
     setIsSubmitting(true);
 
     try {
@@ -110,7 +110,7 @@ export default function ProfileKyc() {
             status: "submitted",
             submitted_at: new Date().toISOString(),
           })
-          .eq("user_id", user.id);
+          .eq("user_id", profile.id);
 
         if (error) throw error;
       } else {
@@ -118,7 +118,7 @@ export default function ProfileKyc() {
         const { error } = await supabase
           .from("kyc_verifications")
           .insert({
-            user_id: user.id,
+            user_id: profile.id,
             document_type: documentType,
             status: "submitted",
             submitted_at: new Date().toISOString(),

@@ -104,6 +104,8 @@ export function BasicInfoTab({ profile, freelancerRole, isFreelancer, onSave, is
 
       const data = await res.json();
       setAvatarUrl(data.avatar_url);
+      // 通知 useAuth 重新整理 profile，讓側邊欄大頭貼立即同步
+      window.dispatchEvent(new Event("profile-updated"));
     } catch (err: any) {
       alert(err.message || "上傳失敗，請稍後再試");
     } finally {

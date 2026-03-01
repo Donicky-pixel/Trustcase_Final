@@ -56,6 +56,11 @@ export function useAuth(requireAuth = false) {
     }
 
     syncAndFetchProfile();
+
+    // 監聽自定義事件，讓上傳大頭貼後可以即時刷新
+    const handleProfileUpdate = () => syncAndFetchProfile();
+    window.addEventListener("profile-updated", handleProfileUpdate);
+    return () => window.removeEventListener("profile-updated", handleProfileUpdate);
   }, [isLoaded, isSignedIn, user?.id, location.pathname, navigate, supabase]);
 
   return { user, profile, isLoading: !isLoaded || profileLoading, isAuthenticated: !!isSignedIn, signOut: clerkSignOut };

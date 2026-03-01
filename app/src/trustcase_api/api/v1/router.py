@@ -9,6 +9,7 @@ from .settings import router as settings_router
 from .talents import router as talents_router
 from .milestones import router as milestones_router
 from .upload import router as upload_router
+from .community import router as community_router
 
 router = APIRouter()
 
@@ -70,4 +71,11 @@ router.include_router(
     upload_router,
     prefix="/upload",
     tags=["檔案上傳 (Upload)"]
+)
+
+# 社群資源路徑
+router.include_router(
+    community_router,
+    prefix="/community",
+    tags=["社群資源 (Community)"]
 )
