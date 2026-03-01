@@ -2,24 +2,49 @@ from fastapi import Depends, HTTPException
 from core.auth import verify_clerk_token
 from core.database import supabase
 from models.user import IdentityType
+from datetime import datetime, timezone
+import postgrest # 捕捉 supabase 錯誤用
 
 def get_current_user(token_payload: dict = Depends(verify_clerk_token)) -> dict:
-    """
-    獲取當前登入的使用者資訊
-    從 JWT token 中提取 clerk_id 並查詢資料庫
-    """
     clerk_id = token_payload.get("sub")
     if not clerk_id:
-        raise HTTPException(status_code=401, detail="Invalid token payload: missing sub (clerk_id)")
+        raise HTTPException(status_code=401, detail="Invalid token payload")
 
-    # Fetch user from database
+    # 1. 嘗試從資料庫撈取
     response = supabase.table("users").select("*").eq("clerk_user_id", clerk_id).execute()
+    
+    # 2. 如果資料庫沒人，自動建立 (JIT Provisioning)
     if not response.data:
-        raise HTTPException(status_code=401, detail="User not found in system")
+        email = token_payload.get("email") or ""
+        
+        new_user_data = {
+            "clerk_user_id": clerk_id,
+            "email": email,
+            "identity_type": "CLIENT", # 建議寫純字串或確保 Enum 能被 JSON 序列化
+            "is_active": True,
+            # created_at 建議讓 Supabase DB 自己帶預設值，這裡就不傳了
+            # 如果硬要傳，請用: "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        
+        try:
+            insert_response = supabase.table("users").insert(new_user_data).execute()
+            user = insert_response.data[0]
+            print(f"DEBUG: 新用戶自動註冊完成 - {clerk_id}")
+            
+        except postgrest.exceptions.APIError as e:
+            # 處理 Race Condition: 如果併發導致重複插入，攔截錯誤並重新撈取
+            if "duplicate key value violates unique constraint" in str(e):
+                retry_response = supabase.table("users").select("*").eq("clerk_user_id", clerk_id).execute()
+                if retry_response.data:
+                    user = retry_response.data[0]
+                else:
+                    raise HTTPException(status_code=500, detail="Database sync conflict")
+            else:
+                raise HTTPException(status_code=500, detail=str(e))
+    else:
+        user = response.data[0]
     
-    user = response.data[0]
-    
-    # Optional: check if user is active / deleted
+    # 3. 檢查狀態
     if not user.get("is_active"):
         raise HTTPException(status_code=403, detail="User account is deactivated")
     if user.get("deleted_at"):
