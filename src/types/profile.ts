@@ -78,6 +78,7 @@ export interface ServiceSettings {
   hourly_rate_min: number | null;
   hourly_rate_max: number | null;
   project_budget_min: number | null;
+  experience_level: ExperienceLevel | null;
   accept_fixed_price: boolean;
   accept_hourly: boolean;
   accept_long_term: boolean;

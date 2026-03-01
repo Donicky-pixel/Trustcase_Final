@@ -34,7 +34,7 @@ import { profileVisibilityLabels, contactVisibilityLabels } from "@/types/profil
 export default function ProfileSettings() {
   // 2. 在元件的最上方呼叫 Hook
   const supabase = useSupabase();
-  const { user, isLoading: authLoading } = useAuth(true);
+  const { user, profile, isLoading: authLoading } = useAuth(true);
 
   const {
     isLoading,
@@ -44,7 +44,7 @@ export default function ProfileSettings() {
     handleSaveNotifications,
     handleSavePrivacy,
     handleChangePassword
-  } = useSettings(user?.id);
+  } = useSettings(profile?.id);
 
   // Mock login sessions
   const [sessions] = useState([
@@ -53,10 +53,10 @@ export default function ProfileSettings() {
   ]);
 
   useEffect(() => {
-    if (user?.id) {
+    if (profile?.id) {
       fetchSettings();
     }
-  }, [user?.id, fetchSettings]);
+  }, [profile?.id, fetchSettings]);
 
 
   if (authLoading || isLoading) {

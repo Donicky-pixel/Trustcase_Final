@@ -55,24 +55,24 @@ export default function ProfileStats() {
   const ratingPoints = 3820;
 
   useEffect(() => {
-    if (user?.id && profile?.role === "freelancer") {
+    if (profile?.id && profile?.role === "freelancer") {
       fetchStats();
-    } else if (user?.id) {
+    } else if (profile?.id) {
       setIsLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, profile?.role, supabase]);
+  }, [profile?.id, profile?.role, supabase]);
 
   const fetchStats = async () => {
-    if (!user?.id) return;
+    if (!profile?.id) return;
     setIsLoading(true);
 
     try {
       const { data: freelancerData } = await supabase
-        .from("freelancer_profiles")
+        .from("freelancer_stats")
         .select("*")
-        .eq("user_id", user.id)
-        .single();
+        .eq("user_id", profile.id)
+        .maybeSingle();
 
       if (freelancerData) {
         setStats({
@@ -82,6 +82,16 @@ export default function ProfileStats() {
           completed_projects: freelancerData.completed_projects || 0,
           average_rating: freelancerData.average_rating || 0,
           total_reviews: freelancerData.total_reviews || 0,
+        });
+      } else {
+        // 如果資料庫真的沒有資料，就給預設值（鐵牌、0 戰績）
+        setStats({
+          rank_tier: "iron",
+          on_time_rate: 0,
+          first_pass_rate: 0,
+          completed_projects: 0,
+          average_rating: 0,
+          total_reviews: 0,
         });
       }
 
