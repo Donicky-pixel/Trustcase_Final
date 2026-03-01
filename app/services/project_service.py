@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from models.project_state import ProjectStatus, is_valid_transition, TRANSITION_MAP
 from core.event_bus import event_bus
 from core.database import supabase
+import postgrest
 
 class ProjectService:
     def __init__(self):
@@ -38,7 +39,10 @@ class ProjectService:
         if "status" not in clean_data:
             clean_data["status"] = ProjectStatus.DRAFT.value
 
-        response = supabase.table("projects").insert(clean_data).execute()
+        try:
+            response = supabase.table("projects").insert(clean_data).execute()
+        except postgrest.exceptions.APIError as e:
+            raise HTTPException(status_code=400, detail=f"Database Error: {e.message}")
         
         if not response.data:
             raise HTTPException(status_code=500, detail="Failed to create project")
@@ -89,7 +93,11 @@ class ProjectService:
         if not clean_data:
             return existing # 無需更新
             
-        response = supabase.table("projects").update(clean_data).eq("id", project_id).execute()
+        try:
+            response = supabase.table("projects").update(clean_data).eq("id", project_id).execute()
+        except postgrest.exceptions.APIError as e:
+            raise HTTPException(status_code=400, detail=f"Database Error: {e.message}")
+
         if not response.data:
             raise HTTPException(status_code=500, detail="Failed to update project")
             

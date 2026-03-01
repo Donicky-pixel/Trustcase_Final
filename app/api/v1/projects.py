@@ -5,7 +5,6 @@ from schemas.project import (
     ProjectUpdateRequest,
     ProjectResponse,
     PaginatedProjectResponse,
-    BidCreateRequest,
     ProjectAssignRequest,
     ProjectCompleteRequest
 )
@@ -116,43 +115,4 @@ async def complete_project(data: ProjectCompleteRequest, project_id: str = Path(
     updated = await project_service.complete_project(project_id, data.completion_score)
     return updated
 
-# ----------------- 3. Quotes (Placeholder) -----------------
 
-@api_router_projects.get("/projects/{project_id}/quotes")
-async def get_quotes(project_id: str = Path(...), current_user: dict = Depends(require_client)):
-    """取得報價列表 (P1)"""
-    return {"items": [], "message": "Quotes feature not fully implemented in this iteration."}
-
-@api_router_projects.post("/projects/{project_id}/quotes")
-async def submit_quote(data: BidCreateRequest, project_id: str = Path(...), current_user: dict = Depends(require_freelancer)):
-    """接案者提交報價 (P1)"""
-    # 預留，正常會 insert 到 quotes table
-    return {"status": "success", "message": f"Quote for project {project_id} submitted."}
-
-@api_router_projects.patch("/projects/{project_id}/quotes/{quote_id}")
-async def update_quote(project_id: str, quote_id: str, current_user: dict = Depends(require_freelancer)):
-    """更新報價 (P1)"""
-    return {"status": "success", "message": f"Quote {quote_id} updated."}
-
-@api_router_projects.post("/projects/{project_id}/quotes/{quote_id}/shortlist", response_model=ProjectResponse)
-async def shortlist_quote(project_id: str = Path(...), quote_id: str = Path(...), current_user: dict = Depends(require_client)):
-    """
-    將報價設為 shortlist (P1)
-    """
-    updated = await project_service.shortlist_quote(project_id, quote_id)
-    return updated
-
-@api_router_projects.post("/projects/{project_id}/quotes/{quote_id}/accept", response_model=ProjectResponse)
-async def accept_quote(project_id: str = Path(...), quote_id: str = Path(...), current_user: dict = Depends(require_client)):
-    """
-    接受報價 (P1)
-    修改：將接受的 quote_id 存入，並將專案狀態推進至 ACTIVE
-    """
-    # 1. 記錄接受的報價
-    await project_service.update_project(project_id, {"accepted_quote_id": quote_id})
-    
-    # 2. (可選) 這裡正常來說應該也要根據 quote_id 找出 freelancer_id 並寫入專案
-    
-    # 3. 狀態推進到 ACTIVE，代表專案正式啟動
-    updated = await project_service.update_status(project_id, ProjectStatus.ACTIVE)
-    return updated

@@ -65,12 +65,6 @@ class ProjectUpdateRequest(BaseModel):
     start_date: Optional[date] = None
     estimated_end_date: Optional[date] = None
 
-class BidCreateRequest(BaseModel):
-    """投標請求模型"""
-    amount: int = Field(..., gt=0, description="報價金額")
-    duration_weeks: int = Field(..., gt=0, description="預估工期(週)")
-    summary: str = Field(..., min_length=10, description="交付方案摘要")
-
 class ProjectAssignRequest(BaseModel):
     freelancer_id: Optional[str] = None
     team_id: Optional[str] = None
