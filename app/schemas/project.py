@@ -16,7 +16,7 @@ class ProjectCreateRequest(BaseModel):
     team_id: Optional[str] = None
     category_id: Optional[int] = None
     
-    title: Optional[str] = None
+    title: str = Field(..., min_length=1, description="專案標題為必填")
     description: Optional[str] = None
     project_type: Optional[ProjectType] = None
     status: Optional[ProjectStatusLiteral] = "draft"
@@ -76,15 +76,15 @@ class ProjectCompleteRequest(BaseModel):
 
 class ProjectResponse(BaseModel):
     id: str
-    client_id: Optional[str]
+    client_id: str
     freelancer_id: Optional[str]
     team_id: Optional[str]
     category_id: Optional[int]
     
-    title: Optional[str]
+    title: str
     description: Optional[str]
     project_type: Optional[ProjectType]
-    status: Optional[ProjectStatusLiteral]
+    status: ProjectStatusLiteral
     
     budget_type: Optional[BudgetType]
     budget_amount: Optional[float]
@@ -94,9 +94,9 @@ class ProjectResponse(BaseModel):
     accepted_quote_id: Optional[str]
     estimated_hours: Optional[int]
     
-    total_amount: Optional[float]
-    escrowed_amount: Optional[float]
-    released_amount: Optional[float]
+    total_amount: float
+    escrowed_amount: float
+    released_amount: float
     
     is_poc: Optional[bool]
     poc_parent_project_id: Optional[str]
@@ -109,8 +109,8 @@ class ProjectResponse(BaseModel):
     estimated_end_date: Optional[date]
     actual_end_date: Optional[date]
     
-    created_at: Optional[datetime]
-    updated_at: Optional[datetime]
+    created_at: datetime
+    updated_at: datetime
     deleted_at: Optional[datetime]
 
 class PaginatedProjectResponse(BaseModel):
