@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     # S3 / Storage
     s3_bucket: str = ""
     s3_region: str = "ap-northeast-1"
+    s3_access_key: str = ""
+    s3_secret_key: str = ""
+
+    # Supabase Storage (替代 S3)
+    supabase_storage_bucket: str = "deliverables"
 
     class Config:
         env_file = ".env"
