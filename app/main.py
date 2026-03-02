@@ -1,58 +1,51 @@
-# main.py
-from contextlib import asynccontextmanager
-import os
-import uvicorn
-from fastapi import FastAPI
+# ============================================================
+# TrustCase API - FastAPI 入口點
+# ============================================================
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from dotenv import load_dotenv
 
-# 引入路由
-from api.v1.projects import api_router_projects
-from api.v1.webhooks import api_router_webhooks
-from api.v1.users import api_router_users
-from api.v1.quotes import api_router_quotes
-# 事件處理器註冊
-from core.event_bus import event_bus
-from services.handlers import project_storage_handler
+from core.config import get_settings
+from core.errors import ApiError
+from api.v1 import health, projects, milestones, specs, contracts, intake, webhooks
 
-# 預留未來環境變數讀取
-load_dotenv()
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+settings = get_settings()
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Startup logic
-    event_bus.subscribe("project_created", project_storage_handler)
-    print("Event handlers registered.")
-    yield
-    # Shutdown logic can go here
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    docs_url="/api/docs",
+    openapi_url="/api/openapi.json",
+)
 
-app = FastAPI(title="TrustCase Freelance Platform API", lifespan=lifespan)
+# ── CORS ─────────────────────────────────────────────────────
 
-# 設定 CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], 
+    allow_origins=["*"],  # Phase 1: 限定 domain
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# 註冊 Router
-app.include_router(api_router_projects, prefix="/api/v1", tags=["Projects"])
-app.include_router(api_router_webhooks, prefix="/api/v1", tags=["Webhooks"])
-app.include_router(api_router_users, prefix="/api/v1/users", tags=["Users"])
-app.include_router(api_router_quotes, prefix="/api/v1", tags=["Quotes"])
 
-@app.get("/")
-async def root():
-    return {
-        "message": "TrustCase API Server is running",
-        "database_connected": SUPABASE_URL is not None
-    }
+# ── Error handler ────────────────────────────────────────────
 
-if __name__ == "__main__":
-    print("--- DEBUG: Starting Uvicorn on 0.0.0.0:8000 ---")
-    # Host 0.0.0.0 allows access from external network/host machine
-    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
+@app.exception_handler(ApiError)
+async def api_error_handler(request: Request, exc: ApiError):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": exc.detail},
+    )
+
+
+# ── Routers ──────────────────────────────────────────────────
+
+app.include_router(health.router,      prefix="/api/v1")
+app.include_router(projects.router,    prefix="/api/v1")
+app.include_router(milestones.router,  prefix="/api/v1")
+app.include_router(specs.router,       prefix="/api/v1")
+app.include_router(contracts.router,   prefix="/api/v1")
+app.include_router(intake.router,      prefix="/api/v1")
+app.include_router(webhooks.router,    prefix="/api/v1")
