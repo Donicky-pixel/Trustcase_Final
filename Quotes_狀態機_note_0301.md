@@ -34,9 +34,9 @@
 ## 3. 與 Project State Machine 專案狀態機的連動
 
 *   **專案關聯**：報價 (`quotes`) 是隨附於專案 (`projects`) 的子資源。
-*   **接受報價 (Accept Quote) 邏輯**：
-    *   當 Client 呼叫 `PATCH /quotes/{quote_id}/status` 並傳入 `status: "accepted"` 時，不僅 `quotes.status` 即刻變成 `accepted`，後端服務 `quote_service.py` 內會將這個 `quote_id` 寫入到對應的 `projects.accepted_quote_id` 中，留下官方契約關聯。
-    *   原先在單一檔案時的硬派耦合（例如 Accept 報價會順便將 Project 變更為 ACTIVE）目前將職責稍微分開，此操作代表商業邏輯上的「成案準備」，如果要將專案立即驅動至 `ACTIVE` 也可以透過觸發 Project Service 的 update 來連動（目前 API 路由內已埋有這段連動）。
+*   **報價狀態與專案狀態自動推進**：
+    *   **進入候選 (Shortlisted)**：當 Client 呼叫 `PATCH /quotes/{quote_id}/status` 並傳入 `status: "shortlisted"` 時，除了變更該報價的狀態外，會自動呼叫 Project Service 將所屬專案狀態變更為 `NEGOTIATING` (洽談中)。
+    *   **接受報價 (Accepted)**：當傳入 `status: "accepted"` 時，代表業務上的「確認成案」。此時除了將報價設為 `accepted` 外，會把此 `quote_id` 寫入到 `projects.accepted_quote_id` 作為締結契約的紀錄，並會推進專案狀態直接改為 `ACTIVE` (正式啟動)。
 
 ---
 

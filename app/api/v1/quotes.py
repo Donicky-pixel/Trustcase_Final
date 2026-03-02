@@ -4,6 +4,7 @@ from schemas.quote import QuoteCreateRequest, QuoteResponse, QuoteUpdateStatusRe
 from services.quote_service import quote_service
 from api.v1.deps import get_current_user, require_client, require_freelancer
 from models.quote_state import QuoteStatus
+from models.project_state import ProjectStatus
 from services.project_service import project_service
 
 api_router_quotes = APIRouter()
@@ -44,11 +45,12 @@ async def update_quote_status(
     """
     updated_quote = await quote_service.update_quote_status(quote_id, data.status, data.feedback)
     
-    # 若狀態被變更為 ACCEPTED，可以連動更新 project 狀態 (如果商業邏輯需要)
-    if data.status == QuoteStatus.ACCEPTED:
+    if data.status == QuoteStatus.SHORTLISTED:
+        await project_service.update_status(project_id, ProjectStatus.NEGOTIATING)
+    elif data.status == QuoteStatus.ACCEPTED:
         # 紀錄接受的報價於 project
         await project_service.update_project(project_id, {"accepted_quote_id": quote_id})
         # 狀態推進到 ACTIVE
-        # await project_service.update_status(project_id, ProjectStatus.ACTIVE) # 取決於需要不需要 import ProjectStatus
+        await project_service.update_status(project_id, ProjectStatus.ACTIVE)
         
     return updated_quote

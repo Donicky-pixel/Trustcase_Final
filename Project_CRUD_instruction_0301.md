@@ -103,6 +103,11 @@ Authorization: Bearer <Clerk_Session_Token>
 
 ## ⚙️ 專案狀態推移 (State Machine) 端點
 
+> **💡 自動狀態推移提醒：**
+> 專案的 `negotiating` (洽談中) 與 `active` (正式啟動) 狀態，是透過 **報價 (Quotes) API** 自動連動的，不需直接呼叫 Project API 推進：
+> - 案主將某報價設為 `shortlisted` -> 專案狀態自動推進至 `negotiating`。
+> - 案主將某報價設為 `accepted` -> 專案狀態自動推進至 `active`。
+
 ### 7. 發布草稿為正式專案
 - **POST** `/api/v1/projects/{project_id}/publish`
 - **權限要求**：發案者 (`client` 或 `hybrid`)，**必須附帶 Clerk JWT**。

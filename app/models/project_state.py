@@ -13,7 +13,7 @@ class ProjectStatus(str, Enum):
 # 合法轉移表 (Transition Map)
 TRANSITION_MAP: Dict[ProjectStatus, List[ProjectStatus]] = {
     ProjectStatus.DRAFT: [ProjectStatus.PUBLISHED, ProjectStatus.CANCELLED],
-    ProjectStatus.PUBLISHED: [ProjectStatus.NEGOTIATING, ProjectStatus.CANCELLED],
+    ProjectStatus.PUBLISHED: [ProjectStatus.NEGOTIATING, ProjectStatus.ACTIVE, ProjectStatus.CANCELLED],
     ProjectStatus.NEGOTIATING: [ProjectStatus.ACTIVE, ProjectStatus.CANCELLED, ProjectStatus.PUBLISHED],
     ProjectStatus.ACTIVE: [ProjectStatus.COMPLETED, ProjectStatus.DISPUTED, ProjectStatus.CANCELLED],
     ProjectStatus.COMPLETED: [],  # 終止狀態

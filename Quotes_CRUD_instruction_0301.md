@@ -40,7 +40,9 @@ Authorization: Bearer <Clerk_Session_Token>
 ### 3. 更新報價狀態 (Update Quote Status)
 - **PATCH** `/api/v1/projects/{project_id}/quotes/{quote_id}/status`
 - **權限要求**：Client 或 Hybrid (**必須**有 Clerk JWT)
-- **說明**：發案者更改某個報價的狀態（例如設為已讀 `viewed`、設為候選 `shortlisted`、接受 `accepted` 或拒絕 `rejected`）。同時可選填反饋意見 (`feedback`)。如果狀態是 `accepted`，專案本身會記錄 `accepted_quote_id`，但並不會自動改變專案狀態，若需變為 `ACTIVE`，取決於狀態機設定。
+- **說明**：發案者更改某個報價的狀態（例如設為已讀 `viewed`、設為候選 `shortlisted`、接受 `accepted` 或拒絕 `rejected`）。同時可選填反饋意見 (`feedback`)。
+  - 若將狀態設為 `shortlisted`，除了更新報價狀態外，會連帶推動專案進入 `NEGOTIATING` (洽談中) 狀態。
+  - 若將狀態設為 `accepted`，專案會記錄 `accepted_quote_id`，並且專案狀態會自動推進為 `ACTIVE` (正式啟動)。
 - **Request Body 範例 (設為候選並給予回饋)**：
 ```json
 {
