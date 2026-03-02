@@ -18,6 +18,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import type { ProjectFilters, ProjectCategory, BudgetRange, ProjectType } from "@/types/projects";
 import { projectCategoryLabels, budgetRangeLabels, projectTypeLabels } from "@/types/projects";
+import { cn } from "@/lib/utils";
 
 interface ProjectFilterBarProps {
   filters: ProjectFilters;
@@ -32,13 +33,6 @@ const sortOptions = [
   { value: "deadline_soon", label: "即將截止" },
 ];
 
-const deadlineOptions = [
-  { value: 0, label: "全部" },
-  { value: 7, label: "7天內" },
-  { value: 14, label: "14天內" },
-  { value: 30, label: "30天內" },
-];
-
 export function ProjectFilterBar({
   filters,
   onFiltersChange,
@@ -51,9 +45,7 @@ export function ProjectFilterBar({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      handleSearch();
-    }
+    if (e.key === "Enter") handleSearch();
   };
 
   const updateFilter = <K extends keyof ProjectFilters>(
@@ -74,136 +66,126 @@ export function ProjectFilterBar({
     setSearchValue("");
   };
 
-  const toggleSkill = (skill: string) => {
+  // 🛠️ 最簡單且唯一的狀態更新函數
+  const handleSkillToggle = (skill: string) => {
     const currentSkills = filters.skills || [];
-    const newSkills = currentSkills.includes(skill)
+    const isSelected = currentSkills.includes(skill);
+    
+    const newSkills = isSelected
       ? currentSkills.filter((s) => s !== skill)
       : [...currentSkills, skill];
+      
     updateFilter("skills", newSkills.length > 0 ? newSkills : undefined);
   };
 
-  // Check if any filters are active
   const hasActiveFilters = Boolean(
     filters.category ||
     filters.budget_range ||
     (filters.skills && filters.skills.length > 0) ||
     filters.project_type ||
-    filters.deadline_days ||
     filters.search
   );
 
   return (
     <div className="space-y-4">
-      {/* Filter Row */}
       <div className="flex flex-wrap items-center gap-3">
-        {/* Category */}
+        {/* 1. 案件類型 */}
         <Select
           value={filters.category || ""}
-          onValueChange={(val) =>
-            val ? updateFilter("category", val as ProjectCategory) : clearFilter("category")
-          }
+          onValueChange={(val) => val ? updateFilter("category", val as ProjectCategory) : clearFilter("category")}
         >
           <SelectTrigger className="w-[140px]">
             <SelectValue placeholder="案件類型" />
           </SelectTrigger>
           <SelectContent>
             {Object.entries(projectCategoryLabels).map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
+              <SelectItem key={value} value={value}>{label}</SelectItem>
             ))}
           </SelectContent>
         </Select>
 
-        {/* Budget */}
+        {/* 2. 預算範圍 */}
         <Select
           value={filters.budget_range || ""}
-          onValueChange={(val) =>
-            val ? updateFilter("budget_range", val as BudgetRange) : clearFilter("budget_range")
-          }
+          onValueChange={(val) => val ? updateFilter("budget_range", val as BudgetRange) : clearFilter("budget_range")}
         >
           <SelectTrigger className="w-[120px]">
             <SelectValue placeholder="預算範圍" />
           </SelectTrigger>
           <SelectContent>
             {Object.entries(budgetRangeLabels).map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
+              <SelectItem key={value} value={value}>{label}</SelectItem>
             ))}
           </SelectContent>
         </Select>
 
-        {/* Skills Popover */}
+        {/* 3. 技能選取 - 修正點：移除外層 div 的所有點擊事件 */}
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="outline" className="h-10">
               技能
               {filters.skills && filters.skills.length > 0 && (
-                <Badge variant="secondary" className="ml-2 text-xs">
-                  {filters.skills.length}
-                </Badge>
+                <Badge variant="secondary" className="ml-2 text-xs">{filters.skills.length}</Badge>
               )}
               <ChevronDown className="w-4 h-4 ml-2" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-64">
+          <PopoverContent className="w-64 p-3" align="start">
             <div className="grid grid-cols-2 gap-2">
-              {availableSkills.map((skill) => (
-                <label
-                  key={skill}
-                  className="flex items-center gap-2 text-sm cursor-pointer"
-                >
-                  <Checkbox
-                    checked={filters.skills?.includes(skill)}
-                    onCheckedChange={() => toggleSkill(skill)}
-                  />
-                  {skill}
-                </label>
-              ))}
+              {availableSkills.map((skill) => {
+                const isChecked = !!filters.skills?.includes(skill);
+                const skillId = `skill-${skill}`; 
+                return (
+                  <div key={skill} className="flex items-center space-x-2 py-1">
+                    <Checkbox
+                      id={skillId}
+                      checked={isChecked}
+                      onCheckedChange={() => handleSkillToggle(skill)}
+                    />
+                    <label 
+                      htmlFor={skillId} 
+                      className="text-sm font-medium leading-none cursor-pointer select-none text-gray-700"
+                    >
+                      {skill}
+                    </label>
+                  </div>
+                );
+              })}
             </div>
           </PopoverContent>
         </Popover>
 
-        {/* Project Type */}
+        {/* 4. 案件性質 */}
         <Select
           value={filters.project_type || ""}
-          onValueChange={(val) =>
-            val ? updateFilter("project_type", val as ProjectType) : clearFilter("project_type")
-          }
+          onValueChange={(val) => val ? updateFilter("project_type", val as ProjectType) : clearFilter("project_type")}
         >
-          <SelectTrigger className="w-[100px]">
+          <SelectTrigger className="w-[110px]">
             <SelectValue placeholder="案件性質" />
           </SelectTrigger>
           <SelectContent>
             {Object.entries(projectTypeLabels).map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
+              <SelectItem key={value} value={value}>{label}</SelectItem>
             ))}
           </SelectContent>
         </Select>
 
-        {/* Sort */}
+        {/* 5. 排序 */}
         <Select
           value={filters.sort_by || "recommended"}
-          onValueChange={(val) =>
-            updateFilter("sort_by", val as ProjectFilters["sort_by"])
-          }
+          onValueChange={(val) => updateFilter("sort_by", val as ProjectFilters["sort_by"])}
         >
           <SelectTrigger className="w-[130px]">
             <SelectValue placeholder="排序" />
           </SelectTrigger>
           <SelectContent>
             {sortOptions.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
+              <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
             ))}
           </SelectContent>
         </Select>
 
-        {/* Search */}
+        {/* 6. 搜尋框 */}
         <div className="flex items-center gap-2 ml-auto">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -219,70 +201,47 @@ export function ProjectFilterBar({
         </div>
       </div>
 
-      {/* Active Filters */}
+      {/* 已選擇標籤 */}
       {hasActiveFilters && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-gray-500">已選擇：</span>
+        <div className="flex flex-wrap items-center gap-2 pt-1 animate-in fade-in">
+          <span className="text-sm text-gray-500 font-medium">已選擇：</span>
           
           {filters.category && (
-            <Badge variant="secondary" className="gap-1">
+            <Badge variant="secondary" className="bg-primary-50 text-primary-700 border-primary-100 gap-1 pr-1.5">
               {projectCategoryLabels[filters.category]}
-              <X
-                className="w-3 h-3 cursor-pointer"
-                onClick={() => clearFilter("category")}
-              />
+              <X className="w-3.5 h-3.5 cursor-pointer opacity-60 hover:opacity-100" onClick={() => clearFilter("category")} />
             </Badge>
           )}
           
           {filters.budget_range && (
-            <Badge variant="secondary" className="gap-1">
+            <Badge variant="secondary" className="bg-primary-50 text-primary-700 border-primary-100 gap-1 pr-1.5">
               預算 {budgetRangeLabels[filters.budget_range]}
-              <X
-                className="w-3 h-3 cursor-pointer"
-                onClick={() => clearFilter("budget_range")}
-              />
+              <X className="w-3.5 h-3.5 cursor-pointer opacity-60 hover:opacity-100" onClick={() => clearFilter("budget_range")} />
             </Badge>
           )}
           
           {filters.skills?.map((skill) => (
-            <Badge key={skill} variant="secondary" className="gap-1">
+            <Badge key={skill} variant="secondary" className="bg-primary-50 text-primary-700 border-primary-100 gap-1 pr-1.5">
               {skill}
-              <X
-                className="w-3 h-3 cursor-pointer"
-                onClick={() => toggleSkill(skill)}
-              />
+              <X className="w-3.5 h-3.5 cursor-pointer opacity-60 hover:opacity-100" onClick={() => handleSkillToggle(skill)} />
             </Badge>
           ))}
           
           {filters.project_type && (
-            <Badge variant="secondary" className="gap-1">
+            <Badge variant="secondary" className="bg-primary-50 text-primary-700 border-primary-100 gap-1 pr-1.5">
               {projectTypeLabels[filters.project_type]}
-              <X
-                className="w-3 h-3 cursor-pointer"
-                onClick={() => clearFilter("project_type")}
-              />
+              <X className="w-3.5 h-3.5 cursor-pointer opacity-60 hover:opacity-100" onClick={() => clearFilter("project_type")} />
             </Badge>
           )}
           
           {filters.search && (
-            <Badge variant="secondary" className="gap-1">
+            <Badge variant="secondary" className="bg-primary-50 text-primary-700 border-primary-100 gap-1 pr-1.5">
               搜尋: {filters.search}
-              <X
-                className="w-3 h-3 cursor-pointer"
-                onClick={() => {
-                  clearFilter("search");
-                  setSearchValue("");
-                }}
-              />
+              <X className="w-3.5 h-3.5 cursor-pointer opacity-60 hover:opacity-100" onClick={() => { clearFilter("search"); setSearchValue(""); }} />
             </Badge>
           )}
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={clearAllFilters}
-            className="text-gray-500"
-          >
+          <Button variant="ghost" size="sm" onClick={clearAllFilters} className="text-gray-500 text-xs h-7 hover:bg-gray-100">
             清除全部
           </Button>
         </div>

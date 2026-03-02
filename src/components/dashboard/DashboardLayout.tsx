@@ -1,18 +1,18 @@
-// src/components/dashboard/DashboardLayout.tsx
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { DashboardSidebar } from "./DashboardSidebar";
 import { DashboardMobileNav } from "./DashboardMobileNav";
 import { Loader2 } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth"; // 直接在 Layout 使用
+import { useAuth } from "@/hooks/useAuth";
+
 interface DashboardLayoutProps {
   children: React.ReactNode;
 }
 
 export function DashboardLayout({ children }: DashboardLayoutProps) {
-
   const { profile, user, isLoading, signOut } = useAuth(true);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50">
@@ -28,7 +28,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   return (
     <div className="min-h-screen bg-gray-50">
-
       <div className="hidden lg:block">
         <DashboardSidebar
           isCollapsed={isSidebarCollapsed}
@@ -48,7 +47,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       >
         {children}
       </main>
-
 
       <DashboardMobileNav />
     </div>

@@ -1,19 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ProjectsLayout } from "@/components/projects/ProjectsLayout";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { ProjectFilterBar } from "@/components/projects/ProjectFilterBar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Sparkles, ArrowRight } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import type { Project, ProjectFilters } from "@/types/projects";
 
-// Mock data for demonstration
+// Mock data (保持不變)
 const mockProjects: Project[] = [
   {
     id: "1",
     title: "電商後台管理系統開發",
-    description: "需要開發一個完整的電商後台管理系統，包含商品管理、訂單管理、會員管理、報表分析等功能。系統需要支援多語系，並且有良好的權限控管機制。",
+    description: "需要開發一個完整的電商後台管理系統...",
     category: "web_development",
     project_type: "team",
     status: "matching",
@@ -34,7 +34,7 @@ const mockProjects: Project[] = [
   {
     id: "2",
     title: "企業形象網站設計與開發",
-    description: "需要設計並開發一個現代風格的企業形象網站，包含首頁、關於我們、服務項目、作品展示、聯絡我們等頁面。需要 RWD 支援並且有良好的 SEO。",
+    description: "需要設計並開發一個現代風格的企業形象網站...",
     category: "ui_ux",
     project_type: "solo",
     status: "matching",
@@ -55,7 +55,7 @@ const mockProjects: Project[] = [
   {
     id: "3",
     title: "手機 APP 後端 API 開發",
-    description: "為現有的手機 APP 開發 RESTful API，需要包含用戶認證、資料 CRUD、推播通知等功能。使用 Node.js + Express + MongoDB 技術棧。",
+    description: "為現有的手機 APP 開發 RESTful API...",
     category: "backend_api",
     project_type: "solo",
     status: "matching",
@@ -76,7 +76,7 @@ const mockProjects: Project[] = [
   {
     id: "4",
     title: "AI 聊天機器人整合",
-    description: "需要將 OpenAI GPT API 整合到現有的客服系統中，實現自動回覆、意圖識別、對話歷史管理等功能。",
+    description: "需要將 OpenAI GPT API 整合到現有的客服系統中...",
     category: "ai_ml",
     project_type: "solo",
     status: "matching",
@@ -97,7 +97,7 @@ const mockProjects: Project[] = [
   {
     id: "5",
     title: "DevOps 基礎設施建置",
-    description: "協助建立 CI/CD pipeline、Docker 容器化部署、Kubernetes 叢集管理。需要熟悉 AWS 或 GCP 雲端服務。",
+    description: "協助建立 CI/CD pipeline、Docker 容器化部署...",
     category: "devops",
     project_type: "solo",
     status: "matching",
@@ -117,8 +117,6 @@ const mockProjects: Project[] = [
   },
 ];
 
-// Recommended projects (subset)
-
 export default function ProjectsBrowse() {
   const [filters, setFilters] = useState<ProjectFilters>({});
   const [projects, setProjects] = useState<Project[]>([]);
@@ -126,87 +124,89 @@ export default function ProjectsBrowse() {
 
   useEffect(() => {
     document.title = "案件大廳 - TrustCase";
-
-    // Simulate loading
     const timer = setTimeout(() => {
       setProjects(mockProjects);
       setIsLoading(false);
     }, 500);
-
     return () => clearTimeout(timer);
   }, []);
 
   const handleFavorite = (projectId: string) => {
     setProjects((prev) =>
-      prev.map((p) =>
-        p.id === projectId ? { ...p, is_favorited: !p.is_favorited } : p
-      )
+      prev.map((p) => p.id === projectId ? { ...p, is_favorited: !p.is_favorited } : p)
     );
   };
 
-  // Apply filters (simplified for mock)
-  const recommendedProjects = projects.slice(0, 3);
-  const filteredProjects = projects.filter((p) => {
-    if (filters.category && p.category !== filters.category) return false;
-    if (filters.project_type && p.project_type !== filters.project_type) return false;
-    if (filters.budget_range && p.budget_range !== filters.budget_range) return false;
-    if (filters.skills && filters.skills.length > 0) {
-      const hasSkill = filters.skills.some((s) => p.skills?.includes(s));
-      if (!hasSkill) return false;
-    }
-    if (filters.search) {
-      const searchLower = filters.search.toLowerCase();
-      if (
-        !p.title.toLowerCase().includes(searchLower) &&
-        !p.description.toLowerCase().includes(searchLower)
-      ) {
-        return false;
+  // 🛠️ 核心修正：加入排序邏輯
+  const processedProjects = useMemo(() => {
+    // 1. 先執行篩選
+    let result = projects.filter((p) => {
+      if (filters.category && p.category !== filters.category) return false;
+      if (filters.project_type && p.project_type !== filters.project_type) return false;
+      if (filters.budget_range && p.budget_range !== filters.budget_range) return false;
+      if (filters.skills && filters.skills.length > 0) {
+        const hasSkill = filters.skills.some((s) => p.skills?.includes(s));
+        if (!hasSkill) return false;
       }
+      if (filters.search) {
+        const searchLower = filters.search.toLowerCase();
+        if (!p.title.toLowerCase().includes(searchLower) && !p.description.toLowerCase().includes(searchLower)) return false;
+      }
+      return true;
+    });
+
+    // 2. 執行排序
+    switch (filters.sort_by) {
+      case "newest":
+        result.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        break;
+      case "budget_high":
+        result.sort((a, b) => b.budget_max - a.budget_max);
+        break;
+      case "deadline_soon":
+        result.sort((a, b) => {
+          if (!a.deadline_at) return 1;
+          if (!b.deadline_at) return -1;
+          return new Date(a.deadline_at).getTime() - new Date(b.deadline_at).getTime();
+        });
+        break;
+      default:
+        // "recommended" 排序或未定義時，保持預設
+        break;
     }
-    return true;
-  });
+
+    return result;
+  }, [projects, filters]);
+
+  const recommendedProjects = projects.slice(0, 3);
 
   return (
-    <ProjectsLayout
-      title="案件大廳"
-      subtitle="找到適合你的下一個專案"
-    >
-      {/* Filter Bar */}
+    <ProjectsLayout title="案件大廳" subtitle="找到適合你的下一個專案">
       <div className="mb-6">
-        <ProjectFilterBar
-          filters={filters}
-          onFiltersChange={setFilters}
-        />
+        <ProjectFilterBar filters={filters} onFiltersChange={setFilters} />
       </div>
 
-      {/* Recommended Section */}
       {!isLoading && Object.keys(filters).length === 0 && (
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-4">
             <Sparkles className="w-5 h-5 text-primary-600" />
             <h2 className="text-lg font-semibold text-gray-900">為你推薦</h2>
-            <span className="text-sm text-gray-500">基於你的技能與歷史</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {recommendedProjects.map((project) => (
-              <ProjectCard
-                key={project.id}
-                project={project}
-                onFavorite={handleFavorite}
-              />
+              <ProjectCard key={project.id} project={project} onFavorite={handleFavorite} />
             ))}
           </div>
         </div>
       )}
 
-      {/* Project List */}
       <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-gray-900">
             所有案件
             {!isLoading && (
               <span className="text-sm font-normal text-gray-500 ml-2">
-                ({filteredProjects.length} 個)
+                ({processedProjects.length} 個)
               </span>
             )}
           </h2>
@@ -214,57 +214,21 @@ export default function ProjectsBrowse() {
 
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="border border-border rounded-xl p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <Skeleton className="h-5 w-16" />
-                  <Skeleton className="h-5 w-12" />
-                </div>
-                <Skeleton className="h-6 w-3/4 mb-2" />
-                <Skeleton className="h-4 w-1/2 mb-3" />
-                <Skeleton className="h-12 w-full mb-4" />
-                <div className="flex gap-4 mb-4">
-                  <Skeleton className="h-4 w-24" />
-                  <Skeleton className="h-4 w-16" />
-                </div>
-                <div className="flex gap-2">
-                  <Skeleton className="h-5 w-16" />
-                  <Skeleton className="h-5 w-16" />
-                  <Skeleton className="h-5 w-16" />
-                </div>
-              </div>
-            ))}
+            {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-48 w-full rounded-xl" />)}
           </div>
-        ) : filteredProjects.length === 0 ? (
+        ) : processedProjects.length === 0 ? (
           <div className="text-center py-16 bg-gray-50 rounded-lg">
-            <p className="text-gray-500 mb-4">
-              沒有找到符合條件的案件
-            </p>
-            <Button variant="outline" onClick={() => setFilters({})}>
-              清除篩選條件
-            </Button>
+            <p className="text-gray-500 mb-4">沒有找到符合條件的案件</p>
+            <Button variant="outline" onClick={() => setFilters({})}>清除篩選條件</Button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredProjects.map((project) => (
-              <ProjectCard
-                key={project.id}
-                project={project}
-                onFavorite={handleFavorite}
-              />
+            {processedProjects.map((project) => (
+              <ProjectCard key={project.id} project={project} onFavorite={handleFavorite} />
             ))}
           </div>
         )}
       </div>
-
-      {/* Pagination placeholder */}
-      {!isLoading && filteredProjects.length > 0 && (
-        <div className="flex justify-center mt-8">
-          <Button variant="outline" disabled>
-            載入更多案件
-          </Button>
-        </div>
-      )}
     </ProjectsLayout>
   );
 }
