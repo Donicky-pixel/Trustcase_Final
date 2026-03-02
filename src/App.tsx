@@ -192,8 +192,8 @@ const App = () => (
             <Route path="/profile" element={<Navigate to="/profile/edit" replace />} />
             <Route path="/profile/edit" element={<ProfileEdit />} />
             <Route path="/profile/kyc" element={<ProfileKyc />} />
-            <Route path="/profile/stats" element={<ProfileStats />} />
-            <Route path="/profile/leaderboard" element={<ProfileLeaderboard />} />
+            <Route path="/profile/performance" element={<ProfileStats />} /> 
+            <Route path="/profile/ranking" element={<ProfileLeaderboard />} />
             <Route path="/profile/settings" element={<ProfileSettings />} />
 
             {/* Community Module */}
