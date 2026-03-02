@@ -117,7 +117,8 @@ export default function TalentsIndex() {
       case "projects_high":
         return b.completedProjects - a.completedProjects;
       default:
-        return b.averageRating - a.averageRating;
+        // Handle null ratings to prevent NaN sorting comparison failures
+        return (b.averageRating || 0) - (a.averageRating || 0);
     }
   });
 

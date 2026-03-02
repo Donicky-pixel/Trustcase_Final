@@ -41,7 +41,7 @@ export function Header() {
       <div className="container-tight">
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Logo */}
-          <Link to="/" className="flex items-center">
+          <Link to="/" className="flex items-center h-16 md:h-20 overflow-hidden">
             <Logo height={150} className="w-auto" />
           </Link>
 

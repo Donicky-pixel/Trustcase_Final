@@ -16,6 +16,8 @@ interface TalentListItem {
     averageRating: number;
     totalReviews: number;
     isAvailable: boolean;
+    rankTier: string;
+    avatarUrl?: string;
 }
 
 export function useTalents() {
@@ -29,6 +31,8 @@ export function useTalents() {
         setError(null);
         try {
             const data = await talentsApi.getTalents(skip, limit);
+            console.log("API 回傳總數:", data.total);
+            console.log("API 回傳資料:", data.data);
             const mapped: TalentListItem[] = (data.data ?? []).map((u: any) => {
                 const stats = u.freelancer_stats ?? {};
                 const skills = (u.user_skills ?? [])
@@ -37,6 +41,8 @@ export function useTalents() {
 
                 const roleSkill = (u.user_skills ?? [])
                     .find((us: any) => us.skills?.category === "professional_role");
+
+
 
                 return {
                     id: u.id,
@@ -52,6 +58,8 @@ export function useTalents() {
                     averageRating: u.average_rating ?? 0,
                     totalReviews: u.total_reviews ?? 0,
                     isAvailable: u.service_settings?.availability === "available",
+                    rankTier: "iron", // Default logic or fetch from freelancer_profiles if available
+                    avatarUrl: u.avatar_url ?? undefined,
                 };
             });
 

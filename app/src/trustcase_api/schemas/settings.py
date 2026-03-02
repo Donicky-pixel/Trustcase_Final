@@ -18,7 +18,7 @@ class ServiceSettingsUpdate(BaseModel):
     accept_hourly: Optional[bool] = True
     accept_long_term: Optional[bool] = False
     experience_level: Optional[ExperienceLevel] = None
-    hours_per_week: Optional[str] = "20-30h"
+    hours_per_week: Optional[str] = "20-30"
 
 # 通知設定相關
 class NotificationUpdate(BaseModel):

@@ -123,7 +123,7 @@ export default function TalentDetail() {
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
       <Header />
-      <main className="flex-1">
+      <main className="flex-1 pt-16 md:pt-20">
 
         {/* Breadcrumb */}
         <div className="bg-background border-b border-gray-200">
