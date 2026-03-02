@@ -1,23 +1,53 @@
 # ============================================================
 # TrustCase API - AuditService
 # 對應: TrustCase_Module_Specification.md §模組 2
-# Phase 0: In-memory  |  Phase 1: Prisma/SQLAlchemy
+# 對應 BDD: epic_audit.feature
+#
+# 核心: 不可篡改的審計日誌
+#   每筆 log 自動計算 payload_hash = SHA-256(sorted JSON)
+#   驗證時重算 hash 比對即可偵測篡改
+#
+# DB 表: audit_logs
+# 雙模式: 有 Supabase → DB  |  沒有 → in-memory
 # ============================================================
 
 import hashlib
 import json
 import uuid
+import logging
 from datetime import datetime, timezone
 from typing import Optional, Any
 
+from core.database import supabase, is_connected
 
-# Phase 0: In-memory store
+logger = logging.getLogger(__name__)
+
+
+# ── In-memory fallback ───────────────────────────────────────
+
 _audit_logs: list[dict] = []
 
+
+# ── Helpers ──────────────────────────────────────────────────
 
 def _gen_id() -> str:
     return f"log_{uuid.uuid4().hex[:16]}"
 
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _db() -> bool:
+    return is_connected()
+
+
+def _compute_hash(payload: dict) -> str:
+    payload_str = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    return f"sha256:{hashlib.sha256(payload_str.encode()).hexdigest()}"
+
+
+# ── 寫入 ─────────────────────────────────────────────────────
 
 async def log_action(
     project_id: str,
@@ -30,11 +60,31 @@ async def log_action(
     """
     記錄審計事件 — 不可篡改
 
-    前置: projectId, userId, action 有效; payload 非空
+    前置: project_id, user_id, action 有效; payload 非空
     後置: log 寫入; payload_hash = SHA-256(sorted JSON)
     """
-    payload_str = json.dumps(payload, sort_keys=True, ensure_ascii=False)
-    payload_hash = f"sha256:{hashlib.sha256(payload_str.encode()).hexdigest()}"
+    payload_hash = _compute_hash(payload)
+
+    if _db():
+        row = {
+            "project_id": project_id if project_id != "system" else None,
+            "user_id": user_id if user_id != "system" else None,
+            "action": action,
+            "payload": payload,
+            "payload_hash": payload_hash,
+            "ip_address": ip_address,
+            "user_agent": user_agent,
+        }
+
+        try:
+            resp = supabase.table("audit_logs").insert(row).execute()
+            if resp.data:
+                logger.debug(f"[Audit] ✅ {action} → DB ({resp.data[0]['id']})")
+                return resp.data[0]
+        except Exception as e:
+            # audit 不能因為 DB 錯誤影響主流程
+            logger.error(f"[Audit] ⚠️ DB write failed for {action}: {e}")
+            # fallthrough to in-memory
 
     log = {
         "id": _gen_id(),
@@ -45,12 +95,15 @@ async def log_action(
         "payload_hash": payload_hash,
         "ip_address": ip_address,
         "user_agent": user_agent,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": _now(),
     }
 
     _audit_logs.append(log)
+    logger.debug(f"[Audit] ✅ {action} → in-memory ({log['id']})")
     return log
 
+
+# ── 查詢 ─────────────────────────────────────────────────────
 
 async def get_by_project(
     project_id: str,
@@ -59,33 +112,96 @@ async def get_by_project(
     cursor: Optional[str] = None,
 ) -> dict:
     """查詢專案的審計日誌"""
-    filtered = [l for l in _audit_logs if l["project_id"] == project_id]
-    if action:
-        filtered = [l for l in filtered if l["action"] == action]
+    if _db():
+        query = supabase.table("audit_logs") \
+            .select("*") \
+            .eq("project_id", project_id) \
+            .order("created_at", desc=True)
 
-    # 最新的在前
-    filtered.sort(key=lambda x: x["created_at"], reverse=True)
+        if action:
+            query = query.eq("action", action)
 
-    start_idx = 0
-    if cursor:
-        for i, l in enumerate(filtered):
-            if l["id"] == cursor:
-                start_idx = i + 1
-                break
+        # cursor-based pagination
+        if cursor:
+            # cursor = created_at of last item
+            query = query.lt("created_at", cursor)
 
-    page = filtered[start_idx : start_idx + limit + 1]
-    has_more = len(page) > limit
-    if has_more:
-        page.pop()
+        query = query.limit(limit + 1)
+        resp = query.execute()
+        items = resp.data or []
+
+        has_more = len(items) > limit
+        if has_more:
+            items = items[:limit]
+
+        return {
+            "data": items,
+            "has_more": has_more,
+            "next_cursor": items[-1]["created_at"] if has_more and items else None,
+        }
+    else:
+        filtered = [l for l in _audit_logs if l["project_id"] == project_id]
+        if action:
+            filtered = [l for l in filtered if l["action"] == action]
+
+        filtered.sort(key=lambda x: x["created_at"], reverse=True)
+
+        start_idx = 0
+        if cursor:
+            for i, l in enumerate(filtered):
+                if l["id"] == cursor:
+                    start_idx = i + 1
+                    break
+
+        page = filtered[start_idx: start_idx + limit + 1]
+        has_more = len(page) > limit
+        if has_more:
+            page.pop()
+
+        return {
+            "data": page,
+            "has_more": has_more,
+            "next_cursor": page[-1]["id"] if has_more and page else None,
+        }
+
+
+# ── 完整性驗證 ───────────────────────────────────────────────
+
+async def verify_integrity(log_id: str) -> dict:
+    """
+    驗證單筆 audit log 的完整性
+
+    重算 payload 的 SHA-256 hash，與存的 payload_hash 比對
+    如果不一致代表 payload 被篡改
+    """
+    if _db():
+        resp = supabase.table("audit_logs") \
+            .select("*") \
+            .eq("id", log_id) \
+            .execute()
+        if not resp.data:
+            from core.errors import NotFoundError
+            raise NotFoundError("Audit log")
+        log = resp.data[0]
+    else:
+        log = next((l for l in _audit_logs if l["id"] == log_id), None)
+        if not log:
+            from core.errors import NotFoundError
+            raise NotFoundError("Audit log")
+
+    stored_hash = log["payload_hash"]
+    calculated_hash = _compute_hash(log["payload"])
 
     return {
-        "data": page,
-        "has_more": has_more,
-        "next_cursor": page[-1]["id"] if has_more and page else None,
+        "log_id": log_id,
+        "valid": stored_hash == calculated_hash,
+        "stored_hash": stored_hash,
+        "calculated_hash": calculated_hash,
     }
 
 
-# Test helpers
+# ── Test helpers ─────────────────────────────────────────────
+
 def _get_all() -> list[dict]:
     return list(_audit_logs)
 
