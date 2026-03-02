@@ -1,38 +1,61 @@
-# ============================================================
-# TrustCase API - Test Configuration
-# ============================================================
-
+"""
+TrustCase API - Test Fixtures
+所有測試共用的 fixtures 和 helpers
+"""
+import sys
+import os
 import pytest
-from fastapi.testclient import TestClient
 
-from trustcase_api.main import app
-from trustcase_api.services import audit, project, milestone, spec, contract, intake, newebpay
+# 把 app/ 加到 Python path
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "app"))
 
-
-@pytest.fixture
-def client():
-    return TestClient(app)
+# 強制 in-memory 模式（不依賴 Supabase）
+os.environ.pop("SUPABASE_URL", None)
+os.environ.pop("SUPABASE_KEY", None)
+os.environ.pop("OPENAI_API_KEY", None)
 
 
 @pytest.fixture(autouse=True)
-def clear_stores():
-    """每個測試前清空所有 in-memory stores"""
+def clean_stores():
+    """每個 test 跑前後清空所有 in-memory store"""
     yield
-    audit._clear()
-    project._clear()
-    milestone._clear()
+    # teardown
+    from services import spec, milestone, escrow, contract, audit, deliverable, file, newebpay
     spec._clear()
+    milestone._clear()
+    escrow._clear()
     contract._clear()
-    intake._clear()
+    audit._clear()
+    deliverable._clear()
+    file._clear()
     newebpay._clear()
 
 
-# ── Auth helpers ─────────────────────────────────────────────
+@pytest.fixture
+def client_user():
+    return {"id": "user_client_001", "role": "client"}
 
-CLIENT_ID = "user_client_001"
-FREELANCER_ID = "user_freelancer_001"
+
+@pytest.fixture
+def freelancer_user():
+    return {"id": "user_freelancer_001", "role": "freelancer"}
 
 
-def auth_headers(user_id: str = CLIENT_ID) -> dict:
-    """Phase 0: X-Test-User-Id header"""
-    return {"X-Test-User-Id": user_id}
+@pytest.fixture
+def sample_project():
+    return {
+        "id": "proj_test_001",
+        "client_id": "user_client_001",
+        "freelancer_id": "user_freelancer_001",
+        "status": "in_progress",
+        "contract_status": "active",
+    }
+
+
+@pytest.fixture
+def seed_project(sample_project):
+    """Seed project into milestone + contract stores"""
+    from services import milestone, contract
+    milestone._seed_project(sample_project)
+    contract._seed_project(sample_project)
+    return sample_project
