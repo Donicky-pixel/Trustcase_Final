@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 from core.config import get_settings
+from core.database import is_connected as db_connected
 
 router = APIRouter(tags=["Health"])
 
@@ -11,9 +12,9 @@ async def health_check():
         "status": "ok",
         "version": settings.app_version,
         "services": {
-            "database": "ok",
+            "database": "connected" if db_connected() else "in_memory",
             "newebpay": "ok" if settings.newebpay_merchant_id else "not_configured",
-            "openai": "ok" if settings.openai_api_key else "not_configured",
+            "openai": "ok" if settings.openai_api_key else "not_configured (using mock)",
         },
     }
 
@@ -21,4 +22,4 @@ async def health_check():
 @router.get("/version")
 async def version():
     settings = get_settings()
-    return {"version": settings.app_version, "phase": 0}
+    return {"version": settings.app_version, "database": db_connected()}
