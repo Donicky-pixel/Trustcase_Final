@@ -1,0 +1,11 @@
+這包code是雲端下載的
+雲端連結
+https://drive.google.com/drive/u/0/folders/1COxc5lfEVTWe3BdDJ6JlN_yd6eRf0ofV
+檔名
+trustcase-Ricky_Chen_0301_fixed.zip
+子馨dc訊息給我的
+
+更改部分
+串接api
+1.顯示專案
+2.專案詳情
