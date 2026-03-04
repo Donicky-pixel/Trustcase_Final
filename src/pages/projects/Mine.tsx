@@ -25,6 +25,7 @@ import {
   Users,
   FileText,
   Clock,
+  Sparkles, // ✅ 新增圖示
 } from "lucide-react";
 import { format } from "date-fns";
 import type { Project, ProjectStatus, Bid, BidStatus } from "@/types/projects";
@@ -48,6 +49,7 @@ const mockMyProjects: Project[] = [
     deadline_at: "2026-03-15",
     skills: ["React", "Node.js", "PostgreSQL"],
     is_anonymous: false,
+    is_ai_generated: true, // ✅ 標記為 AI 生成
     created_at: "2026-01-28T10:00:00Z",
     updated_at: "2026-01-28T10:00:00Z",
     bid_count: 5,
@@ -67,6 +69,7 @@ const mockMyProjects: Project[] = [
     deadline_at: "2026-02-28",
     skills: ["Figma", "React"],
     is_anonymous: false,
+    is_ai_generated: false,
     created_at: "2026-01-15T10:00:00Z",
     updated_at: "2026-01-20T10:00:00Z",
     bid_count: 0,
@@ -86,6 +89,7 @@ const mockMyProjects: Project[] = [
     deadline_at: null,
     skills: ["Figma"],
     is_anonymous: true,
+    is_ai_generated: true, // ✅ 標記為 AI 生成
     created_at: "2026-01-30T10:00:00Z",
     updated_at: "2026-01-30T10:00:00Z",
     bid_count: 0,
@@ -105,6 +109,7 @@ const mockMyProjects: Project[] = [
     deadline_at: "2025-12-31",
     skills: ["React", "D3.js", "Python"],
     is_anonymous: false,
+    is_ai_generated: false,
     created_at: "2025-11-01T10:00:00Z",
     updated_at: "2025-12-28T10:00:00Z",
     bid_count: 8,
@@ -143,66 +148,6 @@ const mockMyBids: BidWithProject[] = [
       client_name: "TechCorp",
     },
   },
-  {
-    id: "b2",
-    project_id: "proj-2",
-    freelancer_id: "me",
-    proposed_amount: 45000,
-    proposed_duration_weeks: 3,
-    proposal_summary: "專精於企業級網站設計...",
-    portfolio_links: null,
-    status: "shortlisted",
-    viewed_at: "2026-01-30T09:00:00Z",
-    created_at: "2026-01-28T14:00:00Z",
-    updated_at: "2026-01-30T09:00:00Z",
-    project: {
-      id: "proj-2",
-      title: "企業官網設計",
-      budget_min: 40000,
-      budget_max: 60000,
-      client_name: "StartupXYZ",
-    },
-  },
-  {
-    id: "b3",
-    project_id: "proj-3",
-    freelancer_id: "me",
-    proposed_amount: 150000,
-    proposed_duration_weeks: 8,
-    proposal_summary: "專業的 App 開發團隊...",
-    portfolio_links: ["https://github.com/example/demo"],
-    status: "accepted",
-    viewed_at: "2026-01-25T10:00:00Z",
-    created_at: "2026-01-20T08:00:00Z",
-    updated_at: "2026-01-25T10:00:00Z",
-    project: {
-      id: "proj-3",
-      title: "健身追蹤 App 開發",
-      budget_min: 120000,
-      budget_max: 180000,
-      client_name: "FitnessCo",
-    },
-  },
-  {
-    id: "b4",
-    project_id: "proj-4",
-    freelancer_id: "me",
-    proposed_amount: 35000,
-    proposed_duration_weeks: 2,
-    proposal_summary: "資深 UI 設計師...",
-    portfolio_links: null,
-    status: "rejected",
-    viewed_at: "2026-01-22T16:00:00Z",
-    created_at: "2026-01-18T11:00:00Z",
-    updated_at: "2026-01-22T18:00:00Z",
-    project: {
-      id: "proj-4",
-      title: "品牌視覺設計",
-      budget_min: 30000,
-      budget_max: 50000,
-      client_name: "DesignStudio",
-    },
-  },
 ];
 
 const clientStatusTabs: { value: ProjectStatus | "all"; label: string }[] = [
@@ -221,9 +166,9 @@ const freelancerStatusTabs: { value: BidStatus | "all"; label: string }[] = [
   { value: "rejected", label: "已拒絕" },
 ];
 
-// ✅ 卡片 hover + focus 樣式（單行字串，避免 JSX 被弄壞）
+// ✅ 卡片樣式中加入 relative 以利右下角定位
 const CARD_LINK_CLASS =
-  "group block border border-border rounded-lg p-5 bg-card transition-all duration-200 hover:bg-muted/40 hover:border-primary/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30";
+  "group block relative border border-border rounded-lg p-5 bg-card transition-all duration-200 hover:bg-muted/40 hover:border-primary/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30";
 
 export default function ProjectsMine() {
   const { toast } = useToast();
@@ -372,7 +317,7 @@ export default function ProjectsMine() {
               </div>
             ) : filteredProjects.length === 0 ? (
               <div className="text-center py-16 bg-gray-50 rounded-lg">
-                <p className="text-gray-500 mb-4">
+                <p className="text-gray-50 mb-4 text-gray-500">
                   {activeClientTab === "all"
                     ? "你還沒有發布任何案件"
                     : `沒有${
@@ -441,7 +386,6 @@ export default function ProjectsMine() {
                           </div>
                         </div>
 
-                        {/* DropdownMenu：點擊不觸發外層 Link */}
                         <div
                           onClick={(e) => {
                             e.preventDefault();
@@ -549,6 +493,16 @@ export default function ProjectsMine() {
                           </DropdownMenu>
                         </div>
                       </div>
+
+                      {/* ✅ 右下角 AI 推薦標籤 */}
+                      {project.is_ai_generated && (
+                        <div className="absolute bottom-4 right-5 flex items-center gap-1 px-2 py-1 bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-100 rounded-lg shadow-sm">
+                          <Sparkles className="w-3 h-3 text-purple-600" />
+                          <span className="text-[11px] font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">
+                            AI 推薦
+                          </span>
+                        </div>
+                      )}
                     </Link>
                   );
                 })}
@@ -611,7 +565,7 @@ export default function ProjectsMine() {
           ) : filteredBids.length === 0 ? (
             <div className="text-center py-16 bg-gray-50 rounded-lg">
               <FileText className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-              <p className="text-gray-500 mb-4">
+              <p className="text-gray-50 mb-4 text-gray-500">
                 {activeFreelancerTab === "all"
                   ? "你還沒有投標任何案件"
                   : `沒有${
@@ -673,7 +627,6 @@ export default function ProjectsMine() {
                         </div>
                       </div>
 
-                      {/* DropdownMenu：點擊不觸發外層 Link */}
                       <div
                         onClick={(e) => {
                           e.preventDefault();

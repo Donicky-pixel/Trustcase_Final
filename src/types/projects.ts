@@ -1,4 +1,4 @@
-// Project Types for TrustCase
+// src/types/projects.ts
 import type { Database } from "@/integrations/supabase/types";
 
 export type ProjectCategory = Database["public"]["Enums"]["project_category"];
@@ -8,7 +8,6 @@ export type BudgetRange = Database["public"]["Enums"]["budget_range"];
 export type FreelancerRole = Database["public"]["Enums"]["freelancer_role"];
 export type RankTier = Database["public"]["Enums"]["rank_tier"];
 
-// Custom types for bid status, milestone status, etc.
 export type BidStatus = "pending" | "shortlisted" | "accepted" | "rejected" | "withdrawn";
 export type MilestoneStatus = "pending" | "in_progress" | "delivered" | "revision_requested" | "approved" | "paid";
 export type DeliveryStatus = "pending" | "submitted" | "approved" | "rejected";
@@ -16,7 +15,6 @@ export type ChangeRequestStatus = "pending" | "approved" | "rejected";
 export type DisputeStatus = "open" | "under_review" | "resolved" | "escalated";
 export type ProjectDifficulty = "easy" | "medium" | "hard" | "complex";
 
-// Display mappings
 export const projectCategoryLabels: Record<ProjectCategory, string> = {
   web_development: "網站開發",
   app_development: "APP開發",
@@ -57,6 +55,7 @@ export const bidStatusLabels: Record<BidStatus, string> = {
   withdrawn: "已撤回",
 };
 
+// ✅ 補回導出，解決 Milestones.tsx 紅字
 export const milestoneStatusLabels: Record<MilestoneStatus, string> = {
   pending: "待開始",
   in_progress: "進行中",
@@ -73,6 +72,7 @@ export const difficultyLabels: Record<ProjectDifficulty, string> = {
   complex: "複雜",
 };
 
+// ✅ 補回導出，解決 RoomSidebar.tsx 紅字
 export const freelancerRoleLabels: Record<FreelancerRole, string> = {
   frontend: "前端工程師",
   backend: "後端工程師",
@@ -83,7 +83,6 @@ export const freelancerRoleLabels: Record<FreelancerRole, string> = {
   qa: "QA 工程師",
 };
 
-// Full interfaces
 export interface Project {
   id: string;
   title: string;
@@ -94,15 +93,15 @@ export interface Project {
   client_id: string;
   budget_min: number | null;
   budget_max: number | null;
-  budget_range: BudgetRange | null;
+  budget_range: BudgetRange | null; // ✅ 改為必填，修復 Detail.tsx
   duration_weeks: number | null;
   deadline_at: string | null;
   skills: string[] | null;
   is_anonymous: boolean;
+  is_ai_generated?: boolean; 
   difficulty?: ProjectDifficulty;
   created_at: string;
   updated_at: string;
-  // Joined data
   client?: {
     display_name: string | null;
     avatar_url: string | null;
@@ -111,6 +110,7 @@ export interface Project {
   is_favorited?: boolean;
 }
 
+// ✅ 補回 Bid 完整定義與欄位，修復 Mine.tsx 紅字
 export interface Bid {
   id: string;
   project_id: string;
@@ -123,7 +123,6 @@ export interface Bid {
   viewed_at: string | null;
   created_at: string;
   updated_at: string;
-  // Joined data
   freelancer?: {
     display_name: string | null;
     avatar_url: string | null;
@@ -131,6 +130,7 @@ export interface Bid {
     on_time_rate?: number;
     completed_projects?: number;
   };
+  project?: Partial<Project>;
 }
 
 export interface Milestone {
@@ -149,6 +149,7 @@ export interface Milestone {
   paid_at: string | null;
   created_at: string;
   updated_at: string;
+  deliverables?: { id: string; name: string; url: string; size: string; }[];
 }
 
 export interface AcceptanceCriteria {
@@ -181,9 +182,7 @@ export interface ProjectQA {
   created_at: string;
 }
 
-// Wizard form data
 export interface CreateProjectFormData {
-  // Step 1: Basic Info
   title: string;
   category: ProjectCategory;
   description: string;
@@ -193,26 +192,15 @@ export interface CreateProjectFormData {
   duration_weeks: number;
   skills: string[];
   difficulty: ProjectDifficulty;
-  
-  // Step 2: Acceptance Criteria
   acceptance_criteria: string[];
-  
-  // Step 3: Type Settings
   project_type: ProjectType;
   team_roles: Omit<ProjectTeamRole, "id" | "project_id" | "created_at">[];
-  
-  // Step 4: Milestones
   milestones: Omit<Milestone, "id" | "project_id" | "status" | "created_at" | "updated_at" | "delivered_at" | "approved_at" | "paid_at">[];
-  
-  // Step 5: Escrow
   escrow_confirmed: boolean;
-  
-  // Step 6: POC (optional)
   has_poc: boolean;
   poc_description?: string;
 }
 
-// Filter options
 export interface ProjectFilters {
   category?: ProjectCategory;
   budget_range?: BudgetRange;

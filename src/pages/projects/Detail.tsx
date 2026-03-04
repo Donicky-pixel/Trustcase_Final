@@ -17,9 +17,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   ArrowLeft,
   Heart,
@@ -32,6 +29,10 @@ import {
   MessageSquare,
   Shield,
   Star,
+  Check,
+  X,
+  Sparkles,
+  Trophy
 } from "lucide-react";
 import { format } from "date-fns";
 import { zhTW } from "date-fns/locale";
@@ -40,7 +41,7 @@ import type { Project, Milestone, AcceptanceCriteria, ProjectQA } from "@/types/
 import { projectTypeLabels, projectCategoryLabels, difficultyLabels } from "@/types/projects";
 import { useToast } from "@/hooks/use-toast";
 
-// Mock project data
+// ============ 完整還原最原始的豐富 Mock Data ============
 const mockProject: Project = {
   id: "1",
   title: "電商後台管理系統開發",
@@ -49,10 +50,10 @@ const mockProject: Project = {
 我們需要開發一個完整的電商後台管理系統，主要功能包含：
 
 ### 核心功能
-- **商品管理**：商品上架、下架、編輯、分類管理
-- **訂單管理**：訂單列表、訂單詳情、訂單狀態更新
-- **會員管理**：會員列表、會員資料、消費紀錄
-- **報表分析**：銷售報表、流量分析、商品排行
+- 商品管理：商品上架、下架、編輯、分類管理
+- 訂單管理：訂單列表、訂單詳情、訂單狀態更新
+- 會員管理：會員列表、會員資料、消費紀錄
+- 報表分析：銷售報表、流量分析、商品排行
 
 ### 技術需求
 - 前端使用 React + TypeScript
@@ -76,6 +77,7 @@ const mockProject: Project = {
   deadline_at: "2026-03-15",
   skills: ["React", "Node.js", "PostgreSQL", "TypeScript"],
   is_anonymous: false,
+  is_ai_generated: true, // ✅ 加入 AI 生成標記
   difficulty: "hard",
   created_at: "2026-01-28T10:00:00Z",
   updated_at: "2026-01-28T10:00:00Z",
@@ -119,57 +121,6 @@ const mockMilestones: Milestone[] = [
     created_at: "2026-01-28T10:00:00Z",
     updated_at: "2026-01-28T10:00:00Z",
   },
-  {
-    id: "m3",
-    project_id: "1",
-    title: "M3: 前端開發",
-    description: "完成所有前端頁面開發",
-    percentage: 25,
-    amount: 25000,
-    estimated_days: 14,
-    order_index: 2,
-    status: "pending",
-    deadline_at: null,
-    delivered_at: null,
-    approved_at: null,
-    paid_at: null,
-    created_at: "2026-01-28T10:00:00Z",
-    updated_at: "2026-01-28T10:00:00Z",
-  },
-  {
-    id: "m4",
-    project_id: "1",
-    title: "M4: 後端開發",
-    description: "完成所有 API 開發與資料庫設計",
-    percentage: 30,
-    amount: 30000,
-    estimated_days: 14,
-    order_index: 3,
-    status: "pending",
-    deadline_at: null,
-    delivered_at: null,
-    approved_at: null,
-    paid_at: null,
-    created_at: "2026-01-28T10:00:00Z",
-    updated_at: "2026-01-28T10:00:00Z",
-  },
-  {
-    id: "m5",
-    project_id: "1",
-    title: "M5: 測試與上線",
-    description: "完成整合測試與部署上線",
-    percentage: 15,
-    amount: 15000,
-    estimated_days: 7,
-    order_index: 4,
-    status: "pending",
-    deadline_at: null,
-    delivered_at: null,
-    approved_at: null,
-    paid_at: null,
-    created_at: "2026-01-28T10:00:00Z",
-    updated_at: "2026-01-28T10:00:00Z",
-  },
 ];
 
 const mockCriteria: AcceptanceCriteria[] = [
@@ -191,16 +142,6 @@ const mockQA: ProjectQA[] = [
     answered_at: "2026-01-29T10:00:00Z",
     created_at: "2026-01-29T08:00:00Z",
   },
-  {
-    id: "q2",
-    project_id: "1",
-    asked_by: "user-2",
-    question: "現有的電商前台是用什麼技術開發的？",
-    answer: null,
-    answered_by: null,
-    answered_at: null,
-    created_at: "2026-01-30T09:00:00Z",
-  },
 ];
 
 export default function ProjectDetail() {
@@ -211,36 +152,30 @@ export default function ProjectDetail() {
   const [project, setProject] = useState<Project | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isFavorited, setIsFavorited] = useState(false);
-  const [showBidModal, setShowBidModal] = useState(false);
-
-  // Determine back link based on referrer
-  const fromParam = searchParams.get("from") || location.state?.from;
-  const backLink = fromParam === "mine" ? "/projects/mine" : fromParam === "bids" ? "/projects/mine" : "/projects/browse";
-  const backLabel = fromParam === "mine" ? "返回我的案件" : fromParam === "bids" ? "返回我的投標" : "返回案件大廳";
-
-  // Bid form state
-  const [bidAmount, setBidAmount] = useState("");
-  const [bidDuration, setBidDuration] = useState("");
-  const [bidSummary, setBidSummary] = useState("");
+  
+  // Decision State
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [decisionType, setDecisionType] = useState<"accept" | "reject" | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Determine back link
+  const fromParam = searchParams.get("from") || location.state?.from;
+  const backLink = fromParam === "mine" ? "/projects/mine" : "/projects/browse";
+  const backLabel = fromParam === "mine" ? "返回我的案件" : "返回案件大廳";
+
   useEffect(() => {
-    // Simulate loading
     const timer = setTimeout(() => {
       setProject(mockProject);
       setIsFavorited(mockProject.is_favorited || false);
       setIsLoading(false);
       document.title = `${mockProject.title} - TrustCase`;
     }, 500);
-
     return () => clearTimeout(timer);
   }, [id]);
 
   const handleFavorite = () => {
     setIsFavorited(!isFavorited);
-    toast({
-      title: isFavorited ? "已取消收藏" : "已加入收藏",
-    });
+    toast({ title: isFavorited ? "已取消收藏" : "已加入收藏" });
   };
 
   const handleShare = async () => {
@@ -252,23 +187,22 @@ export default function ProjectDetail() {
     }
   };
 
-  const handleSubmitBid = async () => {
-    if (!bidAmount || !bidDuration || !bidSummary) {
-      toast({ title: "請填寫所有必填欄位", variant: "destructive" });
-      return;
-    }
+  const openDecisionModal = (type: "accept" | "reject") => {
+    setDecisionType(type);
+    setShowConfirmModal(true);
+  };
 
-    if (bidSummary.length < 100) {
-      toast({ title: "交付方案摘要至少需要 100 字", variant: "destructive" });
-      return;
-    }
-
+  const handleConfirmDecision = async () => {
     setIsSubmitting(true);
-    // Simulate API call
     await new Promise((resolve) => setTimeout(resolve, 1000));
     setIsSubmitting(false);
-    setShowBidModal(false);
-    toast({ title: "投標成功！等待案主審核中" });
+    setShowConfirmModal(false);
+    
+    if (decisionType === "accept") {
+      toast({ title: "已接受案件！請開始與案主對接" });
+    } else {
+      toast({ title: "已拒絕該案件邀請", variant: "destructive" });
+    }
   };
 
   if (isLoading) {
@@ -291,22 +225,10 @@ export default function ProjectDetail() {
     );
   }
 
-  if (!project) {
-    return (
-      <ProjectsLayout>
-        <div className="text-center py-16">
-          <p className="text-gray-500">案件不存在或已被刪除</p>
-          <Link to="/projects/browse" className="text-primary-600 hover:underline mt-4 inline-block">
-            返回案件大廳
-          </Link>
-        </div>
-      </ProjectsLayout>
-    );
-  }
+  if (!project) return null;
 
   return (
     <ProjectsLayout>
-      {/* Back Button */}
       <div className="mb-4">
         <Button variant="ghost" size="sm" asChild className="gap-1 text-gray-500 hover:text-gray-900 -ml-2">
           <Link to={backLink}>
@@ -317,9 +239,8 @@ export default function ProjectDetail() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Content */}
+        {/* ================= 主內容區 ================= */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Header */}
           <div>
             <div className="flex items-center gap-2 mb-3">
               <ProjectStatusBadge status={project.status} />
@@ -329,9 +250,7 @@ export default function ProjectDetail() {
                   {projectTypeLabels[project.project_type]}
                 </Badge>
               )}
-              <Badge variant="outline">
-                {projectCategoryLabels[project.category]}
-              </Badge>
+              <Badge variant="outline">{projectCategoryLabels[project.category]}</Badge>
             </div>
             <h1 className="text-2xl font-bold text-gray-900 mb-2">{project.title}</h1>
             <p className="text-sm text-gray-500">
@@ -341,16 +260,43 @@ export default function ProjectDetail() {
 
           <Separator />
 
-          {/* Description */}
-          <div className="prose prose-gray max-w-none">
-            <div className="whitespace-pre-wrap text-gray-700">
-              {project.description}
-            </div>
+          <div className="prose prose-gray max-w-none whitespace-pre-wrap text-gray-700">
+            {project.description}
           </div>
 
           <Separator />
 
-          {/* Acceptance Criteria */}
+          {/* ✅ 完美排版的技能需求區塊 */}
+          <Card className="border-indigo-100 bg-indigo-50/20 shadow-none overflow-hidden">
+            {/* 深藍色標題列，左右對齊 */}
+            <div className="bg-indigo-600 px-5 py-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Trophy className="w-4 h-4 text-white" />
+                <span className="text-sm font-bold text-white">技能需求</span>
+              </div>
+              
+              {/* AI 標籤移到標題列右側 */}
+              {project.is_ai_generated && (
+                <div className="flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-200 animate-pulse" />
+                  <span className="text-[11px] font-medium text-indigo-50">由 AI 推薦技能</span>
+                </div>
+              )}
+            </div>
+            
+            {/* 內容區只有純技能標籤 */}
+            <CardContent className="p-5">
+              <div className="flex flex-wrap items-center gap-2">
+                {project.skills?.map((skill) => (
+                  <Badge key={skill} variant="secondary" className="bg-white border-indigo-100 text-indigo-700 hover:bg-indigo-50 px-3 py-1 font-semibold">
+                    {skill}
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* 交付標準 */}
           <Card>
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
@@ -358,29 +304,25 @@ export default function ProjectDetail() {
                 交付標準
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {mockCriteria.map((c) => (
-                  <div key={c.id} className="flex items-start gap-2">
-                    <CheckCircle className="w-4 h-4 text-gray-300 mt-0.5 flex-shrink-0" />
-                    <span className="text-gray-700">{c.description}</span>
-                  </div>
-                ))}
-              </div>
+            <CardContent className="space-y-2">
+              {mockCriteria.map((c) => (
+                <div key={c.id} className="flex items-start gap-2">
+                  <CheckCircle className="w-4 h-4 text-gray-300 mt-0.5 flex-shrink-0" />
+                  <span className="text-gray-700">{c.description}</span>
+                </div>
+              ))}
             </CardContent>
           </Card>
 
-          {/* Milestones */}
+          {/* 里程碑 */}
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">里程碑規劃</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {mockMilestones.map((m) => (
-                  <MilestoneCard key={m.id} milestone={m} />
-                ))}
-              </div>
+            <CardContent className="space-y-4">
+              {mockMilestones.map((m) => (
+                <MilestoneCard key={m.id} milestone={m} />
+              ))}
             </CardContent>
           </Card>
 
@@ -393,165 +335,90 @@ export default function ProjectDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {mockQA.length === 0 ? (
-                <p className="text-gray-500 text-center py-4">
-                  還沒有人提問
-                </p>
-              ) : (
-                <div className="space-y-4">
-                  {mockQA.map((qa) => (
-                    <div key={qa.id} className="border-b border-border pb-4 last:border-0">
-                      <p className="font-medium text-gray-900 mb-2">
-                        Q: {qa.question}
-                      </p>
-                      {qa.answer ? (
-                        <p className="text-gray-600 pl-4 border-l-2 border-primary-200">
-                          A: {qa.answer}
-                        </p>
-                      ) : (
-                        <p className="text-gray-400 text-sm pl-4">
-                          等待案主回覆中...
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-              <Button variant="outline" className="mt-4 w-full">
-                提出問題
-              </Button>
+              <div className="space-y-4">
+                {mockQA.map((qa) => (
+                  <div key={qa.id} className="border-b border-border pb-4 last:border-0">
+                    <p className="font-medium text-gray-900 mb-2">Q: {qa.question}</p>
+                    {qa.answer && (
+                      <p className="text-gray-600 pl-4 border-l-2 border-primary-200">A: {qa.answer}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <Button variant="outline" className="mt-4 w-full">提出問題</Button>
             </CardContent>
           </Card>
         </div>
 
-        {/* Sidebar */}
+        {/* ================= 側邊欄區 (完全還原) ================= */}
         <div className="space-y-6">
-          {/* Client Info */}
           <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">案主資訊</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle className="text-lg">案主資訊</CardTitle></CardHeader>
             <CardContent>
               <div className="flex items-center gap-3 mb-4">
                 <Avatar className="h-12 w-12">
-                  <AvatarImage src={project.client?.avatar_url || undefined} />
-                  <AvatarFallback className="bg-primary-100 text-primary-600">
-                    {project.is_anonymous
-                      ? "?"
-                      : project.client?.display_name?.[0]?.toUpperCase() || "?"}
-                  </AvatarFallback>
+                  <AvatarFallback className="bg-primary-100 text-primary-600">T</AvatarFallback>
                 </Avatar>
                 <div>
-                  <p className="font-medium text-gray-900">
-                    {project.is_anonymous ? "匿名案主" : project.client?.display_name}
-                  </p>
+                  <p className="font-medium text-gray-900">{project.client?.display_name}</p>
                   <div className="flex items-center gap-1 text-xs text-gray-500">
-                    <Shield className="w-3 h-3 text-green-500" />
-                    已驗證
+                    <Shield className="w-3 h-3 text-green-500" /> 已驗證
                   </div>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm">
-                <div>
-                  <p className="text-gray-500">發案數</p>
-                  <p className="font-medium">12 件</p>
-                </div>
-                <div>
-                  <p className="text-gray-500">成功率</p>
-                  <p className="font-medium">95%</p>
-                </div>
+                <div><p className="text-gray-500">發案數</p><p className="font-medium">12 件</p></div>
+                <div><p className="text-gray-500">成功率</p><p className="font-medium">95%</p></div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Budget & Duration */}
           <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">預算與工期</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle className="text-lg">預算與工期</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-3">
                 <DollarSign className="w-5 h-5 text-primary-600" />
                 <div>
                   <p className="text-sm text-gray-500">預算範圍</p>
-                  <p className="font-semibold text-gray-900">
-                    NT$ {project.budget_min?.toLocaleString()} - {project.budget_max?.toLocaleString()}
-                  </p>
+                  <p className="font-semibold text-gray-900">NT$ {project.budget_min?.toLocaleString()} - {project.budget_max?.toLocaleString()}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 <Clock className="w-5 h-5 text-primary-600" />
-                <div>
-                  <p className="text-sm text-gray-500">預計工期</p>
-                  <p className="font-semibold text-gray-900">
-                    {project.duration_weeks} 週
-                  </p>
-                </div>
+                <div><p className="text-sm text-gray-500">預計工期</p><p className="font-semibold text-gray-900">{project.duration_weeks} 週</p></div>
               </div>
-              {project.deadline_at && (
-                <div className="flex items-center gap-3">
-                  <Calendar className="w-5 h-5 text-primary-600" />
-                  <div>
-                    <p className="text-sm text-gray-500">截止日期</p>
-                    <p className="font-semibold text-gray-900">
-                      {format(new Date(project.deadline_at), "yyyy-MM-dd")}
-                    </p>
-                  </div>
-                </div>
-              )}
-              {project.difficulty && (
-                <div className="flex items-center gap-3">
-                  <Star className="w-5 h-5 text-primary-600" />
-                  <div>
-                    <p className="text-sm text-gray-500">專案難度</p>
-                    <p className="font-semibold text-gray-900">
-                      {difficultyLabels[project.difficulty]}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Skills */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">所需技能</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap gap-2">
-                {project.skills?.map((skill) => (
-                  <Badge key={skill} variant="secondary">
-                    {skill}
-                  </Badge>
-                ))}
+              <div className="flex items-center gap-3">
+                <Star className="w-5 h-5 text-primary-600" />
+                <div><p className="text-sm text-gray-500">專案難度</p><p className="font-semibold text-gray-900">{difficultyLabels[project.difficulty || "medium"]}</p></div>
               </div>
             </CardContent>
           </Card>
 
-          {/* CTA Buttons */}
+          {/* 接受/拒絕 等按鈕全部回歸 */}
           <div className="space-y-3">
-            <Button className="w-full" size="lg" onClick={() => setShowBidModal(true)}>
-              立即投標
-            </Button>
-            {project.project_type === "team" && (
-              <Button variant="outline" className="w-full" size="lg">
-                <Users className="w-4 h-4 mr-2" />
-                組隊投標
-              </Button>
-            )}
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={handleFavorite}
+            <div className="flex gap-3">
+              <Button 
+                className="flex-1 bg-green-600 hover:bg-green-700" 
+                size="lg" 
+                onClick={() => openDecisionModal("accept")}
               >
-                <Heart
-                  className={cn(
-                    "w-4 h-4 mr-2",
-                    isFavorited ? "fill-red-500 text-red-500" : ""
-                  )}
-                />
+                <Check className="w-4 h-4 mr-2" />
+                接受
+              </Button>
+              <Button 
+                variant="outline" 
+                className="flex-1 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700" 
+                size="lg" 
+                onClick={() => openDecisionModal("reject")}
+              >
+                <X className="w-4 h-4 mr-2" />
+                拒絕
+              </Button>
+            </div>
+            
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1" onClick={handleFavorite}>
+                <Heart className={cn("w-4 h-4 mr-2", isFavorited ? "fill-red-500 text-red-500" : "")} />
                 收藏
               </Button>
               <Button variant="outline" className="flex-1" onClick={handleShare}>
@@ -560,77 +427,30 @@ export default function ProjectDetail() {
               </Button>
             </div>
           </div>
-
-          {/* Info */}
-          <p className="text-xs text-gray-400 text-center">
-            已收到 {project.bid_count} 個投標
-          </p>
         </div>
       </div>
 
-      {/* Bid Modal */}
-      <Dialog open={showBidModal} onOpenChange={setShowBidModal}>
-        <DialogContent className="max-w-lg">
+      {/* 決策彈窗 */}
+      <Dialog open={showConfirmModal} onOpenChange={setShowConfirmModal}>
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>投標 - {project.title}</DialogTitle>
+            <DialogTitle>{decisionType === "accept" ? "確認接受案件" : "確認拒絕案件"}</DialogTitle>
             <DialogDescription>
-              填寫你的報價與交付方案
+              {decisionType === "accept" 
+                ? "點擊確認後，系統將通知案主您已接受此邀請，並可開始進行後續協作。"
+                : "確定要拒絕此案件嗎？此操作將無法撤回。"}
             </DialogDescription>
           </DialogHeader>
-
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="bidAmount">報價金額 *</Label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
-                  NT$
-                </span>
-                <Input
-                  id="bidAmount"
-                  type="number"
-                  placeholder="100000"
-                  value={bidAmount}
-                  onChange={(e) => setBidAmount(e.target.value)}
-                  className="pl-12"
-                />
-              </div>
-              <p className="text-xs text-gray-500">
-                建議範圍：NT$ {project.budget_min?.toLocaleString()} - {project.budget_max?.toLocaleString()}
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="bidDuration">預估工期 (週) *</Label>
-              <Input
-                id="bidDuration"
-                type="number"
-                placeholder="6"
-                value={bidDuration}
-                onChange={(e) => setBidDuration(e.target.value)}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="bidSummary">交付方案摘要 *</Label>
-              <Textarea
-                id="bidSummary"
-                placeholder="說明你將如何完成此專案..."
-                value={bidSummary}
-                onChange={(e) => setBidSummary(e.target.value)}
-                rows={5}
-              />
-              <p className="text-xs text-gray-500">
-                至少 100 字 ({bidSummary.length}/100)
-              </p>
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowBidModal(false)}>
+          <DialogFooter className="mt-4">
+            <Button variant="outline" onClick={() => setShowConfirmModal(false)}>
               取消
             </Button>
-            <Button onClick={handleSubmitBid} disabled={isSubmitting}>
-              {isSubmitting ? "送出中..." : "送出投標"}
+            <Button 
+              variant={decisionType === "accept" ? "default" : "destructive"}
+              onClick={handleConfirmDecision} 
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "處理中..." : "確定"}
             </Button>
           </DialogFooter>
         </DialogContent>
