@@ -15,7 +15,13 @@ dependencies = [
 ]
 
 [tool.uv.workspace]
-members = [
-    "trustcase",
-    "app",
-]
+members = ["trustcase", "app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"

@@ -66,7 +66,7 @@ import RoomDispute from "./pages/projects/room/Dispute";
 import RoomSettings from "./pages/projects/room/Settings";
 
 // === 核心修改：匯入媒體庫組件 ===
-import MediaLibrary from "./pages/projects/room/MediaLibrary"; 
+import MediaLibrary from "./pages/projects/room/MediaLibrary";
 
 // Finance Module
 import FinanceOverview from "./pages/finance/Overview";
@@ -155,7 +155,7 @@ const App = () => (
             <Route path="/projects/create/ai" element={<ProjectCreateAI />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="/projects/:id/bids" element={<ProjectBids />} />
-            
+
             {/* 專案房間與子路由 */}
             <Route path="/projects/:id/room" element={<ProjectRoom />}>
               <Route index element={<RoomOverview />} />
@@ -163,10 +163,10 @@ const App = () => (
               <Route path="contract" element={<RoomContract />} />
               <Route path="milestones" element={<RoomMilestones />} />
               <Route path="messages" element={<RoomMessages />} />
-              
+
               {/* === 新增媒體庫路由 === */}
               <Route path="media" element={<MediaLibrary />} />
-              
+
               <Route path="changes" element={<RoomChanges />} />
               <Route path="dispute" element={<RoomDispute />} />
               <Route path="settings" element={<RoomSettings />} />
@@ -198,7 +198,7 @@ const App = () => (
             <Route path="/profile" element={<Navigate to="/profile/edit" replace />} />
             <Route path="/profile/edit" element={<ProfileEdit />} />
             <Route path="/profile/kyc" element={<ProfileKyc />} />
-            <Route path="/profile/performance" element={<ProfileStats />} /> 
+            <Route path="/profile/performance" element={<ProfileStats />} />
             <Route path="/profile/ranking" element={<ProfileLeaderboard />} />
             <Route path="/profile/settings" element={<ProfileSettings />} />
 
