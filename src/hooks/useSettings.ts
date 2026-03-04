@@ -58,16 +58,7 @@ export function useSettings(userId: string | undefined) {
                 setShowInTalentPool(privacyData.show_in_talent_pool ?? true);
             }
 
-            // 3. Fetch Security Settings
-            const { data: securityData } = await supabase
-                .from("security_settings")
-                .select("*")
-                .eq("user_id", userId)
-                .maybeSingle();
-
-            if (securityData) {
-                setTwoFactorEnabled(securityData.two_factor_enabled ?? false);
-            }
+            // 3. Security Settings (暫由 UI 固定顯示，目前不需額外 API 呼叫)
         } catch (error) {
             console.error("抓取設定時發生錯誤:", error);
         } finally {

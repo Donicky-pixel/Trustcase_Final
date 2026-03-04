@@ -177,16 +177,16 @@ export default function ProfileSettings() {
             <Label className="text-lg font-semibold">個人資料可見度</Label>
             <RadioGroup value={settings.profileVisibility} onValueChange={(v) => settings.setProfileVisibility(v as ProfileVisibility)} className="space-y-3">
               <div className="flex items-center space-x-3"><RadioGroupItem value="public" id="p-pub" /><Label htmlFor="p-pub" className="font-normal">公開（所有人可見）</Label></div>
-              <div className="flex items-center space-x-3"><RadioGroupItem value="members" id="p-mem" /><Label htmlFor="p-mem" className="font-normal">僅限會員</Label></div>
-              <div className="flex items-center space-x-3"><RadioGroupItem value="clients" id="p-cli" /><Label htmlFor="p-cli" className="font-normal">僅限成交對象</Label></div>
+              <div className="flex items-center space-x-3"><RadioGroupItem value="members_only" id="p-mem" /><Label htmlFor="p-mem" className="font-normal">僅限會員</Label></div>
+              <div className="flex items-center space-x-3"><RadioGroupItem value="clients_only" id="p-cli" /><Label htmlFor="p-cli" className="font-normal">僅限成交對象</Label></div>
             </RadioGroup>
           </div>
 
           <div className="space-y-4 border-t pt-8">
             <Label className="text-lg font-semibold">聯絡資訊可見度</Label>
             <RadioGroup value={settings.contactVisibility} onValueChange={(v) => settings.setContactVisibility(v as ContactVisibility)} className="space-y-3">
-              <div className="flex items-center space-x-3"><RadioGroupItem value="authenticated" id="c-auth" /><Label htmlFor="c-auth" className="font-normal">僅限成交案主/接案者</Label></div>
-              <div className="flex items-center space-x-3"><RadioGroupItem value="private" id="c-priv" /><Label htmlFor="c-priv" className="font-normal">僅限我主動分享</Label></div>
+              <div className="flex items-center space-x-3"><RadioGroupItem value="clients_only" id="c-auth" /><Label htmlFor="c-auth" className="font-normal">僅限成交案主/接案者</Label></div>
+              <div className="flex items-center space-x-3"><RadioGroupItem value="on_share" id="c-priv" /><Label htmlFor="c-priv" className="font-normal">僅限我主動分享</Label></div>
             </RadioGroup>
           </div>
 

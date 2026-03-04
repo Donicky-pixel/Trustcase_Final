@@ -20,10 +20,10 @@ async def update_milestone_status(supabase: Client, milestone_id: str, status: s
         supabase.table("milestones")
         .select("id, status, project_id")
         .eq("id", milestone_id)
-        .single()
+        .maybe_single()
         .execute()
     )
-    current = current_resp.data
+    current = current_resp.data if current_resp else None
     if not current:
         raise HTTPException(status_code=404, detail="Milestone not found")
 
@@ -47,10 +47,10 @@ async def update_milestone_status(supabase: Client, milestone_id: str, status: s
             supabase.table("projects")
             .select("freelancer_id")
             .eq("id", milestone["project_id"])
-            .single()
+            .maybe_single()
             .execute()
         )
-        freelancer_id = project_resp.data.get("freelancer_id") if project_resp.data else None
+        freelancer_id = project_resp.data.get("freelancer_id") if (project_resp and project_resp.data) else None
         if freelancer_id:
             await event_bus.publish("milestone_released", {
                 "freelancer_id": freelancer_id,

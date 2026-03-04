@@ -8,7 +8,7 @@ from fastapi import HTTPException
 
 async def get_user_by_id(supabase: Client, actual_id: str) -> dict:
     """透過 UUID 查詢使用者資料"""
-    result = supabase.table("users").select("*").eq("id", actual_id).single().execute()
+    result = supabase.table("users").select("*").eq("id", actual_id).maybe_single().execute()
     if not result.data:
         raise HTTPException(status_code=404, detail="找不到該 ID 的使用者")
     return result.data
