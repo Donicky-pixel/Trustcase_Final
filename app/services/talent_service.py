@@ -118,7 +118,7 @@ async def get_talent_detail(supabase: Client, talent_id: str) -> dict | None:
         .eq("identity_type", "freelancer")
         .eq("privacy_settings.show_in_talent_pool", True)
         .is_("deleted_at", "null")
-        .single()
+        .maybe_single()
         .execute()
     )
 

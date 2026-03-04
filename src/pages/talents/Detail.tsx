@@ -19,7 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { useTalentDetail } from "@/hooks/useTalents";
-import { workAvailabilityLabels } from "@/types/profile";
+import { workAvailabilityLabels, experienceLevelLabels } from "@/types/profile";
 
 const categoryConfig: Record<string, { label: string; color: string }> = {
   professional_role: { label: "專業角色", color: "bg-blue-100 text-blue-700" },
@@ -422,7 +422,7 @@ export default function TalentDetail() {
                         <div>
                           <p className="text-caption text-gray-500 mb-1">經驗等級</p>
                           <p className="text-body font-medium text-gray-900">
-                            {svc.experience_level}
+                            {experienceLevelLabels[svc.experience_level as keyof typeof experienceLevelLabels] || svc.experience_level}
                           </p>
                         </div>
                         <Separator />
