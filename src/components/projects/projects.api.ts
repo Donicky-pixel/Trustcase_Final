@@ -9,9 +9,10 @@ export const createProject = async (payload: any) => {
 };
 
 // 列出專案
-export const getProjects = async () => {
-  const response = await api.get('/api/v1/projects'); 
-  return response.data; // 只回傳後端給的 JSON 資料
+export const getProjects = async (params?: any) => {
+  // 將 params 傳入 axios 的 config 中
+  const response = await api.get('/api/v1/projects', { params });
+  return response.data; // 返回後端回傳的 JSON 資料
 };
 
 // 取得專案

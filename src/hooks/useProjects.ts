@@ -51,20 +51,23 @@ export const postProject = () => {
 
 
 // 列出專案
-export const listProjects = () => {
+// 修改 listProjects 接收 params
+export const listProjects = (params?: any) => {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getProjects()
+    setLoading(true);
+    // 呼叫 API 並傳入篩選參數
+    getProjects(params)
       .then((data) => {
-        // 重點：後端回傳的是 { items: [...], total: 10, ... }
-        // 所以這裡要設為 data.items 而不是整個 data
+        // 後端回傳的是分頁物件，取裡面的 items 陣列
         setProjects(data.items || []);
       })
       .catch((err) => console.error("抓取失敗", err))
       .finally(() => setLoading(false));
-  }, []);
+  }, [JSON.stringify(params)]); // 當參數改變時重新抓取
+
   return { projects, loading };
 };
 
