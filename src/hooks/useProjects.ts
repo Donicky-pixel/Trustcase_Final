@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { createProject, publishProject } from '@/components/projects/projects.api';
+import { createProject, publishProject, directPublishProject  } from '@/components/projects/projects.api';
 import { getProjects, getProjectById } from '@/components/projects/projects.api';
 import api from "@/lib/axios"; // 確保是用你定義攔截器的那個 api
 
@@ -32,7 +32,21 @@ export const postProject = () => {
     }
   };
 
-  return { addProject, publish, loading };
+  // 新增：直接發布功能
+  const directPublish = async (payload: any) => {
+    setLoading(true);
+    try {
+      const data = await directPublishProject(payload);
+      return data;
+    } catch (err: any) {
+      console.error("直接發布失敗:", err);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return { addProject, publish, directPublish, loading };
 };
 
 

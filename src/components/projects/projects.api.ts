@@ -27,3 +27,8 @@ export const publishProject = async (id: string | number) => {
   return response.data;
 };
 
+// 建立並直接發布案件 
+export const directPublishProject = async (payload: any) => {
+  const response = await api.post('/api/v1/projects/direct-publish', payload);
+  return response.data;
+};
