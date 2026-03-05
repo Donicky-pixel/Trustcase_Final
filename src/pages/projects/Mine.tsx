@@ -65,17 +65,46 @@ export default function ProjectsMine() {
 
   // 3. 計算各狀態的數量 (對應圖 1 紅色框框處)
   const statusCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: allProjects.length };
-    allProjects.forEach((p: Project) => {
-      counts[p.status] = (counts[p.status] || 0) + 1;
+
+    const projectsArray = Array.isArray(allProjects) ? allProjects : [];
+
+    const counts: Record<string, number> = { all: projectsArray.length };
+
+    projectsArray.forEach((p: Project) => {
+      if (!p.status) return;
+      // 💡 修正：將後端狀態 (大寫) 轉為小寫存入，確保跟前端 Tab 匹配
+      const statusKey = p.status.toLowerCase();
+      counts[statusKey] = (counts[statusKey] || 0) + 1;
     });
+
+    // 💡 修正：手動橋接「前端 Tab 標籤」與「後端狀態值」的數量顯示
+    counts['matching'] = counts['published'] || 0;
+    counts['in_progress'] = counts['active'] || 0;
+
     return counts;
   }, [allProjects]);
 
+
   // 4. 根據當前 Tab 進行前端篩選
   const filteredProjects = useMemo(() => {
-    if (activeClientTab === "all") return allProjects;
-    return allProjects.filter((p: Project) => p.status === activeClientTab);
+    // 💡 修正：增加 Array.isArray 檢查，防止白屏
+    const projectsArray = Array.isArray(allProjects) ? allProjects : [];
+
+    if (activeClientTab === "all") return projectsArray;
+
+    return projectsArray.filter((p: Project) => {
+      if (!p.status) return false;
+      const s = p.status.toLowerCase();
+
+      // 💡 修正：當 User 點擊「配對中」Tab (matching)，我們要過濾出後端狀態為 "published" 的案子
+      if (activeClientTab === "matching") return s === "published";
+
+      // 💡 修正：當 User 點擊「進行中」Tab (in_progress)，我們要過濾出後端狀態為 "active" 的案子
+      if (activeClientTab === "in_progress") return s === "active";
+
+      return s === activeClientTab;
+    });
+
   }, [allProjects, activeClientTab]);
 
   // --- 操作邏輯 (保持不變) ---
