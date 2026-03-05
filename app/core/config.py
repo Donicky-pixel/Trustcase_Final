@@ -11,6 +11,14 @@ from typing import List
 
 class Settings(BaseSettings):
 
+    # 0305新增
+    VITE_SUPABASE_PROJECT_ID: str = None
+    VITE_SUPABASE_PUBLISHABLE_KEY: str = None
+    VITE_SUPABASE_URL: str = None
+    VITE_CLERK_PUBLISHABLE_KEY: str = None
+    # VITE_API_URL: str = None
+    CLERK_ISSUER_URL: str = None
+
     # App Settings
     APP_NAME: str = "TrustCase API"
     APP_VERSION: str = "1.0.0"

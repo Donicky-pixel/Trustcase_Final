@@ -16,7 +16,7 @@ class ProjectService:
         valid_columns = {
             "client_id", "freelancer_id", "team_id", "category_id", 
             "title", "description", "project_type", "status", 
-            "budget_type", "budget_amount", "hourly_rate", "currency", 
+            "budget_type", "budget_min", "budget_max", "hourly_rate", "currency", 
             "accepted_quote_id", "estimated_hours", 
             "total_amount", "escrowed_amount", "released_amount", 
             "is_poc", "poc_parent_project_id", "poc_amount", 

@@ -1,7 +1,7 @@
 ﻿from fastapi import APIRouter
 
-from .webhooks import router as webhooks_router
-from .users import router as users_router
+from .webhooks import api_router_webhooks as webhooks_router
+from .users import api_router_users as users_router
 from .skills import router as skills_router
 from .skills_list import router as skills_list_router
 from .portfolio import router as portfolio_router

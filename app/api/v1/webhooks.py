@@ -107,8 +107,8 @@ async def clerk_webhook(request: Request):
         user_data = {
             "clerk_user_id": clerk_id,  # 確保這是在 Supabase 設為 Unique Key
             "email": primary_email,
-            "real_name": real_name,
-            "avatar_url": image_url,
+            # "real_name": real_name,
+            # "avatar_url": image_url,
             "system_role": "user",
             "identity_type": "client",
             "kyc_status": "unverified",
