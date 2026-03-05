@@ -38,8 +38,8 @@ import { listProjects } from "@/hooks/useProjects";
 const clientStatusTabs: { value: ProjectStatus | "all"; label: string }[] = [
   { value: "all", label: "全部" },
   { value: "draft", label: "草稿" },
-  { value: "published", label: "配對中" },
-  { value: "active", label: "進行中" },
+  { value: "matching", label: "配對中" },   // 修正：從 "published" 改回 "matching"
+  { value: "in_progress", label: "進行中" }, // 修正：從 "active" 改回 "in_progress"
   { value: "completed", label: "已結案" },
 ];
 
