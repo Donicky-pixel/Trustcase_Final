@@ -31,90 +31,8 @@ import { format } from "date-fns";
 import type { Project, ProjectStatus, Bid, BidStatus } from "@/types/projects";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-
-// ============ Mock data (Client) ============
-const mockMyProjects: Project[] = [
-  {
-    id: "1",
-    title: "電商後台管理系統開發",
-    description: "需要開發一個完整的電商後台管理系統...",
-    category: "web_development",
-    project_type: "team",
-    status: "matching",
-    client_id: "me",
-    budget_min: 80000,
-    budget_max: 120000,
-    budget_range: "range_30k_100k",
-    duration_weeks: 6,
-    deadline_at: "2026-03-15",
-    skills: ["React", "Node.js", "PostgreSQL"],
-    is_anonymous: false,
-    is_ai_generated: true, // ✅ 標記為 AI 生成
-    created_at: "2026-01-28T10:00:00Z",
-    updated_at: "2026-01-28T10:00:00Z",
-    bid_count: 5,
-  },
-  {
-    id: "2",
-    title: "企業形象網站",
-    description: "現代風格的企業形象網站...",
-    category: "ui_ux",
-    project_type: "solo",
-    status: "in_progress",
-    client_id: "me",
-    budget_min: 30000,
-    budget_max: 50000,
-    budget_range: "range_30k_100k",
-    duration_weeks: 4,
-    deadline_at: "2026-02-28",
-    skills: ["Figma", "React"],
-    is_anonymous: false,
-    is_ai_generated: false,
-    created_at: "2026-01-15T10:00:00Z",
-    updated_at: "2026-01-20T10:00:00Z",
-    bid_count: 0,
-  },
-  {
-    id: "3",
-    title: "手機 APP 原型設計",
-    description: "APP 原型與 UI 設計...",
-    category: "ui_ux",
-    project_type: "solo",
-    status: "draft",
-    client_id: "me",
-    budget_min: 20000,
-    budget_max: 30000,
-    budget_range: "range_10k_30k",
-    duration_weeks: 2,
-    deadline_at: null,
-    skills: ["Figma"],
-    is_anonymous: true,
-    is_ai_generated: true, // ✅ 標記為 AI 生成
-    created_at: "2026-01-30T10:00:00Z",
-    updated_at: "2026-01-30T10:00:00Z",
-    bid_count: 0,
-  },
-  {
-    id: "4",
-    title: "資料分析儀表板",
-    description: "建立 BI 儀表板...",
-    category: "web_development",
-    project_type: "solo",
-    status: "completed",
-    client_id: "me",
-    budget_min: 50000,
-    budget_max: 70000,
-    budget_range: "range_30k_100k",
-    duration_weeks: 5,
-    deadline_at: "2025-12-31",
-    skills: ["React", "D3.js", "Python"],
-    is_anonymous: false,
-    is_ai_generated: false,
-    created_at: "2025-11-01T10:00:00Z",
-    updated_at: "2025-12-28T10:00:00Z",
-    bid_count: 8,
-  },
-];
+import { useAuth as useClerkAuth } from "@clerk/clerk-react";
+import { getProjectsAPI } from "@/api/projects.api";
 
 // ============ Mock data (Freelancer) ============
 interface BidWithProject extends Bid {
@@ -173,6 +91,7 @@ const CARD_LINK_CLASS =
 export default function ProjectsMine() {
   const { toast } = useToast();
   const { profile, isLoading: authLoading } = useAuth(true);
+  const { getToken } = useClerkAuth();
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [bids, setBids] = useState<BidWithProject[]>([]);
@@ -190,15 +109,37 @@ export default function ProjectsMine() {
   useEffect(() => {
     document.title = isClient ? "我的案件 - TrustCase" : "我的投標 - TrustCase";
 
-    const timer = setTimeout(() => {
-      if (isClient) setProjects(mockMyProjects);
-      else setBids(mockMyBids);
+    if (authLoading) return;
 
-      setIsLoading(false);
-    }, 500);
+    let isMounted = true;
+    const loadData = async () => {
+      try {
+        const token = await getToken();
+        if (isClient) {
+          const data = await getProjectsAPI(token, { client_id: profile?.id });
+          if (isMounted) {
+            // Map backend 'published' state to frontend 'matching' state
+            const mapped = data.items.map((p: any) => ({
+              ...p,
+              status: p.status === 'published' ? 'matching' : p.status
+            }));
+            setProjects(mapped);
+          }
+        } else {
+          if (isMounted) setBids(mockMyBids);
+        }
+      } catch (err) {
+        console.error("Failed to fetch mine data:", err);
+        if (isMounted) toast({ title: "讀取資料失敗", variant: "destructive" });
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    };
 
-    return () => clearTimeout(timer);
-  }, [isClient]);
+    loadData();
+
+    return () => { isMounted = false; };
+  }, [isClient, authLoading, profile?.id, getToken, toast]);
 
   // ---------------- Client ----------------
   const getProjectStatusCount = (status: ProjectStatus | "all") => {

@@ -9,6 +9,9 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Settings, ArrowLeft, FolderOpen } from "lucide-react";
 import type { Project, Milestone } from "@/types/projects";
+import { getProjectAPI } from "@/api/projects.api";
+import { useAuth as useClerkAuth } from "@clerk/clerk-react";
+import { useToast } from "@/hooks/use-toast";
 
 // ============ 1. 測試假資料 ============
 const mockProject: Project = {
@@ -118,17 +121,38 @@ export default function ProjectRoom() {
   const location = useLocation();
   const [project, setProject] = useState<Project | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const { getToken } = useClerkAuth();
+  const { toast } = useToast();
 
   const currentPath = location.pathname.replace(`/projects/${id}/room`, "");
   const activeTab = ROOM_TABS.find((t) => t.path === currentPath)?.value || "overview";
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setProject(mockProject);
-      setIsLoading(false);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [id]);
+    let isMounted = true;
+    const loadProject = async () => {
+      if (!id) return;
+      try {
+        setIsLoading(true);
+        const token = await getToken();
+        const data = await getProjectAPI(id, token);
+        if (isMounted) {
+          // ensure the frontend state is aligned, map published to matching
+          const p = {
+            ...data,
+            status: data.status === 'published' ? 'matching' : data.status
+          };
+          setProject(p);
+        }
+      } catch (err) {
+        console.error("Failed to load project details:", err);
+        if (isMounted) toast({ title: "專案載入失敗", variant: "destructive" });
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    };
+    loadProject();
+    return () => { isMounted = false; };
+  }, [id, getToken, toast]);
 
   if (isLoading || !project) return <ProjectsLayout><div className="p-8">載入中...</div></ProjectsLayout>;
 

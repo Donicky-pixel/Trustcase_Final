@@ -27,6 +27,7 @@ class QuoteResponse(BaseModel):
     cover_letter: Optional[str]
     
     status: Optional[str]
+    freelancer: Optional[dict] = None
     
     # 其他可能包含的反饋欄位
     client_feedback: Optional[str]

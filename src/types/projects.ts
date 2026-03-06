@@ -8,7 +8,7 @@ export type BudgetRange = Database["public"]["Enums"]["budget_range"];
 export type FreelancerRole = Database["public"]["Enums"]["freelancer_role"];
 export type RankTier = Database["public"]["Enums"]["rank_tier"];
 
-export type BidStatus = "pending" | "shortlisted" | "accepted" | "rejected" | "withdrawn";
+export type BidStatus = "pending" | "submitted" | "viewed" | "shortlisted" | "accepted" | "rejected" | "withdrawn";
 export type MilestoneStatus = "pending" | "in_progress" | "delivered" | "revision_requested" | "approved" | "paid";
 export type DeliveryStatus = "pending" | "submitted" | "approved" | "rejected";
 export type ChangeRequestStatus = "pending" | "approved" | "rejected";
@@ -49,6 +49,8 @@ export const budgetRangeLabels: Record<BudgetRange, string> = {
 
 export const bidStatusLabels: Record<BidStatus, string> = {
   pending: "待審核",
+  submitted: "已提交",
+  viewed: "業主已讀",
   shortlisted: "入選",
   accepted: "已接受",
   rejected: "已拒絕",
