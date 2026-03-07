@@ -20,7 +20,7 @@ from services import milestone as ms_svc
 router = APIRouter(tags=["Milestones"])
 
 
-@router.patch("/milestones/{milestone_id}/status")
+@router.patch("/milestones/{milestone_id}/status") 
 async def update_milestone_status(
     milestone_id: str,
     status: str,
