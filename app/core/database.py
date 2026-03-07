@@ -1,6 +1,7 @@
 # ============================================================
 # TrustCase API - Database (Supabase Client)
 #
+# 唯一的 Supabase 連線入口
 # 正式啟動: 必須設定 SUPABASE_URL + SUPABASE_KEY
 # 測試模式: TESTING=1 時走 in-memory
 # ============================================================
@@ -44,3 +45,10 @@ else:
 def is_connected() -> bool:
     """檢查 Supabase 是否可用"""
     return supabase is not None
+
+
+def get_supabase():
+    """取得 Supabase client (相容原 db.py 介面)"""
+    if supabase is None:
+        raise RuntimeError("❌ Supabase 未連線，請檢查 SUPABASE_URL 和 SUPABASE_KEY")
+    return supabase

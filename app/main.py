@@ -94,9 +94,9 @@ async def root():
 @app.get("/test-db", tags=["System"])
 async def test_connection():
     try:
-        from core.db import get_supabase
-        supabase = get_supabase()
-        response = supabase.table("users").select("*").limit(1).execute()
+        from core.database import get_supabase
+        sb = get_supabase()
+        response = sb.table("users").select("*").limit(1).execute()
         return {"status": "connected", "data": response.data}
     except Exception as e:
         return {"status": "failed", "error": str(e)}
