@@ -67,6 +67,9 @@ import RoomChanges from "./pages/projects/room/Changes";
 import RoomDispute from "./pages/projects/room/Dispute";
 import RoomSettings from "./pages/projects/room/Settings";
 
+// === 核心修改：匯入媒體庫組件 ===
+import MediaLibrary from "./pages/projects/room/MediaLibrary"; 
+
 // Finance Module
 import FinanceOverview from "./pages/finance/Overview";
 import FinanceTransactions from "./pages/finance/Transactions";
@@ -153,12 +156,18 @@ const App = () => (
             <Route path="/projects/create/ai" element={<ProjectCreateAI />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="/projects/:id/bids" element={<ProjectBids />} />
+            
+            {/* 專案房間與子路由 */}
             <Route path="/projects/:id/room" element={<ProjectRoom />}>
               <Route index element={<RoomOverview />} />
               <Route path="candidates" element={<RoomCandidates />} />
               <Route path="contract" element={<RoomContract />} />
               <Route path="milestones" element={<RoomMilestones />} />
               <Route path="messages" element={<RoomMessages />} />
+              
+              {/* === 新增媒體庫路由 === */}
+              <Route path="media" element={<MediaLibrary />} />
+              
               <Route path="changes" element={<RoomChanges />} />
               <Route path="dispute" element={<RoomDispute />} />
               <Route path="settings" element={<RoomSettings />} />
@@ -211,4 +220,3 @@ const App = () => (
 );
 
 export default App;
-

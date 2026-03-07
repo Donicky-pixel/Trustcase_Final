@@ -31,9 +31,8 @@ import {
   Archive, 
   XCircle, 
   Plus, 
-  Trash2,
-  Mail
-} from "lucide-react";
+  Mail 
+} from "lucide-react"; // 已移除 Trash2
 import type { Project } from "@/types/projects";
 
 interface ProjectMember {
@@ -78,9 +77,7 @@ export default function RoomSettings() {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
 
-  const handleRemoveMember = (memberId: string) => {
-    setMembers((prev) => prev.filter((m) => m.id !== memberId));
-  };
+  // 已移除 handleRemoveMember 函式
 
   const handleInvite = () => {
     if (!inviteEmail.trim()) return;
@@ -133,16 +130,7 @@ export default function RoomSettings() {
                   <span className="text-sm text-gray-600">
                     {roleLabels[member.role]}
                   </span>
-                  {member.role !== "owner" && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-gray-400 hover:text-red-600"
-                      onClick={() => handleRemoveMember(member.id)}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  )}
+                  {/* ✅ 已移除 member.role !== "owner" 的垃圾桶按鈕 */}
                 </div>
               </div>
             ))}
@@ -318,10 +306,12 @@ export default function RoomSettings() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>確定要申請取消專案嗎？</AlertDialogTitle>
-            <AlertDialogDescription>
-              取消專案需要對方同意，若對方不同意將進入爭議處理流程。
-              已完成的里程碑款項將正常放款，未完成部分將依協議處理。
-            </AlertDialogDescription>
+            <AlertDialogHeader>
+              <AlertDialogDescription>
+                取消專案需要對方同意，若對方不同意將進入爭議處理流程。
+                已完成的里程碑款項將正常放款，未完成部分將依協議處理。
+              </AlertDialogDescription>
+            </AlertDialogHeader>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>返回</AlertDialogCancel>

@@ -1,135 +1,103 @@
 import { Link } from "react-router-dom";
-import { Heart, Clock, DollarSign, Users } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Heart, Calendar, DollarSign, Clock, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ProjectStatusBadge } from "./ProjectStatusBadge";
-import { formatDistanceToNow } from "date-fns";
-import { zhTW } from "date-fns/locale";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { Project } from "@/types/projects";
-import { projectTypeLabels } from "@/types/projects";
 
+// ✅ 這些名稱必須與 Browse.tsx 傳進去的一模一樣
 interface ProjectCardProps {
-  project: Project;
-  onFavorite?: (projectId: string) => void;
-  showActions?: boolean;
+  id: string; 
+  title: string;
+  description: string;
+  clientName?: string;
+  isAnonymous?: boolean;
+  createdAt: string; 
+  budgetMin?: number;
+  budgetMax?: number;
+  durationWeeks?: number;
+  skills: string[];
+  status: string;
+  isFavorited?: boolean;
+  isAiGenerated?: boolean;
+  onFavoriteClick?: () => void;
 }
 
-export function ProjectCard({ project, onFavorite, showActions = true }: ProjectCardProps) {
-  const formatBudget = () => {
-    if (project.budget_min && project.budget_max) {
-      return `NT$ ${project.budget_min.toLocaleString()} - ${project.budget_max.toLocaleString()}`;
-    }
-    if (project.budget_min) {
-      return `NT$ ${project.budget_min.toLocaleString()} 起`;
-    }
-    return "開放報價";
-  };
+const statusLabels: Record<string, { label: string; variant: "default" | "secondary" | "destructive" }> = {
+  matching: { label: "配對中", variant: "default" },
+  in_progress: { label: "進行中", variant: "secondary" },
+  completed: { label: "已完成", variant: "secondary" },
+  cancelled: { label: "已截止", variant: "destructive" },
+};
+
+function formatBudget(min?: number, max?: number): string {
+  if (!min && !max) return "待議";
+  if (min && max) return `NT$ ${min.toLocaleString()} - ${max.toLocaleString()}`;
+  if (min) return `NT$ ${min.toLocaleString()} 起`;
+  return `NT$ ${max?.toLocaleString()} 以內`;
+}
+
+function formatTimeAgo(dateString: string): string {
+  const date = new Date(dateString);
+  const diffDays = Math.floor((new Date().getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays === 0) return "今天發布";
+  if (diffDays < 7) return `${diffDays} 天前發布`;
+  return `${Math.floor(diffDays / 30)} 個月前發布`;
+}
+
+export function ProjectCard({
+  id, title, description, clientName, isAnonymous = true, createdAt,
+  budgetMin, budgetMax, durationWeeks, skills, status, isFavorited = false,
+  isAiGenerated = false, onFavoriteClick,
+}: ProjectCardProps) {
+  const statusInfo = statusLabels[status] || statusLabels.matching;
 
   return (
-    <div className="border border-border rounded-xl p-5 bg-card hover:shadow-md transition-shadow card-hover">
-      {/* Header */}
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <ProjectStatusBadge status={project.status} />
-          {project.project_type === "team" && (
-            <Badge variant="secondary" className="bg-purple-100 text-purple-700">
-              <Users className="w-3 h-3 mr-1" />
-              {projectTypeLabels[project.project_type]}
-            </Badge>
-          )}
-        </div>
-        {showActions && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => onFavorite?.(project.id)}
-          >
-            <Heart
-              className={cn(
-                "w-4 h-4",
-                project.is_favorited
-                  ? "fill-red-500 text-red-500"
-                  : "text-gray-400"
-              )}
-            />
-          </Button>
-        )}
+    <div className="bg-card rounded-xl p-6 shadow-card border border-gray-100 card-hover flex flex-col h-full relative overflow-hidden text-left">
+      <div className="flex items-start justify-between mb-4">
+        <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
+        <button onClick={(e) => { e.preventDefault(); onFavoriteClick?.(); }} className={cn("p-2 rounded-full transition-colors", isFavorited ? "text-error bg-error/10" : "text-gray-400 hover:text-error hover:bg-error/10")}>
+          <Heart className={cn("w-5 h-5", isFavorited && "fill-current")} />
+        </button>
       </div>
 
-      {/* Title & Client */}
-      <Link to={`/projects/${project.id}`} className="block group">
-        <h3 className="font-semibold text-lg text-gray-900 mb-1 group-hover:text-primary-600 transition-colors line-clamp-1">
-          {project.title}
-        </h3>
-      </Link>
-      
-      <div className="flex items-center gap-2 text-sm text-gray-500 mb-3">
-        <span>
-          {project.is_anonymous
-            ? "匿名案主"
-            : project.client?.display_name || "未知"}
-        </span>
-        <span>·</span>
-        <span>
-          發布於{" "}
-          {formatDistanceToNow(new Date(project.created_at), {
-            addSuffix: true,
-            locale: zhTW,
-          })}
-        </span>
-        {project.bid_count !== undefined && (
-          <>
-            <span>·</span>
-            <span>已收到 {project.bid_count} 個投標</span>
-          </>
-        )}
-      </div>
+      <div className="flex-1">
+        <h3 className="text-h4 text-gray-900 mb-1 line-clamp-2 font-bold">{title}</h3>
+        <p className="text-caption text-gray-500 mb-3">{isAnonymous ? "匿名案主" : clientName} · {formatTimeAgo(createdAt)}</p>
+        <p className="text-body-sm text-gray-600 line-clamp-2 mb-4 leading-relaxed">{description}</p>
 
-      {/* Description */}
-      <p className="text-gray-600 text-sm mb-4 line-clamp-2">
-        {project.description}
-      </p>
-
-      {/* Budget & Duration */}
-      <div className="flex items-center gap-4 text-sm mb-4">
-        <div className="flex items-center gap-1 text-gray-700">
-          <DollarSign className="w-4 h-4 text-primary-600" />
-          <span className="font-medium">{formatBudget()}</span>
-        </div>
-        {project.duration_weeks && (
-          <div className="flex items-center gap-1 text-gray-700">
-            <Clock className="w-4 h-4 text-primary-600" />
-            <span>{project.duration_weeks} 週</span>
+        <div className="space-y-2 mb-4 text-body-sm">
+          <div className="flex items-center gap-2 text-gray-700">
+            <DollarSign className="w-4 h-4 text-gray-400" />
+            <span>{formatBudget(budgetMin, budgetMax)}</span>
           </div>
-        )}
+          {durationWeeks && (
+            <div className="flex items-center gap-2 text-gray-600">
+              <Clock className="w-4 h-4 text-gray-400" />
+              <span>預計 {durationWeeks} 週</span>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-1.5 mb-4">
+          {skills?.slice(0, 3).map((skill) => (
+            <Badge key={skill} variant="secondary" className="text-caption">{skill}</Badge>
+          ))}
+          {skills && skills.length > 3 && <Badge variant="secondary" className="text-caption">+{skills.length - 3}</Badge>}
+        </div>
       </div>
 
-      {/* Skills */}
-      {project.skills && project.skills.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {project.skills.slice(0, 4).map((skill) => (
-            <Badge key={skill} variant="secondary" className="text-xs">
-              {skill}
-            </Badge>
-          ))}
-          {project.skills.length > 4 && (
-            <Badge variant="secondary" className="text-xs">
-              +{project.skills.length - 4}
-            </Badge>
-          )}
+      {/* ✅ 右下角標籤：由 AI 推薦技能 */}
+      {isAiGenerated && (
+        <div className="absolute bottom-16 right-4 flex items-center gap-1 px-2 py-1 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-lg shadow-sm">
+          <Sparkles className="w-3 h-3 text-indigo-500 animate-pulse" />
+          <span className="text-[10px] font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600">
+            由 AI 推薦技能
+          </span>
         </div>
       )}
 
-      {/* View Details Link */}
-      <div className="mt-4 pt-4 border-t border-border">
-        <Link
-          to={`/projects/${project.id}`}
-          className="text-sm text-primary-600 font-medium hover:underline"
-        >
-          查看詳情 →
-        </Link>
+      <div className="pt-4 border-t border-gray-100 mt-auto">
+        <Button variant="outline" className="w-full font-bold" asChild><Link to={`/projects/${id}`}>查看詳情</Link></Button>
       </div>
     </div>
   );

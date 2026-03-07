@@ -1,3 +1,4 @@
+// 這頁是 deail_2 版本
 import { useState, useEffect } from "react";
 import { useParams, Link, useSearchParams, useLocation } from "react-router-dom";
 import { ProjectsLayout } from "@/components/projects/ProjectsLayout";

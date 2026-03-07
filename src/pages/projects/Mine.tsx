@@ -25,6 +25,7 @@ import {
   Users,
   FileText,
   Clock,
+  Sparkles, // ✅ 新增圖示
 } from "lucide-react";
 import { format } from "date-fns";
 import type { Project, ProjectStatus, Bid, BidStatus } from "@/types/projects";
@@ -44,7 +45,7 @@ const clientStatusTabs: { value: ProjectStatus | "all"; label: string }[] = [
 ];
 
 const CARD_LINK_CLASS =
-  "group block border border-border rounded-lg p-5 bg-card transition-all duration-200 hover:bg-muted/40 hover:border-primary/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30";
+  "group block relative border border-border rounded-lg p-5 bg-card transition-all duration-200 hover:bg-muted/40 hover:border-primary/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30";
 
 export default function ProjectsMine() {
   const { toast } = useToast();
