@@ -194,9 +194,9 @@ export default function ExploreTalents() {
                   averageRating={talent.averageRating ?? 0}
                   totalReviews={talent.totalReviews}
                   isAvailable={talent.availability === "available"}
-                  // [未啟用] 待 rank 系統實作後加回
-                  // rankTier={talent.rankTier}
-                  // role={talent.role}
+                // [未啟用] 待 rank 系統實作後加回
+                // rankTier={talent.rankTier}
+                // role={talent.role}
                 />
               ))}
             </div>

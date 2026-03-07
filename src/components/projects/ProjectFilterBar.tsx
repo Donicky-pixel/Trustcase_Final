@@ -33,6 +33,13 @@ const sortOptions = [
   { value: "deadline_soon", label: "即將截止" },
 ];
 
+const deadlineOptions = [
+  { value: 0, label: "全部" },
+  { value: 7, label: "7天內" },
+  { value: 14, label: "14天內" },
+  { value: 30, label: "30天內" },
+];
+
 export function ProjectFilterBar({
   filters,
   onFiltersChange,
@@ -70,11 +77,11 @@ export function ProjectFilterBar({
   const handleSkillToggle = (skill: string) => {
     const currentSkills = filters.skills || [];
     const isSelected = currentSkills.includes(skill);
-    
+
     const newSkills = isSelected
       ? currentSkills.filter((s) => s !== skill)
       : [...currentSkills, skill];
-      
+
     updateFilter("skills", newSkills.length > 0 ? newSkills : undefined);
   };
 
@@ -83,6 +90,7 @@ export function ProjectFilterBar({
     filters.budget_range ||
     (filters.skills && filters.skills.length > 0) ||
     filters.project_type ||
+    filters.deadline_days ||
     filters.search
   );
 
@@ -134,7 +142,7 @@ export function ProjectFilterBar({
             <div className="grid grid-cols-2 gap-2">
               {availableSkills.map((skill) => {
                 const isChecked = !!filters.skills?.includes(skill);
-                const skillId = `skill-${skill}`; 
+                const skillId = `skill-${skill}`;
                 return (
                   <div key={skill} className="flex items-center space-x-2 py-1">
                     <Checkbox
@@ -142,8 +150,8 @@ export function ProjectFilterBar({
                       checked={isChecked}
                       onCheckedChange={() => handleSkillToggle(skill)}
                     />
-                    <label 
-                      htmlFor={skillId} 
+                    <label
+                      htmlFor={skillId}
                       className="text-sm font-medium leading-none cursor-pointer select-none text-gray-700"
                     >
                       {skill}
@@ -205,35 +213,35 @@ export function ProjectFilterBar({
       {hasActiveFilters && (
         <div className="flex flex-wrap items-center gap-2 pt-1 animate-in fade-in">
           <span className="text-sm text-gray-500 font-medium">已選擇：</span>
-          
+
           {filters.category && (
             <Badge variant="secondary" className="bg-primary-50 text-primary-700 border-primary-100 gap-1 pr-1.5">
               {projectCategoryLabels[filters.category]}
               <X className="w-3.5 h-3.5 cursor-pointer opacity-60 hover:opacity-100" onClick={() => clearFilter("category")} />
             </Badge>
           )}
-          
+
           {filters.budget_range && (
             <Badge variant="secondary" className="bg-primary-50 text-primary-700 border-primary-100 gap-1 pr-1.5">
               預算 {budgetRangeLabels[filters.budget_range]}
               <X className="w-3.5 h-3.5 cursor-pointer opacity-60 hover:opacity-100" onClick={() => clearFilter("budget_range")} />
             </Badge>
           )}
-          
+
           {filters.skills?.map((skill) => (
             <Badge key={skill} variant="secondary" className="bg-primary-50 text-primary-700 border-primary-100 gap-1 pr-1.5">
               {skill}
               <X className="w-3.5 h-3.5 cursor-pointer opacity-60 hover:opacity-100" onClick={() => handleSkillToggle(skill)} />
             </Badge>
           ))}
-          
+
           {filters.project_type && (
             <Badge variant="secondary" className="bg-primary-50 text-primary-700 border-primary-100 gap-1 pr-1.5">
               {projectTypeLabels[filters.project_type]}
               <X className="w-3.5 h-3.5 cursor-pointer opacity-60 hover:opacity-100" onClick={() => clearFilter("project_type")} />
             </Badge>
           )}
-          
+
           {filters.search && (
             <Badge variant="secondary" className="bg-primary-50 text-primary-700 border-primary-100 gap-1 pr-1.5">
               搜尋: {filters.search}

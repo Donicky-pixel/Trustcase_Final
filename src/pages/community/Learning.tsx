@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Eye, Star, Clock, BookOpen, Video, GraduationCap } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { LearningResource, LearningCategory } from "@/types/community";
 import { learningCategoryLabels } from "@/types/community";
 
@@ -116,7 +115,6 @@ function ResourceCard({ resource }: { resource: LearningResource }) {
           </div>
         )}
       </div>
-
       <CardContent className="p-4 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <h3 className="font-medium text-foreground line-clamp-2">
@@ -126,13 +124,11 @@ function ResourceCard({ resource }: { resource: LearningResource }) {
             {learningCategoryLabels[resource.category]}
           </Badge>
         </div>
-
         {resource.description && (
           <p className="text-sm text-muted-foreground line-clamp-2">
             {resource.description}
           </p>
         )}
-
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1">
@@ -153,7 +149,6 @@ function ResourceCard({ resource }: { resource: LearningResource }) {
             </span>
           )}
         </div>
-
         <Button className="w-full" size="sm">
           開始學習
         </Button>

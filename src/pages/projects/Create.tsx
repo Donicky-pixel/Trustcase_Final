@@ -46,6 +46,11 @@ import {
 } from "@/types/projects";
 import { useToast } from "@/hooks/use-toast";
 
+//// 引入 步驟四寫的
+import { postProject } from "@/hooks/useProjects";
+import { useAuth } from '@clerk/clerk-react';
+
+
 /**
  * ✅ Step 順序校正後（總共 7 步）
  */
@@ -308,17 +313,17 @@ function BudgetEvaluationPanel(props: BudgetEvaluationPanelProps) {
     r.status === "low"
       ? "destructive"
       : r.status === "high"
-      ? "secondary"
-      : "default";
+        ? "secondary"
+        : "default";
 
   const badgeText =
     r.status === "low"
       ? "偏低"
       : r.status === "high"
-      ? "偏高"
-      : r.status === "ok"
-      ? "合理"
-      : "待補資料";
+        ? "偏高"
+        : r.status === "ok"
+          ? "合理"
+          : "待補資料";
 
   return (
     <div className="space-y-6">
@@ -480,7 +485,11 @@ export default function ProjectCreate() {
   const [editBudgetMax, setEditBudgetMax] = useState<number | null>(null);
 
   const [currentStep, setCurrentStep] = useState(1);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  //// 使用 Hook
+  //   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { addProject, loading: isSubmitting } = postProject();
+  const { isLoaded, userId } = useAuth(); // 加上這行  
+
 
   // ✅ 表單狀態（保留你的結構）
   const [formData, setFormData] = useState<CreateProjectFormData>({
@@ -506,9 +515,18 @@ export default function ProjectCreate() {
   const [isGeneratingCriteria, setIsGeneratingCriteria] = useState(false);
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
 
+  // useEffect(() => {
+  //   document.title = "發布案件 - TrustCase";
+  // }, []);
+  // 1. 頁面保護：如果 Clerk 還沒載入完，先顯示 Loading
+  // 2. 如果沒登入，直接導向登入頁面
   useEffect(() => {
-    document.title = "發布案件 - TrustCase";
-  }, []);
+    if (isLoaded && !userId) {
+      toast({ title: "請先登入再發布案件", variant: "destructive" });
+      navigate("/sign-in"); // 導向你的登入路徑
+    }
+  }, [isLoaded, userId, navigate]);
+
 
   const updateForm = <K extends keyof CreateProjectFormData>(
     key: K,
@@ -705,18 +723,141 @@ React / Next.js、Node.js 或 Python、PostgreSQL
     setCurrentStep((prev) => Math.max(prev - 1, 1));
   };
 
-  const saveDraft = () => {
-    toast({ title: "草稿已儲存！" });
+  //// === 核心動作：儲存草稿 (Save Draft) ===
+  const saveDraft = async () => {
+    if (!isLoaded || !userId) {
+      toast({ title: "請先登入", variant: "destructive" });
+      return;
+    }
+    // 發布前最後一次校準金額 (確保金額不是 0)
+    calculateMilestoneAmounts();
+    console.log("我要送出的資料：", formData);
+
+
+    const payload = {
+      title: formData.title,
+      description: formData.description,
+
+
+      // 💡 確保抓到數字，且優先順序要對
+      budget_amount: Number(formData.budget_min || 0),
+      project_type: formData.category || "web_development",
+      budget_type: "fixed",
+      // status: "DRAFT",      
+      currency: "TWD",
+
+      // 💡 存草稿通常後端也想看你的里程碑結構
+      milestones: formData.milestones.map((m, idx) => ({
+        title: m.title || `M${idx + 1}`,
+        amount: Number(m.amount),
+        percentage: Number(m.percentage),
+        order_index: idx
+      }))
+
+    };
+
+    console.log("🚀 大哥大幫你檢查最後要送出的資料：", payload);
+
+    try {
+      await addProject(payload);
+      toast({ title: "草稿儲存成功！" });
+    } catch (err: any) {
+      // 這裡我們把那兩個 Array(2) 的錯誤印出來看
+      console.error("❌ 後端報錯細節：", err.response?.data?.detail);
+      // 把錯誤轉成字串避免 React 崩潰
+      const errorMsg = err.response?.data?.detail?.[0]?.msg || "資料格式不對";
+      const field = err.response?.data?.detail?.[0]?.loc?.[1] || "";
+
+      toast({
+        title: "儲存失敗",
+        description: `欄位 ${field}: ${errorMsg}`,
+        variant: "destructive"
+      });
+    }
   };
 
+  //// === 核心動作：確認發布 (Handle Publish) ===
+  // const handlePublish = async () => {
+  //   if (!validateStep()) return;
+
+  //   setIsSubmitting(true);
+  //   await new Promise((r) => setTimeout(r, 1500));
+  //   setIsSubmitting(false);
+  //   toast({ title: "案件發布成功！" });
+  //   navigate("/projects/mine");
+  // };
+  // const handlePublish = async () => {
+  //   if (!validateStep()) return;
+  //   if (!userId) return toast({ title: "請登入" });
+  //   // 發布前最後一次校準金額
+  //   calculateMilestoneAmounts();
+
+  //   const payload = {
+  //     title: formData.title,
+  //     description: formData.description,
+  //     budget_amount: Number(formData.budget_min || formData.budget_amount || 0),
+  //     budget_type: "fixed",
+  //     project_type: "web_development",
+  //     currency: "TWD",
+  //     // 檢查有沒有漏掉後端要求的 category_id 或其他欄位
+  //   };
+
+  //   console.log("🚀 即將送出的 Payload:", payload); 
+  //   await addProject(payload);
+
+
+  //   try {
+  //     const payload = { ...formData, status: "PENDING" };
+  //     const result = await addProject(payload);
+  //     toast({ title: "案件發布成功！", description: `編號：${result.id}` });
+  //     navigate("/projects/mine");
+  //   } catch (err: any) {
+  //     toast({ 
+  //       title: "發布失敗", 
+  //       description: err.response?.data?.detail || "伺服器拒絕請求", 
+  //       variant: "destructive" 
+  //     });
+  //   }
+  // };
   const handlePublish = async () => {
     if (!validateStep()) return;
+    if (!userId) return toast({ title: "請登入" });
 
-    setIsSubmitting(true);
-    await new Promise((r) => setTimeout(r, 1500));
-    setIsSubmitting(false);
-    toast({ title: "案件發布成功！" });
-    navigate("/projects/mine");
+    // 1. 取得校準後的里程碑資料 (假設你在 state 裡有 milestones)
+    // 後端通常預期一個陣列
+    const milestoneData = formData.milestones?.map((m: any, index: number) => ({
+      title: m.title || `里程碑 ${index + 1}`,
+      amount: Number(m.amount),
+      status: "PENDING"
+    })) || [];
+
+    const payload = {
+      // 核心資料
+      title: formData.title,
+      description: formData.description,
+
+      // 金額 (對齊後端 JSON 看到的欄位)
+      budget_amount: Number(formData.budget_min || 0),
+      budget_type: "fixed",
+      currency: "TWD",
+
+      // 分類 (給予預設值防止 null)
+      project_type: "web_development",
+      category_id: 1, // 👈 嘗試給一個預設整數，很多後端這裡必填
+
+      // 💡 關鍵：補上里程碑
+      milestones: milestoneData
+    };
+
+    console.log("🚀 大哥大幫你檢查最後 Payload:", payload);
+
+    try {
+      await addProject(payload);
+      toast({ title: "發布成功！" });
+    } catch (err: any) {
+      // 這裡一定要展開 detail 看看到底是哪兩個欄位！
+      console.log("❌ 報錯欄位詳情:", err.response?.data?.detail);
+    }
   };
 
   return (
@@ -1263,7 +1404,6 @@ React / Next.js、Node.js 或 Python、PostgreSQL
               <div className="p-4 bg-gray-50 rounded-lg">
                 <h3 className="font-semibold text-gray-900 mb-3">託管付款說明</h3>
                 <ul className="space-y-2 text-sm text-gray-600">
-                  
                   <li className="flex items-start gap-2">
                     <CheckCircle className="w-4 h-4 text-green-500 mt-0.5" />
                     每個里程碑驗收通過後，系統自動釋放對應款項
@@ -1385,6 +1525,7 @@ React / Next.js、Node.js 或 Python、PostgreSQL
                 </div>
               </div>
 
+              {/* //// 發布按鈕串接*/}
               <div className="flex items-center justify-center gap-4">
                 <Button variant="outline" onClick={saveDraft}>
                   <Save className="w-4 h-4 mr-2" />
@@ -1406,7 +1547,6 @@ React / Next.js、Node.js 或 Python、PostgreSQL
           上一步
         </Button>
 
-        
 
         {currentStep < STEPS.length && (
           <Button onClick={nextStep}>

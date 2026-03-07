@@ -29,7 +29,6 @@ export default function CommunitySocial() {
           .eq("is_published", true)
           .gte("event_date", new Date().toISOString())
           .order("event_date");
-
         if (error) throw error;
         setEvents(data || []);
       } catch (error) {

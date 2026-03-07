@@ -44,6 +44,106 @@ interface SkillsTabProps {
   isSaving: boolean;
 }
 
+const domainOptions = [
+  "網站開發",
+  "前端開發",
+  "後端開發",
+  "全端開發",
+  "API 開發",
+  "系統架構",
+  "微服務架構",
+  "雲端服務",
+  "DevOps",
+  "SRE",
+  "資料庫設計",
+  "資料工程",
+  "大數據",
+  "AI/ML",
+  "深度學習",
+  "NLP",
+  "電腦視覺",
+  "MLOps",
+  "資安",
+  "滲透測試",
+  "行動開發",
+  "iOS 開發",
+  "Android 開發",
+  "跨平台開發",
+  "測試自動化",
+  "CI/CD",
+  "物聯網",
+  "區塊鏈",
+  "遊戲開發",
+  "UI/UX",
+];
+
+const languageOptions = ["JavaScript",
+  "TypeScript",
+  "Python",
+  "Java",
+  "C",
+  "C++",
+  "C#",
+  "Go",
+  "Rust",
+  "PHP",
+  "Ruby",
+  "Swift",
+  "Kotlin",
+  "Dart",
+  "Scala",
+  "R",
+  "MATLAB",
+  "SQL",
+  "Bash",
+  "PowerShell",
+  "Lua",
+  "Perl",
+  "Objective-C",
+  "Haskell",
+  "Elixir",
+  "Erlang",
+  "Julia",
+  "Groovy",
+  "VB.NET",
+  "Assembly"];
+
+const frameworkOptions = [
+  "React",
+  "Next.js",
+  "Vue",
+  "Nuxt",
+  "Angular",
+  "Svelte",
+  "SvelteKit",
+  "Node.js",
+  "Express",
+  "NestJS",
+  "FastAPI",
+  "Django",
+  "Flask",
+  "Spring Boot",
+  "Laravel",
+  "Ruby on Rails",
+  "ASP.NET Core",
+  "Gin",
+  "Fiber",
+  "Phoenix",
+  "GraphQL",
+  "Apollo GraphQL",
+  "Tailwind CSS",
+  "Bootstrap",
+  "Material UI",
+  "Prisma",
+  "TypeORM",
+  "Docker",
+  "Kubernetes",
+  "Terraform",
+];
+
+/**
+ * ✅ 可搜尋、多選、點選切換 的 Popover + Command
+ */
 function MultiSelectCombobox({
   label,
   placeholder,
@@ -88,7 +188,12 @@ function MultiSelectCombobox({
                   <CommandItem
                     key={opt}
                     value={opt}
-                    onSelect={() => onToggle(opt)}
+                    onSelect={() => {
+                      onToggle(opt);
+                      // 多選通常不關閉，使用者可以連點選多個
+                      // 若你希望選一次就關閉，打開下面這行：
+                      // setOpen(false);
+                    }}
                   >
                     <Check
                       className={cn(

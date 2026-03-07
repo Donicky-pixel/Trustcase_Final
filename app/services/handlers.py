@@ -22,6 +22,7 @@ async def milestone_released_handler(payload: dict) -> None:
 
     try:
         from api.v1.utils_freelancer_stats import update_freelancer_stats
+
         supabase: Client = get_supabase()
         await update_freelancer_stats(supabase, freelancer_id)
         logger.info(f"[Handler] Updated stats for freelancer {freelancer_id}")

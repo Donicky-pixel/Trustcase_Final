@@ -163,7 +163,6 @@ export default function ProfileStats() {
                 {rankTierLabels[tier]} II
               </h2>
               <p className="text-gray-600">Rating: {ratingPoints.toLocaleString()}</p>
-
               {nextTier && (
                 <div className="mt-4 max-w-md mx-auto">
                   <div className="flex justify-between text-sm text-gray-500 mb-1">

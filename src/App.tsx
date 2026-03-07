@@ -4,6 +4,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ClerkProvider } from "@clerk/clerk-react";
+
+// 基礎與 Auth 頁面
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Dashboard from "./pages/Dashboard";
@@ -35,7 +37,6 @@ import MessagesInbox from "./pages/messages/Inbox";
 import MessagesNotifications from "./pages/messages/Notifications";
 import MessagesThreads from "./pages/messages/Threads";
 import MessagesSettings from "./pages/messages/Settings";
-
 
 // 其他頁面
 import Pricing from "./pages/Pricing";
@@ -72,14 +73,12 @@ import FinanceTransactions from "./pages/finance/Transactions";
 import FinanceAccounts from "./pages/finance/Accounts";
 import FinanceReports from "./pages/finance/Reports";
 
-
 // Profile Module
 import ProfileEdit from "./pages/profile/Edit";
 import ProfileKyc from "./pages/profile/Kyc";
 import ProfileStats from "./pages/profile/Stats";
 import ProfileLeaderboard from "./pages/profile/Leaderboard";
 import ProfileSettings from "./pages/profile/Settings";
-
 
 // Community Module
 import CommunityMbti from "./pages/community/Mbti";
@@ -145,7 +144,6 @@ const App = () => (
             <Route path="/messages/notifications" element={<MessagesNotifications />} />
             <Route path="/messages/threads" element={<MessagesThreads />} />
             <Route path="/messages/settings" element={<MessagesSettings />} />
-
             {/* Projects Module */}
             <Route path="/projects" element={<Navigate to="/projects/browse" replace />} />
             <Route path="/projects/browse" element={<ProjectsBrowse />} />
@@ -175,24 +173,21 @@ const App = () => (
             <Route path="/finance/transactions" element={<FinanceTransactions />} />
             <Route path="/finance/accounts" element={<FinanceAccounts />} />
             <Route path="/finance/reports" element={<FinanceReports />} />
-
             {/* Rules/Policy Pages */}
             <Route path="/rules" element={<Navigate to="/rules/terms" replace />} />
             <Route path="/rules/terms" element={<Terms />} />
             <Route path="/rules/privacy" element={<Privacy />} />
             <Route path="/rules/escrow-policy" element={<EscrowPolicy />} />
             <Route path="/rules/anti-cheat" element={<AntiCheat />} />
-
             {/* Leaderboard Routes */}
             <Route path="/leaderboard" element={<Navigate to="/leaderboard/overall" replace />} />
             <Route path="/leaderboard/overall" element={<LeaderboardOverall />} />
             <Route path="/leaderboard/roles" element={<LeaderboardRoles />} />
-
             {/* Profile Module */}
             <Route path="/profile" element={<Navigate to="/profile/edit" replace />} />
             <Route path="/profile/edit" element={<ProfileEdit />} />
             <Route path="/profile/kyc" element={<ProfileKyc />} />
-            <Route path="/profile/performance" element={<ProfileStats />} /> 
+            <Route path="/profile/performance" element={<ProfileStats />} />
             <Route path="/profile/ranking" element={<ProfileLeaderboard />} />
             <Route path="/profile/settings" element={<ProfileSettings />} />
 
@@ -202,13 +197,11 @@ const App = () => (
             <Route path="/community/learning" element={<CommunityLearning />} />
             <Route path="/community/social" element={<CommunitySocial />} />
             <Route path="/community/knowledge" element={<CommunityKnowledge />} />
-
             {/* Legacy redirects */}
             <Route path="/raid-lobby" element={<Navigate to="/lobby/browse" replace />} />
             <Route path="/explore/lobby" element={<Navigate to="/lobby/browse" replace />} />
             <Route path="/dashboard/profile" element={<Navigate to="/profile/edit" replace />} />
             <Route path="/dashboard/settings" element={<Navigate to="/profile/settings" replace />} />
-
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

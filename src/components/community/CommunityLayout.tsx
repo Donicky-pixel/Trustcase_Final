@@ -21,7 +21,6 @@ const navItems = [
   { href: "/community/knowledge", label: "知識庫", icon: HelpCircle },
 ];
 
-
 export function CommunityLayout({
   children,
   title,
@@ -42,7 +41,6 @@ export function CommunityLayout({
             {description && <p className="mt-2 text-muted-foreground">{description}</p>}
           </div>
         )}
-
 
         {/* Navigation Tabs */}
         <div className="mb-8 border-b border-border">
@@ -76,5 +74,4 @@ export function CommunityLayout({
       <Footer />
     </div>
   );
-
 }

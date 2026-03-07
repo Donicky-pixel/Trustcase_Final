@@ -1,0 +1,12 @@
+// src/global.d.ts
+export {};
+
+declare global {
+  interface Window {
+    Clerk?: {
+      session?: {
+        getToken: () => Promise<string | null>;
+      };
+    };
+  }
+}

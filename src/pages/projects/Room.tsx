@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Settings, ArrowLeft, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Project, Milestone } from "@/types/projects";
+import { useProjectDetail } from "@/hooks/useProjects";
 
 // Mock project data
 const mockProject: Project = {
@@ -39,7 +40,6 @@ const mockMilestones: Milestone[] = [
   { id: "m5", project_id: "1", title: "測試與上線", description: "", percentage: 15, amount: 15000, estimated_days: 7, order_index: 5, status: "pending", deadline_at: null, delivered_at: null, approved_at: null, paid_at: null, created_at: "", updated_at: "" },
 ];
 
-// Mock members
 const mockMembers = [
   { id: "1", user_id: "client-1", display_name: "TechCorp", role: undefined, is_client: true },
   { id: "2", user_id: "freelancer-1", display_name: "王小明", role: "fullstack", is_client: false },
@@ -60,23 +60,36 @@ export default function ProjectRoom() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const [project, setProject] = useState<Project | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMock, setIsLoadingMock] = useState(true);
 
-  // Determine active tab from URL
+  // 2. 呼叫真實 API Hook 取得專案詳情
+  const { project: apiProject, loading: isApiLoading } = useProjectDetail(id);
+
   const currentPath = location.pathname.replace(`/projects/${id}/room`, "");
   const activeTab = ROOM_TABS.find((t) => t.path === currentPath)?.value || "overview";
 
   useEffect(() => {
     const timer = setTimeout(() => {
       setProject(mockProject);
-      setIsLoading(false);
-      document.title = `專案房間 - ${mockProject.title} - TrustCase`;
+      setIsLoadingMock(false);
     }, 500);
-
     return () => clearTimeout(timer);
   }, [id]);
 
-  if (isLoading) {
+  // 3. 處理同步邏輯：建立一個「混合版」的專案物件
+  // 這個物件包含 mock 的所有欄位，但標題會優先使用 API 抓到的真實名稱
+  const displayProject = project ? {
+    ...project,
+    title: apiProject?.title || project.title
+  } : null;
+
+  useEffect(() => {
+    if (displayProject) {
+      document.title = `專案房間 - ${displayProject.title} - TrustCase`;
+    }
+  }, [displayProject]);
+
+  if (isLoadingMock || isApiLoading) {
     return (
       <ProjectsLayout>
         <div className="space-y-6">
@@ -88,7 +101,7 @@ export default function ProjectRoom() {
     );
   }
 
-  if (!project) {
+  if (!displayProject) {
     return (
       <ProjectsLayout>
         <div className="text-center py-16">
@@ -115,8 +128,11 @@ export default function ProjectRoom() {
             </Button>
           </div>
           <div className="flex items-center gap-3">
-            <h1 className="text-xl font-bold text-gray-900">{project.title}</h1>
-            <ProjectStatusBadge status={project.status} />
+            {/* 顯示真實名稱 */}
+            <h1 className="text-xl font-bold text-gray-900">
+              {displayProject.title}
+            </h1>
+            <ProjectStatusBadge status={displayProject.status} />
           </div>
         </div>
         <Button variant="outline" size="sm" asChild>
@@ -127,12 +143,10 @@ export default function ProjectRoom() {
         </Button>
       </div>
 
-      {/* Navigation Tabs */}
       <Tabs value={activeTab} className="mb-6">
         <TabsList className="flex-wrap h-auto gap-1">
           {ROOM_TABS.map((tab) => {
-            // Hide candidates tab if not in matching status
-            if (tab.value === "candidates" && project.status !== "matching") {
+            if (tab.value === "candidates" && displayProject.status !== "matching") {
               return null;
             }
             return (
@@ -144,18 +158,16 @@ export default function ProjectRoom() {
         </TabsList>
       </Tabs>
 
-      {/* Main Content with Sidebar */}
       <div className="flex gap-6">
-        {/* Sidebar */}
+        {/* 透過傳入 displayProject 成功替換 Sidebar 內的名稱 */}
         <RoomSidebar
-          project={project}
+          project={displayProject}
           milestones={mockMilestones}
           members={mockMembers}
         />
 
-        {/* Content Area */}
         <main className="flex-1 min-w-0">
-          <Outlet context={{ project, milestones: mockMilestones }} />
+          <Outlet context={{ project: displayProject, milestones: mockMilestones }} />
         </main>
       </div>
     </ProjectsLayout>

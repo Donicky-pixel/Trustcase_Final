@@ -38,7 +38,6 @@ export default function CommunityMbti() {
   return (
     <CommunityLayout title="" description="">
       {phase === "intro" && <MbtiIntro onStart={handleStart} />}
-
       {phase === "testing" && questions[currentIndex] && (
         <MbtiQuestion
           question={questions[currentIndex]}
@@ -54,7 +53,6 @@ export default function CommunityMbti() {
           onSubmit={handleSubmit}
         />
       )}
-
       {phase === "result" && result && (
         <MbtiResult mbtiType={result} onRetake={handleRetake} />
       )}

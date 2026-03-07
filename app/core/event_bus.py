@@ -39,7 +39,9 @@ class EventBus:
             try:
                 await handler(payload)
             except Exception as e:
-                logger.error(f"[EventBus] Handler '{handler.__name__}' failed for '{event}': {e}")
+                logger.error(
+                    f"[EventBus] Handler '{handler.__name__}' failed for '{event}': {e}"
+                )
 
 
 # Singleton instance

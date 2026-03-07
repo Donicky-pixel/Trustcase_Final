@@ -49,7 +49,14 @@ app.add_middleware(
 
 
 class TrustCaseError(Exception):
-    def __init__(self, status_code: int, error_type: str, code: str, message: str, param: str = None):
+    def __init__(
+        self,
+        status_code: int,
+        error_type: str,
+        code: str,
+        message: str,
+        param: str = None,
+    ):
         self.status_code = status_code
         self.error_type = error_type
         self.code = code
@@ -63,12 +70,9 @@ async def trustcase_error_handler(request: Request, exc: TrustCaseError):
         status_code=exc.status_code,
         content=ErrorResponse(
             error=ErrorDetail(
-                type=exc.error_type,
-                code=exc.code,
-                message=exc.message,
-                param=exc.param
+                type=exc.error_type, code=exc.code, message=exc.message, param=exc.param
             )
-        ).dict(exclude_none=True)
+        ).dict(exclude_none=True),
     )
 
 
@@ -77,16 +81,26 @@ async def general_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled exception: {type(exc).__name__}: {exc}")
     return JSONResponse(
         status_code=500,
-        content={"error": {"type": "api_error", "code": "internal_server_error", "message": "Internal server error"}}
+        content={
+            "error": {
+                "type": "api_error",
+                "code": "internal_server_error",
+                "message": "Internal server error",
+            }
+        },
     )
 
 
 app.include_router(api_v1_router, prefix="/api/v1")
 
 
-@app.get("/health", response_model=HealthResponse, tags=["System"], summary="Health check")
+@app.get(
+    "/health", response_model=HealthResponse, tags=["System"], summary="Health check"
+)
 async def health_check():
-    return HealthResponse(status="ok", version=settings.APP_VERSION, service="trustcase-api")
+    return HealthResponse(
+        status="ok", version=settings.APP_VERSION, service="trustcase-api"
+    )
 
 
 @app.get("/", tags=["System"])
@@ -96,7 +110,7 @@ async def root():
         "version": settings.APP_VERSION,
         "docs": "/docs",
         "health": "/health",
-        "database_connected": bool(settings.SUPABASE_URL)
+        "database_connected": bool(settings.SUPABASE_URL),
     }
 
 
@@ -104,6 +118,7 @@ async def root():
 async def test_connection():
     try:
         from core.db import get_supabase
+
         supabase = get_supabase()
         response = supabase.table("users").select("*").limit(1).execute()
         return {"status": "connected", "data": response.data}

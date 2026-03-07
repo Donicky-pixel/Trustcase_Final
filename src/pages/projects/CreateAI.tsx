@@ -18,6 +18,9 @@ import {
   Save,
 } from "lucide-react";
 
+// --- 引入串接 API 的 Hook ---
+import { postProject } from "@/hooks/useProjects";
+
 type MilestoneDraft = {
   title: string;
   percentage: number; // 0~100
@@ -55,6 +58,9 @@ export default function CreateAI() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  // 1. 初始化發布專案的 Hook (串接圖 1 & 圖 2 的 API)
+  const { directPublish, loading: isPublishing } = postProject();
+
   // ─────────────────────────────────────────────
   // A) 使用者輸入（用於 AI 生成）
   // ─────────────────────────────────────────────
@@ -91,7 +97,7 @@ export default function CreateAI() {
   }, [draft, totalMilestonePercentage]);
 
   // ─────────────────────────────────────────────
-  // 生成草稿（目前先用 mock 規則）
+  // 生成草稿（保持原本 Mock 邏輯）
   // ─────────────────────────────────────────────
   const generate = () => {
     if (!goal.trim()) {
@@ -103,13 +109,11 @@ export default function CreateAI() {
       return;
     }
 
-    // 簡單規則：依輸入長度給預算 & 里程碑
     const complexity = clampInt(Math.ceil((goal.length + scope.length) / 80), 1, 5);
     const budgetBase = 30000 + complexity * 15000;
     const budgetMin = budgetBase;
     const budgetMax = budgetBase + 25000;
 
-    // 截止日期：預設 30 天後
     const dt = new Date();
     dt.setDate(dt.getDate() + 30);
     const yyyy = dt.getFullYear();
@@ -154,9 +158,6 @@ ${scope}
     toast({ title: "草稿已生成，請確認並可編輯後發布 ✅" });
   };
 
-  // ─────────────────────────────────────────────
-  // draft 更新 helpers
-  // ─────────────────────────────────────────────
   const updateDraft = <K extends keyof ProjectDraft>(key: K, value: ProjectDraft[K]) => {
     setDraft((prev) => (prev ? { ...prev, [key]: value } : prev));
   };
@@ -193,7 +194,7 @@ ${scope}
   };
 
   // ─────────────────────────────────────────────
-  // 發布（目前先 mock）
+  // 2. 正式串接發布功能 (取代原本的 Mock)
   // ─────────────────────────────────────────────
   const handlePublish = async () => {
     if (!draft) return;
@@ -201,23 +202,76 @@ ${scope}
     if (!canPublish) {
       toast({
         title: "請先把必要資訊補齊",
-        description:
-          "標題/描述、預算、截止日期、技能、里程碑比例總和需為 100%。",
+        description: "標題/描述、預算、截止日期、技能、里程碑比例總和需為 100%。",
         variant: "destructive",
       });
       return;
     }
 
-    // TODO: 之後這裡改成呼叫後端 API
-    // await api.post("/projects", draft)
+    try {
+      const avgBudget = ((draft.budget_min || 0) + (draft.budget_max || 0)) / 2;
 
-    toast({ title: "（Mock）案件發布成功！" });
-    navigate("/projects/mine");
+      const payload = {
+        title: draft.title,
+        description: draft.description,
+        budget_min: draft.budget_min,
+        budget_max: draft.budget_max,
+        deadline_at: `${draft.deadline}T23:59:59Z`,
+        skills: draft.skills,
+
+        // 修正重點：將狀態設為 'draft'
+        // 讓後端 direct-publish 邏輯能順利從 draft 轉換為 published
+        status: "draft",
+
+        // 根據後端 Enum 要求
+        project_type: "web_development",
+        category: "web_development",
+
+        // 補齊資料庫必要欄位
+        is_anonymous: false,
+        difficulty: "normal",
+        budget_range: "range_30k_100k",
+
+        // 里程碑資料
+        milestones: draft.milestones.map((m, index) => ({
+          title: m.title,
+          description: m.title,
+          percentage: m.percentage,
+          amount: Math.round(avgBudget * (m.percentage / 100)),
+          estimated_days: m.estimated_days,
+          order_index: index,
+        })),
+      };
+
+      console.log("🚀 送出修正後的資料 (status: draft):", payload);
+
+      await directPublish(payload);
+
+      toast({ title: "案件發布成功！" });
+      navigate("/projects/mine");
+    } catch (error: any) {
+      const errorData = error.response?.data;
+      console.error("API 報錯詳情:", errorData);
+
+      let errorMessage = "發布失敗，請檢查欄位格式";
+      if (errorData?.detail) {
+        errorMessage = Array.isArray(errorData.detail)
+          ? errorData.detail.map((d: any) => `${d.loc.slice(-1)}: ${d.msg}`).join(" | ")
+          : errorData.detail;
+      }
+
+      toast({
+        title: "發布失敗",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    }
   };
+
 
   const today = new Date().toISOString().slice(0, 10);
 
-   return (
+  return (
     <div className="max-w-6xl mx-auto p-6">
       {/* Header */}
       <div className="mb-6 flex justify-between items-center">
@@ -297,14 +351,13 @@ ${scope}
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 回到重新生成
               </Button>
-              <Button onClick={handlePublish} disabled={!canPublish}>
-                <Save className="w-4 h-4 mr-2" />
-                發布案件
+              {/* 修改按鈕：加上 isPublishing 狀態控制 */}
+              <Button onClick={handlePublish} disabled={!canPublish || isPublishing}>
+                {isPublishing ? "發布中..." : <><Save className="w-4 h-4 mr-2" />發布案件</>}
               </Button>
             </div>
           </div>
 
-          {/* 兩欄：左編輯、右總覽 */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* 左：可編輯 */}
             <Card>
@@ -365,15 +418,14 @@ ${scope}
                 </div>
 
                 <div>
-                    <Label>截止日期 *</Label>
-                    <Input
-                        type="date"
-                        value={draft.deadline}
-                        min={today} // ✅ 禁止選今天以前
-                        onChange={(e) => updateDraft("deadline", e.target.value)}
-                    />
+                  <Label>截止日期 *</Label>
+                  <Input
+                    type="date"
+                    value={draft.deadline}
+                    min={today}
+                    onChange={(e) => updateDraft("deadline", e.target.value)}
+                  />
                 </div>
-
 
                 <div>
                   <Label>需求技能 *</Label>
@@ -388,14 +440,6 @@ ${scope}
                         {s}
                       </Badge>
                     ))}
-                  </div>
-                  <div className="flex items-center gap-2 mt-2">
-                    <Checkbox
-                      checked={draft.skills.length > 0}
-                      onCheckedChange={() => {}}
-                      disabled
-                    />
-                    <span className="text-xs text-gray-500">至少選 1 個技能</span>
                   </div>
                 </div>
 
@@ -421,7 +465,6 @@ ${scope}
                           size="icon"
                           variant="ghost"
                           onClick={() => removeMilestone(idx)}
-                          title="刪除"
                         >
                           <Trash2 className="w-4 h-4 text-gray-500" />
                         </Button>
@@ -461,18 +504,8 @@ ${scope}
 
                   <div className="text-sm">
                     里程碑比例總和：
-                    <span
-                      className={
-                        totalMilestonePercentage === 100
-                          ? "text-green-600 font-semibold"
-                          : "text-red-600 font-semibold"
-                      }
-                    >
-                      {" "}
-                      {totalMilestonePercentage}%
-                    </span>
-                    <span className="text-xs text-gray-500 ml-2">
-                      （必須等於 100% 才能發布）
+                    <span className={totalMilestonePercentage === 100 ? "text-green-600 font-semibold" : "text-red-600 font-semibold"}>
+                      {" "}{totalMilestonePercentage}%
                     </span>
                   </div>
                 </div>
@@ -507,7 +540,6 @@ ${scope}
                         : "-"}
                     </p>
                   </div>
-
                   <div>
                     <p className="text-sm text-gray-500">截止日期</p>
                     <p className="text-gray-900">{draft.deadline || "-"}</p>
@@ -517,15 +549,7 @@ ${scope}
                 <div>
                   <p className="text-sm text-gray-500">需求技能</p>
                   <div className="flex flex-wrap gap-1 mt-1">
-                    {draft.skills.length ? (
-                      draft.skills.map((s) => (
-                        <Badge key={s} variant="secondary">
-                          {s}
-                        </Badge>
-                      ))
-                    ) : (
-                      <span className="text-sm text-gray-700">-</span>
-                    )}
+                    {draft.skills.map((s) => <Badge key={s} variant="secondary">{s}</Badge>)}
                   </div>
                 </div>
 
@@ -533,14 +557,9 @@ ${scope}
                   <p className="text-sm text-gray-500 mb-2">里程碑</p>
                   <div className="space-y-2">
                     {draft.milestones.map((m, i) => (
-                      <div
-                        key={i}
-                        className="text-sm text-gray-900 flex items-start justify-between gap-4"
-                      >
+                      <div key={i} className="text-sm text-gray-900 flex items-start justify-between gap-4">
                         <span className="break-words">{m.title}</span>
-                        <span className="text-gray-600 whitespace-nowrap">
-                          {m.percentage}% · {m.estimated_days} 天
-                        </span>
+                        <span className="text-gray-600 whitespace-nowrap">{m.percentage}% · {m.estimated_days} 天</span>
                       </div>
                     ))}
                   </div>
@@ -549,27 +568,15 @@ ${scope}
                 <div className="pt-2 border-t">
                   <div className="text-sm text-gray-600">
                     發布狀態：{" "}
-                    <span
-                      className={
-                        canPublish
-                          ? "text-green-700 font-semibold"
-                          : "text-red-700 font-semibold"
-                      }
-                    >
+                    <span className={canPublish ? "text-green-700 font-semibold" : "text-red-700 font-semibold"}>
                       {canPublish ? "可發布" : "尚未完成"}
                     </span>
                   </div>
-
-                  {!canPublish && (
-                    <p className="text-xs text-gray-500 mt-1">
-                      請確認：預算範圍、截止日期、技能至少 1 個、里程碑比例總和 100%。
-                    </p>
-                  )}
                 </div>
 
-                <Button onClick={handlePublish} disabled={!canPublish} className="w-full">
-                  <Save className="w-4 h-4 mr-2" />
-                  發布案件
+                {/* 修改按鈕：加上 isPublishing 狀態控制 */}
+                <Button onClick={handlePublish} disabled={!canPublish || isPublishing} className="w-full">
+                  {isPublishing ? "發布中..." : <><Save className="w-4 h-4 mr-2" />發布案件</>}
                 </Button>
               </CardContent>
             </Card>

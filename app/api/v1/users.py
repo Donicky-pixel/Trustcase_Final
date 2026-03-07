@@ -1,4 +1,4 @@
-﻿from fastapi import APIRouter, HTTPException, Body, Depends
+from fastapi import APIRouter, HTTPException, Body, Depends
 from supabase import Client
 from api.deps import get_db, resolve_user_id
 from services import user_service
@@ -54,7 +54,9 @@ async def update_user_professional_role(
     role_name = payload.get("role")
     new_skill_id = payload.get("skill_id")
     try:
-        return await user_service.update_user_professional_role(supabase, actual_id, role_name, new_skill_id)
+        return await user_service.update_user_professional_role(
+            supabase, actual_id, role_name, new_skill_id
+        )
     except HTTPException:
         raise
     except Exception as e:

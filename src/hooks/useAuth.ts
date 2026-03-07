@@ -3,7 +3,6 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth as useClerkAuth, useUser } from "@clerk/clerk-react";
 import { useSupabase } from "@/hooks/useSupabase";
 
-
 export function useAuth(requireAuth = false) {
   const navigate = useNavigate();
   const location = useLocation();
