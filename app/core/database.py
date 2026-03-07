@@ -1,13 +1,55 @@
-import os
-from dotenv import load_dotenv
-from supabase import create_client, Client
+# ============================================================
+# TrustCase API - Database (Supabase Client)
+#
+# 唯一的 Supabase 連線入口
+# 正式啟動: 必須設定 SUPABASE_URL + SUPABASE_KEY
+# 測試模式: TESTING=1 時走 in-memory
+# ============================================================
 
+import os
+import logging
+from dotenv import load_dotenv
+
+logger = logging.getLogger(__name__)
 load_dotenv()
 
-url: str = os.environ.get("SUPABASE_URL")
-key: str = os.environ.get("SUPABASE_KEY")
+_url: str = os.environ.get("SUPABASE_URL", "")
+_key: str = os.environ.get("SUPABASE_KEY", "")
+_TESTING = os.environ.get("TESTING") or os.environ.get("PYTEST_CURRENT_TEST")
 
-if not url or not key:
-    raise ValueError("Supabase credentials not found in environment variables.")
+supabase = None
 
-supabase: Client = create_client(url, key)
+if _url and _key:
+    try:
+        from supabase import create_client, Client
+
+        supabase: Client = create_client(_url, _key)
+        logger.info("✅ Supabase client initialized")
+    except ImportError:
+        if not _TESTING:
+            raise RuntimeError("❌ supabase-py 未安裝！請執行: pip install supabase")
+        logger.warning("⚠️ supabase-py 未安裝，測試模式繼續")
+    except Exception as e:
+        if not _TESTING:
+            raise RuntimeError(f"❌ Supabase 連線失敗: {e}")
+        logger.warning(f"⚠️ Supabase init failed: {e}，測試模式繼續")
+elif not _TESTING:
+    raise ValueError(
+        "❌ SUPABASE_URL 和 SUPABASE_KEY 必須設定！請在 .env 中加入:\n"
+        "SUPABASE_URL=https://xxx.supabase.co\n"
+        "SUPABASE_KEY=your_anon_key"
+    )
+else:
+    logger.warning("⚠️ 測試模式，使用 in-memory")
+
+
+def is_connected() -> bool:
+    """檢查 Supabase 是否可用"""
+    return supabase is not None
+
+
+def get_supabase():
+    """取得 Supabase client (相容原 db.py 介面)"""
+    if supabase is None:
+        raise RuntimeError("❌ Supabase 未連線，請檢查 SUPABASE_URL 和 SUPABASE_KEY")
+    return supabase

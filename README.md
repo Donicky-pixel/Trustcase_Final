@@ -1,102 +1,320 @@
-# TrustCase
+# TrustCase API Backend
 
-這是一個基於 Vite + React + TypeScript 所建置的現代化專案。
-後端搭配 FastAPI 與 Supabase 構建，致力於提供一個穩定、高效的人才媒合平台。
+> AI 驅動的軟體交付託管平台 — 後端 API
 
-## 技術堆疊 (Tech Stack)
+## 概覽
 
-### 前端 (Frontend)
-- **核心框架:** React 18
-- **建置工具:** Vite
-- **型別檢查:** TypeScript
-- **UI 元件庫:** [shadcn/ui](https://ui.shadcn.com/) + Radix UI
-- **樣式工具:** Tailwind CSS + Tailwind Merge
-- **狀態管理:** Zustand
-- **資料獲取:** 原生 Fetch API 封裝 (搭配 Custom Hooks)
+TrustCase 是一個專為台灣自由接案市場設計的專案交付託管平台。透過 AI 規格生成、里程碑狀態機、藍新金流託管、SHA-256 防篡改審計，解決「付了錢拿不到東西」或「做了東西拿不到錢」的信任問題。
 
-### 後端與資料庫 (Backend & Database)
-- **API 框架:** FastAPI (Python)
-- **BaaS 平台:** Supabase (PostgreSQL, Authentication, Storage)
+### 核心功能
+
+| 模組 | 說明 | 負責人 |
+|------|------|--------|
+| 專案管理 | CRUD + 狀態機 + 發布/關閉/完成 | ZiPing |
+| 報價系統 | 接案者報價 + 業主審核 | ZiPing |
+| 使用者系統 | Clerk 認證 + 雙重身份 (Client/Freelancer/Hybrid) | ZiPing |
+| 技能管理 | 使用者技能 CRUD + 技能清單 | ZiPing |
+| 作品集 | 作品集 CRUD | ZiPing |
+| 人才庫 | 接案者搜尋 + 詳情 | ZiPing |
+| 社群資源 | MBTI 測驗 + 學習資源 + 知識庫 | ZiPing |
+| 設定 | 服務/通知/隱私設定 | ZiPing |
+| AI 規格生成 | GPT-4o 需求分析 → User Story + 驗收標準 | bai0821 |
+| 合約簽署 | 雙方電子簽 + SHA-256 內容存證 | bai0821 |
+| 里程碑管理 | 建立/入金/交付/驗收完整流程 | bai0821 |
+| 藍新金流 | AES-256-CBC 加密 MPG 串接 (授權/請款/退款) | bai0821 |
+| 檔案上傳 | Supabase Storage + 簽名下載 URL | bai0821 |
+| 審計日誌 | 全操作記錄 + 防篡改 Hash 驗證 | bai0821 |
 
 ---
 
-## 🚀 專案啟動指南
+## 技術架構
 
-確保您的開發環境已安裝 Node.js 與 npm (建議使用 nvm 管理版本)。
-
-### 選項一：只啟動前端 (使用現有線上 API 或 Mock Data)
-如果只需測試前端畫面，請確認 `.env` 無需或指向正確的遠端 API：
-
-```bash
-# 1. 複製專案
-git clone <YOUR_GIT_URL>
-
-# 2. 進入專案資料夾
-cd trustcase
-
-# 3. 安裝前端套件
-npm install
-
-# 4. 啟動前端開發伺服器
-npm run dev
+```
+FastAPI  ─── Python 3.12
+    │
+    ├── Clerk        (認證 JWT 驗證)
+    ├── Supabase     (PostgreSQL + Storage)
+    ├── 藍新金流      (AES-256-CBC MPG 信用卡/ATM)
+    ├── OpenAI       (GPT-4o 規格生成)
+    └── AWS S3       (大頭貼/檔案上傳)
 ```
 
-### 選項二：完整啟動前後端 (Full-Stack Dev)
-若要完整測試 API 呼叫，您需要同時啟動 FastAPI 後端。專案根目錄已包含後端所需的環境配置檔 (`requirements.txt`, `pyproject.toml`)。
+### Router Hub 架構
 
-**開啟兩個終端機視窗：**
+所有 API route 統一由 `app/api/v1/router.py` 集中管理，`main.py` 只有一行 include：
 
-#### 終端機 1 - 啟動 FastAPI 後端
+```python
+# main.py
+app.include_router(api_v1_router, prefix="/api/v1")
+```
+
+新增模組只動 `router.py`，不用動 `main.py`。
+
+---
+
+## 快速開始
+
+### 1. 安裝
+
 ```bash
-# 1. 確認位於專案根目錄
-cd trustcase
-
-# 2. 安裝 Python 依賴套件 (推薦使用 uv 或 pip)
-# 如果使用 pip：
+git clone https://github.com/benben83922/trustcase.git
+cd trustcase && git checkout trustcase_backend_dev
+python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-# 或者如果您使用 uv 管理器：
-uv sync
-
-# 3. 進入後端子資料夾並啟動伺服器 (將運行於 port 8000)
-cd app
-uvicorn trustcase_api.main:app --reload --port 8000
 ```
 
-#### 終端機 2 - 啟動 React 前端
+### 2. 環境設定
+
 ```bash
-# 1. 確認位於專案根目錄
-cd trustcase
+cp .env.example .env
+# 填入 SUPABASE_URL, SUPABASE_KEY, CLERK_ISSUER_URL
+```
 
-# 2. 安裝與啟動前端
-npm install
-npm run dev
+### 3. 啟動
+
+```bash
+cd app && uvicorn main:app --reload --port 8000
+```
+
+Swagger UI: http://localhost:8000/api/docs
+
+### 4. 跑測試
+
+```bash
+pytest -v   # 81 cases, < 1 秒
 ```
 
 ---
 
-## 📁 前端 API 架構 (3-Tier API Architecture)
+## API Endpoints (共 60+)
 
-為了解決邏輯耦合度高的問題，我們採用了業界推薦的「三層式架構」來管理前後端的 API 溝通。
+### 系統
 
-### **1. 基礎配置層 (Base Configuration)**
-- **路徑:** `src/lib/api-client.ts`
-- **職責:** 負責封裝 `fetch` 或 `axios`，集中管理 `baseURL`、`headers` (包含 Token 的攜帶)，以及全域的錯誤攔截與處理。
+| Method | Path | 說明 |
+|--------|------|------|
+| GET | `/api/v1/health` | 健康檢查 |
+| GET | `/api/v1/version` | 版本資訊 |
 
-### **2. 請求邏輯層 (Request Services)**
-- **路徑:** `src/api/*.api.ts`
-- **職責:** 將各個模組 (例如 profile, settings, talents) 的 API 網址以及請求參數進行整理與封裝。元件不需要關心實際的 API 路徑是什麼。
-- **範例:** `profileApi.getProfile(id)`、`talentsApi.getTalents(skip, limit)` 等。
+### 專案管理 (ZiPing)
 
-### **3. 資料獲取層 (Custom Hooks)**
-- **路徑:** `src/hooks/use*.ts` (例如 `useProfileEdit`, `useSettings`, `useTalents`)
-- **職責:** 提供狀態管理 (如 `isLoading`, `isSaving`, `error` ) 以及資料操作函式。UI 元件只需呼叫 Custom Hook 取得資料與函式即可，達到 UI 與商業邏輯抽離的目的。
+| Method | Path | 說明 |
+|--------|------|------|
+| POST | `/api/v1/projects` | 建立專案 (草稿) |
+| POST | `/api/v1/projects/direct-publish` | 建立並直接發布 |
+| GET | `/api/v1/projects` | 列出專案 (分頁) |
+| GET | `/api/v1/projects/{id}` | 取得單一專案 |
+| PATCH | `/api/v1/projects/{id}` | 更新專案 |
+| DELETE | `/api/v1/projects/{id}` | 刪除專案 |
+| POST | `/api/v1/projects/{id}/publish` | 發布專案 |
+| POST | `/api/v1/projects/{id}/close` | 關閉專案 |
+| POST | `/api/v1/projects/{id}/complete` | 完成專案 |
+
+### 報價系統 (ZiPing)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| POST | `/api/v1/projects/{id}/quotes` | 接案者提交報價 |
+| GET | `/api/v1/projects/{id}/quotes` | 列出報價 |
+| PATCH | `/api/v1/projects/{id}/quotes/{qid}/status` | 審核報價 |
+
+### 使用者 (ZiPing)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| GET | `/api/v1/users/{user_id}` | 取得使用者資料 |
+| PATCH | `/api/v1/users/{user_id}` | 更新使用者資料 |
+| POST | `/api/v1/users/{user_id}/role` | 設定角色 |
+| POST | `/api/v1/users/sync` | Clerk 同步使用者 |
+| PATCH | `/api/v1/users/identity` | 切換身份 |
+| POST | `/api/v1/webhooks/clerk` | Clerk Webhook |
+
+### 技能管理 (ZiPing)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| GET | `/api/v1/user_skills` | 列出我的技能 |
+| GET | `/api/v1/user_skills/{user_id}` | 取得指定用戶技能 |
+| POST | `/api/v1/user_skills` | 新增技能 |
+| DELETE | `/api/v1/user_skills/{id}` | 刪除技能 |
+| GET | `/api/v1/skills` | 取得技能清單 |
+
+### 作品集 (ZiPing)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| GET | `/api/v1/user_portfolio_items/{user_id}` | 取得作品集 |
+| POST | `/api/v1/user_portfolio_items` | 新增作品 |
+| PATCH | `/api/v1/user_portfolio_items/{item_id}` | 更新作品 |
+| DELETE | `/api/v1/user_portfolio_items/{item_id}` | 刪除作品 |
+
+### 設定 (ZiPing)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| GET | `/api/v1/settings/service/{user_id}` | 取得服務設定 |
+| POST | `/api/v1/settings/service/{user_id}` | 更新服務設定 |
+| GET | `/api/v1/settings/notification/{user_id}` | 取得通知設定 |
+| POST | `/api/v1/settings/notification/{user_id}` | 更新通知設定 |
+| GET | `/api/v1/settings/privacy/{user_id}` | 取得隱私設定 |
+| POST | `/api/v1/settings/privacy/{user_id}` | 更新隱私設定 |
+
+### 人才庫 (ZiPing)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| GET | `/api/v1/talents` | 搜尋人才 |
+| GET | `/api/v1/talents/{talent_id}` | 人才詳情 |
+
+### 社群資源 (ZiPing)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| GET | `/api/v1/community/mbti/questions` | MBTI 問題 |
+| GET | `/api/v1/community/mbti/results/{user_id}` | MBTI 結果 |
+| GET | `/api/v1/community/mbti/progress/{user_id}` | MBTI 進度 |
+| POST | `/api/v1/community/mbti/progress` | 儲存 MBTI 進度 |
+| POST | `/api/v1/community/mbti/submit` | 提交 MBTI |
+| GET | `/api/v1/community/learning` | 學習資源 |
+| GET | `/api/v1/community/knowledge` | 知識庫 |
+
+### 上傳 (ZiPing)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| POST | `/api/v1/upload/avatar/{user_id}` | 上傳大頭貼 |
+
+### AI 規格生成 (bai0821)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| POST | `/api/v1/ai/generate-spec` | GPT-4o 生成規格書 |
+| POST | `/api/v1/specs/{id}/confirm` | 確認規格書 |
+| GET | `/api/v1/projects/{id}/spec` | 取得規格書 |
+| POST | `/api/v1/specs/chat` | 需求對話 |
+| POST | `/api/v1/specs/estimate` | 報價估算 |
+| POST | `/api/v1/ai/intake` | AI 需求分析 |
+| GET | `/api/v1/ai/intake/{id}` | 取得分析結果 |
+| POST | `/api/v1/ai/intake/apply` | 一鍵建立專案 |
+
+### 合約 (bai0821)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| POST | `/api/v1/projects/{id}/contract` | 生成合約 |
+| POST | `/api/v1/contracts/{id}/sign` | 簽署合約 |
+| GET | `/api/v1/contracts/{id}` | 查看合約 |
+| GET | `/api/v1/users/me/contracts` | 我的合約列表 |
+
+### 里程碑 + 金流 (bai0821)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| POST | `/api/v1/projects/{id}/milestones` | 建立里程碑 |
+| GET | `/api/v1/projects/{id}/milestones` | 列出里程碑 |
+| GET | `/api/v1/milestones/{id}` | 取得里程碑 |
+| PATCH | `/api/v1/milestones/{id}/status` | 更新里程碑狀態 |
+| POST | `/api/v1/milestones/{id}/fund` | 入金 (藍新 MPG) |
+| POST | `/api/v1/milestones/{id}/submit` | 提交交付物 |
+| PATCH | `/api/v1/milestones/{id}/checklist` | 勾選驗收項目 |
+| POST | `/api/v1/milestones/{id}/approve` | 驗收通過 (請款) |
+| POST | `/api/v1/milestones/{id}/revision` | 要求修改 |
+| POST | `/api/v1/milestones/{id}/dispute` | 提起爭議 |
+
+### 資金託管 (bai0821)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| POST | `/api/v1/milestones/{id}/escrow` | 建立託管 |
+| GET | `/api/v1/escrow/{id}` | 查看託管狀態 |
+| POST | `/api/v1/escrow/{id}/release` | 釋放款項 |
+| POST | `/api/v1/escrow/{id}/refund` | 退款 |
+| GET | `/api/v1/users/me/escrow/balance` | 我的餘額 |
+
+### 檔案 + 交付物 (bai0821)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| POST | `/api/v1/files/upload` | 上傳檔案 |
+| GET | `/api/v1/files/{id}` | 取得檔案資訊 |
+| GET | `/api/v1/deliverables/{id}` | 取得交付物 |
+| GET | `/api/v1/deliverables/{id}/verify` | SHA-256 防篡改驗證 |
+| GET | `/api/v1/milestones/{id}/deliverables` | 列出交付物 |
+
+### 金流 Webhook (bai0821)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| POST | `/api/v1/webhooks/newebpay/notify` | 藍新背景通知 |
+| POST | `/api/v1/webhooks/newebpay/return` | 藍新前端導向 |
+| POST | `/api/v1/webhooks/newebpay/test` | 測試用模擬 Webhook |
+
+### 審計 (bai0821)
+
+| Method | Path | 說明 |
+|--------|------|------|
+| GET | `/api/v1/projects/{id}/audit-logs` | 查看操作日誌 |
 
 ---
 
-## 🛠 開發相關指令
+## 里程碑狀態機
 
-- `npm run dev`：啟動具備 Hot-Reload 的本地開發伺服器
-- `npm run build`：將應用程式打包為 Production 版本 (輸出至 `dist/`)
-- `npm run preview`：在本地預覽 Production 的打包結果
-- `npm run lint`：執行 ESLint 程式碼檢查
-- `npx tsc --noEmit`：執行 TypeScript 型別檢查而不輸出編譯檔案
+```
+                        ┌── revision ──┐
+                        ▼              │
+pending ──▶ funded ──▶ submitted ──▶ approved ──▶ released
+                        │
+                        └──▶ dispute
+```
+
+---
+
+## 資料庫 (Supabase)
+
+在 Supabase SQL Editor 依序執行 `supabase/migrations/` 下的 14 個 SQL 檔案。
+
+bai0821 新增的表格：
+
+| 表格 | Migration |
+|------|-----------|
+| contracts | `20260302_contracts_audit_logs.sql` |
+| audit_logs | `20260302_contracts_audit_logs.sql` |
+| files | `20260302_files.sql` |
+
+---
+
+## 測試
+
+| 測試檔 | Cases | 涵蓋 |
+|--------|-------|------|
+| test_batch1_spec.py | 20 | AI generate / confirm / chat / estimate |
+| test_batch2_milestone_escrow.py | 21 | 完整狀態機 + 資金託管 |
+| test_batch3_contract_audit_deliverable.py | 21 | 簽署 / 防篡改 / 交付 |
+| test_batch4_newebpay_file.py | 19 | 金流 / 檔案上傳 |
+| **Total** | **81** | |
+
+---
+
+## 部署
+
+| 服務 | 平台 |
+|------|------|
+| 前端 SPA | Vercel |
+| 後端 API | Render (Python 3.12) |
+| 資料庫 | Supabase |
+
+Render Start Command: `cd app && uvicorn main:app --host 0.0.0.0 --port $PORT`
+
+---
+
+## 團隊分工
+
+| 成員 | 負責範圍 |
+|------|---------|
+| **ZiPing** | 專案 CRUD、報價、Clerk 認證、使用者管理、技能/作品集/人才庫/社群/設定模組 |
+| **bai0821** | AI 規格生成、合約簽署、里程碑狀態機、藍新金流、檔案上傳、審計日誌、測試 81 cases |
+
+---
+
+## License
+
+Private — TrustCase Team

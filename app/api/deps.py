@@ -1,17 +1,18 @@
-﻿from fastapi import Request, HTTPException
+from fastapi import Request, HTTPException
 from urllib.error import HTTPError
 from functools import lru_cache
 import logging
 
-# 取得 Supabase client
-from core.db import get_supabase
+# 取得 Supabase client (統一從 database.py)
+from core.database import get_supabase
 from supabase import Client
 
 logger = logging.getLogger(__name__)
 
-# 此處可加入其他共用相依函式，例如針對特定驗證
+
 def get_db():
     return get_supabase()
+
 
 async def resolve_user_id(user_id: str, supabase: Client) -> str:
     """如果傳入的是 Clerk ID (通常以 user_ 開頭)，則轉換為系統內部的 UUID"""

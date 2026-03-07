@@ -1,19 +1,31 @@
-# -*- coding: utf-8 -*-
+# ============================================================
+# TrustCase API - FastAPI 入口點
+#
+# 所有 router 統一由 api/v1/router.py 管理
+# main.py 只負責 app 設定、middleware、error handler
+# ============================================================
+
+import os
 import logging
 import uvicorn
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from contextlib import asynccontextmanager
+from dotenv import load_dotenv
 
-from core.config import settings
-from schemas.common import HealthResponse, ErrorResponse, ErrorDetail
-from api.v1.router import router as api_v1_router
+from app.schemas.common import ErrorDetail, ErrorResponse, HealthResponse
+from core.config import get_settings
 from core.event_bus import event_bus
-from services.handlers import milestone_released_handler
+from core.errors import ApiError
+from services.handlers import project_storage_handler, milestone_released_handler
+from api.v1.router import router as api_v1_router
+
+load_dotenv()
+settings = get_settings()
 
 logging.basicConfig(
-    level=logging.DEBUG if settings.DEBUG else logging.INFO,
+    level=logging.DEBUG if settings.debug else logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 logger = logging.getLogger(__name__)
@@ -21,23 +33,24 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Register event handlers (matches classmate's pattern)
+    event_bus.subscribe("project_created", project_storage_handler)
     event_bus.subscribe("milestone_released", milestone_released_handler)
-    logger.info("Event handlers registered.")
-    logger.info(f"TrustCase API v{settings.APP_VERSION} starting...")
-    logger.info("Docs: http://localhost:8000/docs")
+    logger.info("✅ Event handlers registered.")
     yield
     logger.info("Shutting down...")
 
 
 app = FastAPI(
-    title=settings.APP_NAME,
-    version=settings.APP_VERSION,
-    description="TrustCase API",
-    docs_url="/docs",
+    title="TrustCase Freelance Platform API",
+    version="0.3.0",
+    description="TrustCase API — AI 驅動的軟體交付託管平台",
+    docs_url="/api/docs",
     redoc_url="/redoc",
+    openapi_url="/api/openapi.json",
     lifespan=lifespan,
 )
+
+# ── CORS ─────────────────────────────────────────────────────
 
 app.add_middleware(
     CORSMiddleware,
@@ -46,6 +59,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ── Error handlers ───────────────────────────────────────────
 
 
 class TrustCaseError(Exception):
@@ -76,9 +91,17 @@ async def trustcase_error_handler(request: Request, exc: TrustCaseError):
     )
 
 
+@app.exception_handler(ApiError)
+async def api_error_handler(request: Request, exc: ApiError):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": exc.detail},
+    )
+
+
 @app.exception_handler(Exception)
 async def general_exception_handler(request: Request, exc: Exception):
-    logger.error(f"Unhandled exception: {type(exc).__name__}: {exc}")
+    logger.error(f"Unhandled: {type(exc).__name__}: {exc}")
     return JSONResponse(
         status_code=500,
         content={
@@ -90,6 +113,8 @@ async def general_exception_handler(request: Request, exc: Exception):
         },
     )
 
+
+# ── 唯一的 Router include ───────────────────────────────────
 
 app.include_router(api_v1_router, prefix="/api/v1")
 
@@ -103,29 +128,30 @@ async def health_check():
     )
 
 
+# ── Root endpoints ───────────────────────────────────────────
+
+
 @app.get("/", tags=["System"])
 async def root():
     return {
-        "message": f"{settings.APP_NAME} is running",
-        "version": settings.APP_VERSION,
-        "docs": "/docs",
-        "health": "/health",
-        "database_connected": bool(settings.SUPABASE_URL),
+        "message": "TrustCase API Server is running",
+        "version": "0.3.0",
+        "docs": "/api/docs",
+        "database_connected": bool(os.getenv("SUPABASE_URL")),
     }
 
 
 @app.get("/test-db", tags=["System"])
 async def test_connection():
     try:
-        from core.db import get_supabase
+        from core.database import get_supabase
 
-        supabase = get_supabase()
-        response = supabase.table("users").select("*").limit(1).execute()
+        sb = get_supabase()
+        response = sb.table("users").select("*").limit(1).execute()
         return {"status": "connected", "data": response.data}
     except Exception as e:
         return {"status": "failed", "error": str(e)}
 
 
 if __name__ == "__main__":
-    print("--- TrustCase API Starting on http://127.0.0.1:8000 ---")
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)

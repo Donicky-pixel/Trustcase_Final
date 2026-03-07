@@ -1,41 +1,13 @@
-# --- 系統與編輯器 ---
-.DS_Store
-Thumbs.db
-.vscode/
-!.vscode/extensions.json
-.idea/
-*.swp
-
-# --- Python 虛擬環境與緩存 ---
-# 這是你最關心的部分，已確保包含
-.venv/
-venv/
-env/
 __pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.ipynb_checkpoints/
-
-# --- 環境變數 (機密資訊) ---
+*.pyc
+*.pyo
 .env
 .env.local
-.env.*.local
-
-# --- 資料工程與資料庫 ---
-# 避免將大型數據上傳到 GitHub
-*.sqlite
-*.db
-data/
-outputs/
-*.log
-*.csv
-*.parquet
-
-# --- Node (如果你有前端) ---
-node_modules/
+venv/
+.venv/
+.vscode/
+.idea/
+*.egg-info/
 dist/
 dist-ssr/
 npm-debug.log*
@@ -65,3 +37,7 @@ dist-ssr
 *.sln
 *.sw?
 *.pyc
+build/
+.pytest_cache/
+.mypy_cache/
+node_modules/
