@@ -22,7 +22,8 @@ class ProjectCreateRequest(BaseModel):
     status: Optional[ProjectStatusLiteral] = "draft"
     
     budget_type: Optional[BudgetType] = "fixed"
-    budget_amount: Optional[float] = Field(default=0.0, ge=0)
+    budget_min: Optional[float] = Field(default=None, ge=0)
+    budget_max: Optional[float] = Field(default=None, ge=0)
     hourly_rate: Optional[float] = Field(default=0.0, ge=0)
     currency: Optional[str] = "TWD"
     
@@ -50,7 +51,8 @@ class ProjectUpdateRequest(BaseModel):
     status: Optional[ProjectStatusLiteral] = None
     
     budget_type: Optional[BudgetType] = None
-    budget_amount: Optional[float] = Field(default=None, ge=0)
+    budget_min: Optional[float] = Field(default=None, ge=0)
+    budget_max: Optional[float] = Field(default=None, ge=0)
     hourly_rate: Optional[float] = Field(default=None, ge=0)
     currency: Optional[str] = None
     
@@ -87,7 +89,8 @@ class ProjectResponse(BaseModel):
     status: ProjectStatusLiteral
     
     budget_type: Optional[BudgetType]
-    budget_amount: Optional[float]
+    budget_min: Optional[float]
+    budget_max: Optional[float]
     hourly_rate: Optional[float]
     currency: Optional[str]
     

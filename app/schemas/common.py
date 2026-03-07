@@ -1,14 +1,39 @@
+from pydantic import BaseModel, Field
+from typing import Optional, Any
+
 # ============================================================
 # TrustCase API - Pydantic Schemas
 # 對應: TrustCase_API_Specification.md
 # ============================================================
 
-from pydantic import BaseModel, Field
-from typing import Optional, Any
-from datetime import datetime
+
+class ErrorDetail(BaseModel):
+    """
+    TrustCase 標準錯誤格式。
+    """
+
+    type: str  # "invalid_request_error" | "api_error"
+    code: str  # "parameter_invalid" | "internal_error" 等
+    message: str  # 人類可讀的錯誤訊息
+    param: Optional[str] = None  # 哪個欄位有問題
+
+
+class ErrorResponse(BaseModel):
+    """包裝 ErrorDetail 的外層"""
+
+    error: ErrorDetail
+
+
+class HealthResponse(BaseModel):
+    """健康檢查回應"""
+
+    status: str
+    version: str
+    service: str
 
 
 # ── Common ───────────────────────────────────────────────────
+
 
 class PaginationMeta(BaseModel):
     has_more: bool
@@ -17,6 +42,7 @@ class PaginationMeta(BaseModel):
 
 
 # ── Audit ────────────────────────────────────────────────────
+
 
 class AuditLogOut(BaseModel):
     id: str
@@ -31,6 +57,7 @@ class AuditLogOut(BaseModel):
 
 
 # ── Project ──────────────────────────────────────────────────
+
 
 class ProjectCreate(BaseModel):
     title: str = Field(min_length=1)
@@ -58,6 +85,7 @@ class ProjectOut(BaseModel):
 
 
 # ── Milestone ────────────────────────────────────────────────
+
 
 class ChecklistItemOut(BaseModel):
     item: str
@@ -124,6 +152,7 @@ class RevisionRequest(BaseModel):
 
 # ── Spec ─────────────────────────────────────────────────────
 
+
 class SpecGenerate(BaseModel):
     description: str = Field(min_length=1)
     project_id: Optional[str] = "standalone"
@@ -145,6 +174,7 @@ class SpecEstimate(BaseModel):
 
 # ── Contract ─────────────────────────────────────────────────
 
+
 class ContractGenerate(BaseModel):
     terms: Optional[dict] = None
 
@@ -154,6 +184,7 @@ class ContractSign(BaseModel):
 
 
 # ── Intake ───────────────────────────────────────────────────
+
 
 class IntakeAnalyze(BaseModel):
     input: str = Field(min_length=2)
@@ -166,12 +197,14 @@ class IntakeApply(BaseModel):
 
 # ── Payment (藍新) ───────────────────────────────────────────
 
+
 class FundMilestone(BaseModel):
     payment_method: Optional[str] = "credit_card"
 
 
 class PaymentRecord(BaseModel):
     """業主確認已付款"""
+
     amount: float = Field(gt=0)
     payment_method: str = "bank_transfer"
     payment_ref: Optional[str] = None
@@ -180,4 +213,5 @@ class PaymentRecord(BaseModel):
 
 class PaymentConfirm(BaseModel):
     """接案者確認已收款"""
+
     confirmed: bool = True
