@@ -4,7 +4,7 @@
 
 from fastapi import APIRouter, Depends, UploadFile, File, Form
 
-from api.v1.deps import get_current_user
+from core.auth import AuthContext, get_current_user
 from core.errors import NotFoundError
 from services import file as file_svc
 
@@ -16,7 +16,7 @@ async def upload_file(
     file: UploadFile = File(...),
     context: str = Form("general"),
     related_id: str = Form(""),
-    current_user: dict = Depends(get_current_user),
+    auth: AuthContext = Depends(get_current_user),
 ):
     """
     通用檔案上傳
@@ -27,7 +27,7 @@ async def upload_file(
     content = await file.read()
 
     return await file_svc.upload(
-        user_id=current_user["id"],
+        user_id=auth.user_id,
         file_content=content,
         file_name=file.filename or "unnamed",
         mime_type=file.content_type or "application/octet-stream",
@@ -37,7 +37,7 @@ async def upload_file(
 
 
 @router.get("/files/{file_id}")
-async def get_file(file_id: str, current_user: dict = Depends(get_current_user)):
+async def get_file(file_id: str, auth: AuthContext = Depends(get_current_user)):
     result = await file_svc.get_by_id(file_id)
     if not result:
         raise NotFoundError("File")

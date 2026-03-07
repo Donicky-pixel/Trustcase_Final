@@ -1,2 +1,15 @@
 __pycache__/
-__pycache__/
+*.pyc
+*.pyo
+.env
+.env.local
+venv/
+.venv/
+.vscode/
+.idea/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+node_modules/

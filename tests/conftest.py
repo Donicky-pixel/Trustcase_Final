@@ -9,9 +9,12 @@ import pytest
 # 把 app/ 加到 Python path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "app"))
 
-# 強制 in-memory 模式（不依賴 Supabase）
+# ⚠️ 必須在 import app 模組之前設定
+# 標記為測試模式 → auth.py / database.py 走 mock/in-memory
+os.environ["TESTING"] = "1"
 os.environ.pop("SUPABASE_URL", None)
 os.environ.pop("SUPABASE_KEY", None)
+os.environ.pop("CLERK_ISSUER_URL", None)
 os.environ.pop("OPENAI_API_KEY", None)
 
 
