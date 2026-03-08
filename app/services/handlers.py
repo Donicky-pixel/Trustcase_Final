@@ -5,7 +5,7 @@ All event handler functions are registered in main.py lifespan.
 """
 import logging
 from supabase import Client
-from core.db import get_supabase
+from core.database import get_supabase
 
 logger = logging.getLogger(__name__)
 

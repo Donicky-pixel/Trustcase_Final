@@ -1,6 +1,6 @@
 import uuid
-from datetime import datetime
-from typing import Dict, Optional, List, Any
+from datetime import datetime, timezone
+from typing import Dict, Optional, List, Any, Tuple
 from fastapi import HTTPException
 from models.project_state import ProjectStatus, is_valid_transition, TRANSITION_MAP
 from core.event_bus import event_bus
@@ -90,7 +90,7 @@ class ProjectService:
         limit: int = 10,
         status: Optional[str] = None,
         client_id: Optional[str] = None,
-    ) -> (List[Dict], int):
+    ) -> Tuple[List[Dict], int]:
         """列出專案支援分頁及基礎過濾"""
         query = supabase.table("projects").select("*", count="exact")
 
@@ -219,7 +219,7 @@ class ProjectService:
         # 1. Update completion score and actual end date
         update_data = {
             "completion_score": completion_score,
-            "actual_end_date": datetime.utcnow().isoformat(),
+            "actual_end_date": datetime.now(timezone.utc).isoformat(),
         }
         await self.update_project(project_id, update_data)
 

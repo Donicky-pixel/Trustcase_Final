@@ -7,7 +7,7 @@
 
 from fastapi import APIRouter, Depends
 
-from core.auth import AuthContext, get_current_user
+from api.v1.deps import get_current_user
 from core.errors import NotFoundError
 from schemas.common import IntakeAnalyze, IntakeApply
 from services import intake as intake_svc
@@ -19,18 +19,18 @@ router = APIRouter(tags=["Intake Agent"])
 
 
 @router.post("/ai/intake", status_code=201)
-async def analyze_intake(body: IntakeAnalyze, auth: AuthContext = Depends(get_current_user)):
+async def analyze_intake(body: IntakeAnalyze, current_user: dict = Depends(get_current_user)):
     """
     模糊需求 → AI 自動補齊完整專案規格
 
     輸入: { "input": "我想做電商" }
     輸出: { project_name, project_type, description, difficulty, milestones, budget, ... }
     """
-    return await intake_svc.analyze(auth.user_id, body.model_dump())
+    return await intake_svc.analyze(current_user["id"], body.model_dump())
 
 
 @router.get("/ai/intake/{intake_id}")
-async def get_intake(intake_id: str, auth: AuthContext = Depends(get_current_user)):
+async def get_intake(intake_id: str, current_user: dict = Depends(get_current_user)):
     result = await intake_svc.get_by_id(intake_id)
     if not result:
         raise NotFoundError("Intake result")
@@ -38,7 +38,7 @@ async def get_intake(intake_id: str, auth: AuthContext = Depends(get_current_use
 
 
 @router.post("/ai/intake/apply", status_code=201)
-async def apply_intake(body: IntakeApply, auth: AuthContext = Depends(get_current_user)):
+async def apply_intake(body: IntakeApply, current_user: dict = Depends(get_current_user)):
     """
     一鍵建案：把 AI 補齊的規格直接建成 Project + Spec + Milestones
     """
@@ -47,7 +47,7 @@ async def apply_intake(body: IntakeApply, auth: AuthContext = Depends(get_curren
         raise NotFoundError("Intake result")
 
     # 1. 建立專案
-    project = await project_svc.create(auth.user_id, {
+    project = await project_svc.create(current_user["id"], {
         "title": intake["project_name"],
         "description": intake["description"],
         "budget_min": intake["budget_range"]["min"],
@@ -58,13 +58,13 @@ async def apply_intake(body: IntakeApply, auth: AuthContext = Depends(get_curren
     # 2. 同步 project 到 milestone service (Phase 0 in-memory)
     ms_svc._seed_project({
         "id": project["id"],
-        "client_id": auth.user_id,
+        "client_id": current_user["id"],
         "status": "in_progress",
         "contract_status": "active",
     })
 
     # 3. 生成規格書
-    spec = await spec_svc.generate(project["id"], auth.user_id, {
+    spec = await spec_svc.generate(project["id"], current_user["id"], {
         "description": intake["description"],
         "budget_range": {
             "min": intake["budget_range"]["min"],
@@ -78,7 +78,7 @@ async def apply_intake(body: IntakeApply, auth: AuthContext = Depends(get_curren
 
     for ms_data in intake["suggested_milestones"]:
         amount = round(avg_budget * (ms_data["percentage"] / 100))
-        created = await ms_svc.create(project["id"], auth.user_id, {
+        created = await ms_svc.create(project["id"], current_user["id"], {
             "title": ms_data["title"],
             "description": ms_data["description"],
             "amount": amount,

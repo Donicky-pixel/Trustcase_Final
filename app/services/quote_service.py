@@ -78,8 +78,8 @@ class QuoteService:
             
             # 紀錄相關時間戳
             try:
-                from datetime import datetime
-                now_iso = datetime.utcnow().isoformat()
+                from datetime import datetime, timezone
+                now_iso = datetime.now(timezone.utc).isoformat()
                 if new_status == QuoteStatus.VIEWED:
                     update_data["viewed_at"] = now_iso
                 elif new_status in [QuoteStatus.ACCEPTED, QuoteStatus.REJECTED]:
