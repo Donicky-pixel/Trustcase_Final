@@ -92,8 +92,10 @@ export function BasicInfoTab({ profile, freelancerRole, isFreelancer, onSave, is
       const formData = new FormData();
       formData.append("file", file);
 
-      const res = await fetch(`${BACKEND_URL}/upload/avatar/${profile.id}`, {
+      const token = await window.Clerk?.session?.getToken();
+      const res = await fetch(`${BACKEND_URL}/upload/avatar`, {
         method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,
       });
 

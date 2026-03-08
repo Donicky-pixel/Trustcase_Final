@@ -72,7 +72,7 @@ export function useProfileEdit(userId: string | undefined, role: string | undefi
             }
 
             if (role === "freelancer") {
-                const settingsRes = await settingsApi.getServiceSettings(userId).catch(() => null);
+                const settingsRes = await settingsApi.getServiceSettings().catch(() => null);
                 if (settingsRes) {
                     setServiceSettings(settingsRes);
                 }
@@ -173,7 +173,7 @@ export function useProfileEdit(userId: string | undefined, role: string | undefi
         if (!userId) return;
         setIsSaving(true);
         try {
-            await settingsApi.updateServiceSettings(userId, { experience_level: level });
+            await settingsApi.updateServiceSettings({ experience_level: level });
             toast.success("經驗年資已更新");
             await fetchProfileData();
         } catch (error) {
@@ -230,7 +230,7 @@ export function useProfileEdit(userId: string | undefined, role: string | undefi
         if (!userId) return;
         setIsSaving(true);
         try {
-            await settingsApi.updateServiceSettings(userId, data);
+            await settingsApi.updateServiceSettings(data);
             toast.success("服務資訊已更新");
             await fetchProfileData();
         } catch (error) {
