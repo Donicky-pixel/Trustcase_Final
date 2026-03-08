@@ -1,1 +1,43 @@
 __pycache__/
+*.pyc
+*.pyo
+.env
+.env.local
+venv/
+.venv/
+.vscode/
+.idea/
+*.egg-info/
+dist/
+dist-ssr/
+npm-debug.log*
+yarn-error.log*
+
+# --- Docker ---
+.docker/
+
+# Logs
+logs
+*.log
+yarn-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.pyc
+build/
+.pytest_cache/
+.mypy_cache/
+node_modules/

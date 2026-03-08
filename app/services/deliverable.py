@@ -176,14 +176,14 @@ async def verify_hash(delivery_id: str) -> dict:
 
         # 從 audit_logs 找原始 hash
         audit_resp = supabase.table("audit_logs") \
-            .select("payload") \
+            .select("details") \
             .eq("action", "delivery_submitted") \
             .execute()
 
         content_hash = None
         for log in (audit_resp.data or []):
-            if log.get("payload", {}).get("delivery_id") == delivery_id:
-                content_hash = log["payload"].get("content_hash")
+            if log.get("details", {}).get("delivery_id") == delivery_id:
+                content_hash = log["details"].get("content_hash")
                 break
 
         return {

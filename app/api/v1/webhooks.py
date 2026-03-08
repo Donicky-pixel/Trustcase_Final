@@ -1,92 +1,139 @@
-# ============================================================
-# TrustCase API - Webhook Routes (藍新金流)
-# 對應: TrustCase_API_Specification.md §7.6
-#
-# 藍新 Callback:
-#   NotifyURL — 背景通知 (POST)，必須回傳 200
-#   ReturnURL — 前端導向 (POST)，重導回前端頁面
-#
-# Phase 0: Mock — 不驗證 CheckMacValue
-# Phase 1: AES 解密 TradeInfo + 驗證 TradeSha
-# ============================================================
+import os
+import logging
+from fastapi import APIRouter, Request, HTTPException, Depends
+from supabase import Client
+from api.deps import get_db
+from datetime import datetime, timezone
+from svix.webhooks import Webhook, WebhookVerificationError
+from core.config import settings
+from core.database import supabase
 
-from fastapi import APIRouter, Request
-from fastapi.responses import PlainTextResponse, RedirectResponse
+try:
+    from svix.webhooks import Webhook
+except ImportError:
+    # 預防沒有安裝 svix
+    pass
 
-from services import newebpay
-from services import milestone as ms_svc
+logger = logging.getLogger(__name__)
 
-router = APIRouter(tags=["Webhooks"])
+api_router_webhooks = APIRouter()
+
+CLERK_WEBHOOK_SECRET = os.environ.get("CLERK_WEBHOOK_SECRET")
 
 
-@router.post("/webhooks/newebpay/notify")
-async def newebpay_notify(request: Request):
+@api_router_webhooks.post("/clerk")
+async def clerk_webhook(request: Request, supabase: Client = Depends(get_db)):
     """
-    藍新背景通知
-
-    Phase 1 流程:
-      1. 取得 TradeInfo, TradeSha
-      2. 驗證 TradeSha = SHA256(HashKey + TradeInfo + HashIV)
-      3. AES 解密 TradeInfo → JSON
-      4. 根據 Status 更新付款狀態
-      5. 回傳 200 (藍新要求)
+    處理 Clerk 使用者事件 Webhook
     """
-    form_data = await request.form()
-    raw_data = dict(form_data)
+    headers = request.headers
+    payload = await request.body()
 
-    # Phase 0: 直接處理 mock data
-    # Phase 1: 解密 + 驗證
-    result = await newebpay.handle_notify(raw_data)
+    # 驗證 Webhook
+    try:
+        wh = Webhook(settings.CLERK_WEBHOOK_SECRET)
+        msg = wh.verify(payload, headers)
+    except Exception as e:
+        logger.error(f"Webhook 驗證失敗: {e}")
+        raise HTTPException(status_code=400, detail="Webhook 驗證失敗，請檢查 Secret")
 
-    # 更新里程碑狀態
-    if result.get("payment_status") == "authorized" and result.get("milestone_id"):
-        await ms_svc.handle_payment_authorized(
-            result["milestone_id"],
-            result.get("trade_no", ""),
+    event_type = msg.get("type")
+    data = msg.get("data", {})
+
+    if event_type == "user.created":
+        clerk_id = data.get("id")
+        emails = data.get("email_addresses", [])
+        primary_email = emails[0].get("email_address") if emails else "test@example.com"
+        first_name = data.get("first_name", "新使用者")
+
+        try:
+            new_user = {
+                "clerk_user_id": clerk_id,
+                "email": primary_email,
+                "display_name": first_name,
+            }
+
+            supabase.table("users").insert(new_user).execute()
+            return {"status": "success", "user_id": clerk_id}
+
+        except Exception as e:
+            logger.error(f"資料庫寫入失敗: {e}")
+            raise HTTPException(status_code=500, detail="Database error")
+
+    return {"status": "ignored_event"}
+
+
+@api_router_webhooks.post("/webhooks/clerk")
+async def clerk_webhook(request: Request):
+    """
+    Handle Clerk Webhooks for User Sync
+    """
+    if not CLERK_WEBHOOK_SECRET:
+        raise HTTPException(status_code=500, detail="Webhook secret not configured")
+
+    payload = await request.body()
+    headers = request.headers
+
+    svix_id = headers.get("svix-id")
+    svix_timestamp = headers.get("svix-timestamp")
+    svix_signature = headers.get("svix-signature")
+
+    if not svix_id or not svix_timestamp or not svix_signature:
+        raise HTTPException(status_code=400, detail="Missing svix headers")
+
+    wh = Webhook(CLERK_WEBHOOK_SECRET)
+
+    try:
+        evt = wh.verify(payload, headers)
+    except WebhookVerificationError as e:
+        raise HTTPException(
+            status_code=400, detail=f"Invalid webhook signature: {str(e)}"
         )
 
-    # 藍新要求回傳 200
-    return PlainTextResponse("OK")
+    event_type = evt.get("type")
+    data = evt.get("data", {})
 
+    clerk_id = data.get("id")
+    email_addresses = data.get("email_addresses", [])
+    primary_email_id = data.get("primary_email_address_id")
 
-@router.post("/webhooks/newebpay/return")
-async def newebpay_return(request: Request):
-    """
-    藍新前端導向 — 付款完成後重導回前端
+    primary_email = ""
+    for email_obj in email_addresses:
+        if email_obj.get("id") == primary_email_id:
+            primary_email = email_obj.get("email_address")
+            break
 
-    Phase 0: 導回 localhost
-    Phase 1: 導回正式前端 URL + 付款結果參數
-    """
-    form_data = await request.form()
-    raw_data = dict(form_data)
+    if event_type == "user.created":
+        user_data = {
+            "clerk_user_id": clerk_id,  # 確保這是在 Supabase 設為 Unique Key
+            "email": primary_email,
+            # "real_name": real_name,
+            # "avatar_url": image_url,
+            "system_role": "user",
+            "identity_type": "client",
+            "kyc_status": "unverified",
+            "is_active": True,
+        }
 
-    # Phase 0: 導回前端
-    status = raw_data.get("Status", "UNKNOWN")
-    order_no = raw_data.get("MerchantOrderNo", "")
+        # 💡 使用 upsert: 如果 clerk_user_id 不存在就 Insert，存在就覆蓋 Update
+        # 這樣就算 JIT 先建了半殘的資料，Webhook 到了也會把它補齊！
+        supabase.table("users").upsert(user_data, on_conflict="clerk_user_id").execute()
 
-    redirect_url = f"http://localhost:3000/payment/result?status={status}&order={order_no}"
-    return RedirectResponse(url=redirect_url, status_code=303)
+    elif event_type == "user.updated":
+        update_data = {
+            "email": primary_email,
+            # "real_name": real_name,
+            # "avatar_url": image_url,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        supabase.table("users").update(update_data).eq(
+            "clerk_user_id", clerk_id
+        ).execute()
 
+    elif event_type == "user.deleted":  # User gets deleted in Clerk
+        update_data = {"is_active": False, "deleted_at": datetime.now(timezone.utc).isoformat()}
+        supabase.table("users").update(update_data).eq(
+            "clerk_user_id", clerk_id
+        ).execute()
 
-@router.post("/webhooks/newebpay/test")
-async def newebpay_test_webhook(body: dict):
-    """
-    測試用 webhook — 模擬藍新 callback
-
-    使用方式:
-      POST /api/v1/webhooks/newebpay/test
-      {
-        "MerchantOrderNo": "TXN_xxx",
-        "Status": "SUCCESS",
-        "TradeNo": "NP_xxx"
-      }
-    """
-    result = await newebpay.handle_notify(body)
-
-    if result.get("payment_status") == "authorized" and result.get("milestone_id"):
-        await ms_svc.handle_payment_authorized(
-            result["milestone_id"],
-            result.get("trade_no", ""),
-        )
-
-    return result
+    return {"success": True}

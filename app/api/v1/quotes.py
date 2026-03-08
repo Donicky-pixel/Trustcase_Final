@@ -1,0 +1,56 @@
+from fastapi import APIRouter, HTTPException, Depends, Path
+from typing import List
+from schemas.quote import QuoteCreateRequest, QuoteResponse, QuoteUpdateStatusRequest
+from services.quote_service import quote_service
+from api.v1.deps import get_current_user, require_client, require_freelancer
+from models.quote_state import QuoteStatus
+from models.project_state import ProjectStatus
+from services.project_service import project_service
+
+api_router_quotes = APIRouter()
+
+@api_router_quotes.post("/projects/{project_id}/quotes", response_model=QuoteResponse)
+async def submit_quote(
+    data: QuoteCreateRequest, 
+    project_id: str = Path(...), 
+    current_user: dict = Depends(require_freelancer)
+):
+    """接案者提交報價 (P0)"""
+    freelancer_id = current_user.get("id")
+    if not freelancer_id:
+        raise HTTPException(status_code=401, detail="User ID not found in current session.")
+        
+    created_quote = await quote_service.submit_quote(project_id, freelancer_id, data.dict())
+    return created_quote
+
+@api_router_quotes.get("/projects/{project_id}/quotes", response_model=List[QuoteResponse])
+async def get_quotes(
+    project_id: str = Path(...), 
+    current_user: dict = Depends(require_client)
+):
+    """案主取得專案底下的所有報價 (P1)"""
+    # 這裡可以額外檢查 project_id 是否為該 client 的專案，為了簡單先省略
+    quotes = await quote_service.get_project_quotes(project_id)
+    return quotes
+
+@api_router_quotes.patch("/projects/{project_id}/quotes/{quote_id}/status", response_model=QuoteResponse)
+async def update_quote_status(
+    data: QuoteUpdateStatusRequest,
+    project_id: str = Path(...), 
+    quote_id: str = Path(...), 
+    current_user: dict = Depends(require_client)
+):
+    """
+    案主更新報價狀態 (Shortlist, Reject, Accept, 等)
+    """
+    updated_quote = await quote_service.update_quote_status(quote_id, data.status, data.feedback)
+    
+    if data.status == QuoteStatus.SHORTLISTED:
+        await project_service.update_status(project_id, ProjectStatus.NEGOTIATING)
+    elif data.status == QuoteStatus.ACCEPTED:
+        # 紀錄接受的報價於 project
+        await project_service.update_project(project_id, {"accepted_quote_id": quote_id})
+        # 狀態推進到 ACTIVE
+        await project_service.update_status(project_id, ProjectStatus.ACTIVE)
+        
+    return updated_quote
