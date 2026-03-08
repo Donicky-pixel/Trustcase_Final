@@ -3,7 +3,7 @@ import logging
 from fastapi import APIRouter, Request, HTTPException, Depends
 from supabase import Client
 from api.deps import get_db
-from datetime import datetime
+from datetime import datetime, timezone
 from svix.webhooks import Webhook, WebhookVerificationError
 from core.config import settings
 from core.database import supabase
@@ -122,16 +122,16 @@ async def clerk_webhook(request: Request):
     elif event_type == "user.updated":
         update_data = {
             "email": primary_email,
-            "real_name": real_name,
-            "avatar_url": image_url,
-            "updated_at": datetime.utcnow().isoformat(),
+            # "real_name": real_name,
+            # "avatar_url": image_url,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
         }
         supabase.table("users").update(update_data).eq(
             "clerk_user_id", clerk_id
         ).execute()
 
     elif event_type == "user.deleted":  # User gets deleted in Clerk
-        update_data = {"is_active": False, "deleted_at": datetime.utcnow().isoformat()}
+        update_data = {"is_active": False, "deleted_at": datetime.now(timezone.utc).isoformat()}
         supabase.table("users").update(update_data).eq(
             "clerk_user_id", clerk_id
         ).execute()

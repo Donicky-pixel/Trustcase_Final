@@ -5,6 +5,7 @@ from schemas.project import (
     ProjectUpdateRequest,
     ProjectResponse,
     PaginatedProjectResponse,
+    BidCreateRequest,
     ProjectAssignRequest,
     ProjectCompleteRequest,
 )

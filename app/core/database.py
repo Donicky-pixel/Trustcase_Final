@@ -22,6 +22,7 @@ supabase = None
 if _url and _key:
     try:
         from supabase import create_client, Client
+
         supabase: Client = create_client(_url, _key)
         logger.info("✅ Supabase client initialized")
     except ImportError:

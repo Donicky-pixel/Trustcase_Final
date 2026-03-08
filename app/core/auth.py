@@ -31,6 +31,7 @@ if CLERK_ISSUER_URL:
     try:
         import jwt
         from jwt import PyJWKClient
+
         jwks_url = f"{CLERK_ISSUER_URL.rstrip('/')}/.well-known/jwks.json"
         _jwk_client = PyJWKClient(jwks_url)
         logger.info(f"✅ Clerk JWT 驗證已啟用 (issuer: {CLERK_ISSUER_URL})")
@@ -49,9 +50,11 @@ else:
 
 # ── AuthContext (bai0821 routes 使用) ────────────────────────
 
+
 @dataclass
 class AuthContext:
     """認證上下文，提供 user_id 給 route handler"""
+
     user_id: str
     email: str = ""
     identity_type: str = "CLIENT"
@@ -60,6 +63,7 @@ class AuthContext:
 
 # ── verify_clerk_token (子平的 deps.py 使用) ────────────────
 
+
 def verify_clerk_token(
     credentials: HTTPAuthorizationCredentials = Security(security),
 ) -> dict:
@@ -67,7 +71,10 @@ def verify_clerk_token(
     # 測試模式
     if not _jwk_client:
         if credentials and credentials.credentials:
-            return {"sub": f"mock_{credentials.credentials[:8]}", "email": "mock@test.com"}
+            return {
+                "sub": f"mock_{credentials.credentials[:8]}",
+                "email": "mock@test.com",
+            }
         return {"sub": "mock_user_dev", "email": "dev@test.com"}
 
     # 正式驗證
@@ -77,6 +84,7 @@ def verify_clerk_token(
     token = credentials.credentials
     try:
         import jwt as pyjwt
+
         unverified_header = pyjwt.get_unverified_header(token)
         signing_key = _jwk_client.get_signing_key(unverified_header["kid"])
 
@@ -95,6 +103,7 @@ def verify_clerk_token(
 
 
 # ── get_current_user (bai0821 routes 使用) ──────────────────
+
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Security(security),

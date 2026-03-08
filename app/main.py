@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
+from schemas.common import ErrorDetail, ErrorResponse, HealthResponse
 from core.config import get_settings
 from core.event_bus import event_bus
 from core.errors import ApiError
@@ -61,6 +62,35 @@ app.add_middleware(
 
 # ── Error handlers ───────────────────────────────────────────
 
+
+class TrustCaseError(Exception):
+    def __init__(
+        self,
+        status_code: int,
+        error_type: str,
+        code: str,
+        message: str,
+        param: str = None,
+    ):
+        self.status_code = status_code
+        self.error_type = error_type
+        self.code = code
+        self.message = message
+        self.param = param
+
+
+@app.exception_handler(TrustCaseError)
+async def trustcase_error_handler(request: Request, exc: TrustCaseError):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=ErrorResponse(
+            error=ErrorDetail(
+                type=exc.error_type, code=exc.code, message=exc.message, param=exc.param
+            )
+        ).dict(exclude_none=True),
+    )
+
+
 @app.exception_handler(ApiError)
 async def api_error_handler(request: Request, exc: ApiError):
     return JSONResponse(
@@ -68,19 +98,38 @@ async def api_error_handler(request: Request, exc: ApiError):
         content={"error": exc.detail},
     )
 
+
 @app.exception_handler(Exception)
 async def general_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled: {type(exc).__name__}: {exc}")
     return JSONResponse(
         status_code=500,
-        content={"error": {"type": "api_error", "code": "internal_server_error", "message": "Internal server error"}},
+        content={
+            "error": {
+                "type": "api_error",
+                "code": "internal_server_error",
+                "message": "Internal server error",
+            }
+        },
     )
+
 
 # ── 唯一的 Router include ───────────────────────────────────
 
 app.include_router(api_v1_router, prefix="/api/v1")
 
+
+@app.get(
+    "/health", response_model=HealthResponse, tags=["System"], summary="Health check"
+)
+async def health_check():
+    return HealthResponse(
+        status="ok", version=settings.APP_VERSION, service="trustcase-api"
+    )
+
+
 # ── Root endpoints ───────────────────────────────────────────
+
 
 @app.get("/", tags=["System"])
 async def root():
@@ -91,10 +140,12 @@ async def root():
         "database_connected": bool(os.getenv("SUPABASE_URL")),
     }
 
+
 @app.get("/test-db", tags=["System"])
 async def test_connection():
     try:
         from core.database import get_supabase
+
         sb = get_supabase()
         response = sb.table("users").select("*").limit(1).execute()
         return {"status": "connected", "data": response.data}
@@ -103,4 +154,4 @@ async def test_connection():
 
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True, log_level="info")
