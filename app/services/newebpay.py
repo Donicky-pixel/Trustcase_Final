@@ -53,8 +53,8 @@ def _has_credentials() -> bool:
 
 # ── AES-256-CBC 加密/解密 (藍新規格) ────────────────────────
 
-def _pkcs7_pad(data: bytes, block_size: int = 32) -> bytes:
-    """PKCS7 padding to block_size (藍新用 AES-256, block=32 bytes)"""
+def _pkcs7_pad(data: bytes, block_size: int = 16) -> bytes:
+    """PKCS7 padding to block_size (AES block size 固定 16 bytes，不論 AES-128/192/256)"""
     pad_len = block_size - (len(data) % block_size)
     return data + bytes([pad_len] * pad_len)
 

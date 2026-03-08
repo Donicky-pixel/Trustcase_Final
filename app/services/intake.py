@@ -407,11 +407,11 @@ async def analyze(user_id: str, data: dict) -> dict:
 
     # Audit log
     await audit.log_action(
-        user_id=user_id,
-        action="intake.analyze",
-        resource_type="intake",
-        resource_id=intake_id,
-        details={
+        "system",
+        user_id,
+        "intake.analyze",
+        {
+            "intake_id": intake_id,
             "input_length": len(raw_input),
             "project_type": final["project_type"],
             "difficulty": final["difficulty"],
