@@ -149,7 +149,13 @@ export function useProfileEdit(userId: string | undefined, role: string | undefi
             setSkills((prev) =>
                 prev.map((s) =>
                     s.id === tempId
-                        ? { ...s, id: newSkill.id, skill_id: newSkill.skill_id }
+                        ? {
+                            ...s,
+                            id: newSkill.id,
+                            skill_id: newSkill.skill_id,
+                            category: newSkill.skills?.category || s.category,
+                            skill_name: newSkill.skills?.name || s.skill_name,
+                          }
                         : s
                 )
             );

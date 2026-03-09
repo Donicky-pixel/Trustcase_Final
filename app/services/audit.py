@@ -18,7 +18,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional, Any
 
-from core.database import supabase, is_connected
+from core.database import get_supabase_admin, is_connected
 
 logger = logging.getLogger(__name__)
 
@@ -68,16 +68,16 @@ async def log_action(
     if _db():
         row = {
             "project_id": project_id if project_id != "system" else None,
-            "user_id": user_id if user_id != "system" else None,
+            "actor_user_id": user_id if user_id != "system" else None,
             "action": action,
-            "payload": payload,
-            "payload_hash": payload_hash,
+            "details": payload,
+            "curr_hash": payload_hash,
             "ip_address": ip_address,
             "user_agent": user_agent,
         }
 
         try:
-            resp = supabase.table("audit_logs").insert(row).execute()
+            resp = get_supabase_admin().table("audit_logs").insert(row).execute()
             if resp.data:
                 logger.debug(f"[Audit] ✅ {action} → DB ({resp.data[0]['id']})")
                 return resp.data[0]
@@ -113,7 +113,7 @@ async def get_by_project(
 ) -> dict:
     """查詢專案的審計日誌"""
     if _db():
-        query = supabase.table("audit_logs") \
+        query = get_supabase_admin().table("audit_logs") \
             .select("*") \
             .eq("project_id", project_id) \
             .order("created_at", desc=True)
@@ -175,7 +175,7 @@ async def verify_integrity(log_id: str) -> dict:
     如果不一致代表 payload 被篡改
     """
     if _db():
-        resp = supabase.table("audit_logs") \
+        resp = get_supabase_admin().table("audit_logs") \
             .select("*") \
             .eq("id", log_id) \
             .execute()
@@ -189,8 +189,8 @@ async def verify_integrity(log_id: str) -> dict:
             from core.errors import NotFoundError
             raise NotFoundError("Audit log")
 
-    stored_hash = log["payload_hash"]
-    calculated_hash = _compute_hash(log["payload"])
+    stored_hash = log["curr_hash"]
+    calculated_hash = _compute_hash(log["details"])
 
     return {
         "log_id": log_id,

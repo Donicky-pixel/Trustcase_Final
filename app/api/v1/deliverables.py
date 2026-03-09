@@ -3,42 +3,39 @@
 # 對應: epic_transaction.feature §US-TXN-002
 # ============================================================
 
-from fastapi import APIRouter, Depends, UploadFile, File, Form
+from fastapi import APIRouter, Depends, Form
 
-from core.auth import AuthContext, get_current_user
+from api.v1.deps import get_current_user
 from core.errors import NotFoundError
 from services import deliverable as dlv_svc
 
-router = APIRouter(tags=["Deliverables"])
+router = APIRouter()
 
 
 @router.post("/milestones/{milestone_id}/submit", status_code=200)
 async def submit_delivery(
     milestone_id: str,
-    file: UploadFile = File(...),
+    attachment_id: str = Form(...),
     description: str = Form(""),
-    auth: AuthContext = Depends(get_current_user),
+    current_user: dict = Depends(get_current_user),
 ):
     """
-    接案者上傳交付物
+    接案者提交交付物（需先呼叫 POST /files/upload 取得 attachment_id）
 
-    - 自動計算 SHA-256 Hash 存證
-    - 里程碑狀態變為 submitted (紅燈)
+    - 從 attachments 表讀取 url/filename/file_size
+    - 寫入 deliverables 表
+    - 里程碑狀態變為 submitted
     """
-    content = await file.read()
-
     return await dlv_svc.submit(
         milestone_id=milestone_id,
-        user_id=auth.user_id,
-        file_content=content,
-        file_name=file.filename or "unnamed",
-        mime_type=file.content_type or "application/octet-stream",
+        user_id=current_user["id"],
+        attachment_id=attachment_id,
         description=description,
     )
 
 
 @router.get("/deliverables/{delivery_id}")
-async def get_delivery(delivery_id: str, auth: AuthContext = Depends(get_current_user)):
+async def get_delivery(delivery_id: str, current_user: dict = Depends(get_current_user)):
     result = await dlv_svc.get_by_id(delivery_id)
     if not result:
         raise NotFoundError("Deliverable")
@@ -46,12 +43,12 @@ async def get_delivery(delivery_id: str, auth: AuthContext = Depends(get_current
 
 
 @router.get("/deliverables/{delivery_id}/verify")
-async def verify_delivery(delivery_id: str, auth: AuthContext = Depends(get_current_user)):
+async def verify_delivery(delivery_id: str, current_user: dict = Depends(get_current_user)):
     """驗證交付物 Hash (防篡改)"""
     return await dlv_svc.verify_hash(delivery_id)
 
 
 @router.get("/milestones/{milestone_id}/deliverables")
-async def list_deliveries(milestone_id: str, auth: AuthContext = Depends(get_current_user)):
+async def list_deliveries(milestone_id: str, current_user: dict = Depends(get_current_user)):
     """列出里程碑下的所有交付物"""
     return await dlv_svc.get_by_milestone(milestone_id)

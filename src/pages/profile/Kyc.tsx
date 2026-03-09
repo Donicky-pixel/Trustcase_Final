@@ -83,7 +83,7 @@ export default function ProfileKyc() {
         .from("kyc_verifications")
         .select("*")
         .eq("user_id", profile.id)
-        .single();
+        .maybeSingle();
 
       if (data) {
         setKyc(data as unknown as KycVerification);
