@@ -11,7 +11,9 @@ async def get_all_skills(supabase: Client, category: Optional[str] = None) -> li
     """查詢所有已核准的技能，可依 category 篩選"""
     query = supabase.table("skills").select("*").eq("is_verified", True)
     if category:
-        query = query.eq("category", category)
+        cats = [c.strip() for c in category.split(",")]
+        or_filter = ",".join(f"category.eq.{c}" for c in cats)
+        query = query.or_(or_filter)
     result = query.order("name").execute()
     return result.data
 

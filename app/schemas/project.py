@@ -49,6 +49,9 @@ class ProjectCreateRequest(BaseModel):
     start_date: Optional[date] = None
     estimated_end_date: Optional[date] = None
 
+    skills: Optional[List[str]] = Field(default=None, description="技能名稱列表")
+    milestones: Optional[List[dict]] = Field(default=None, description="里程碑列表")
+
 
 class ProjectUpdateRequest(BaseModel):
     # 用於繼續編輯草稿或更新專案（所有欄位皆可選）
@@ -102,6 +105,11 @@ class ProjectCompleteRequest(BaseModel):
 # --- Response Schemas ---
 
 
+class ClientBrief(BaseModel):
+    display_name: Optional[str] = None
+    avatar_url: Optional[str] = None
+
+
 class ProjectResponse(BaseModel):
     id: str
     client_id: str
@@ -141,6 +149,9 @@ class ProjectResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     deleted_at: Optional[datetime]
+
+    skills: Optional[List[str]] = None
+    client: Optional[ClientBrief] = None
 
 
 class PaginatedProjectResponse(BaseModel):

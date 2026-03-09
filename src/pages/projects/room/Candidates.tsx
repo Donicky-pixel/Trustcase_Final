@@ -36,6 +36,7 @@ export default function RoomCandidates() {
   const [sortBy, setSortBy] = useState("recommended");
   const [selectedBid, setSelectedBid] = useState<any | null>(null);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [acceptModalOpen, setAcceptModalOpen] = useState(false);
   const { updateStatus, isUpdating } = useQuoteMutation(project.id);
   const { getToken } = useClerkAuth();
   const { toast } = useToast();
@@ -58,6 +59,8 @@ export default function RoomCandidates() {
 
   // Filter bids
   const filteredBids = bids.filter((bid) => {
+    // 隱藏已撤回的投標
+    if (bid.status === 'withdrawn') return false;
     if (filterType === "all") return true;
     // Fallbacks if freelancer metadata is missing
     const completed = bid.freelancer?.completed_projects || 0;
@@ -83,6 +86,20 @@ export default function RoomCandidates() {
     if (success) {
       setBids(prev => prev.map(b => b.id === selectedBid.id ? { ...b, status: 'shortlisted' } : b));
       setConfirmModalOpen(false);
+    }
+  };
+
+  const handleAcceptBid = (bid: any) => {
+    setSelectedBid(bid);
+    setAcceptModalOpen(true);
+  };
+
+  const handleConfirmAccept = async () => {
+    if (!selectedBid) return;
+    const success = await updateStatus(selectedBid.id, 'accepted');
+    if (success) {
+      setBids(prev => prev.map(b => b.id === selectedBid.id ? { ...b, status: 'accepted' } : b));
+      setAcceptModalOpen(false);
     }
   };
 
@@ -186,7 +203,7 @@ export default function RoomCandidates() {
                       訊息
                     </Button>
 
-                    {bid.status !== 'rejected' && bid.status !== 'shortlisted' && bid.status !== 'accepted' && (
+                    {bid.status !== 'rejected' && bid.status !== 'shortlisted' && bid.status !== 'accepted' && bid.status !== 'withdrawn' && (
                       <Button
                         variant="outline"
                         size="sm"
@@ -198,7 +215,7 @@ export default function RoomCandidates() {
                       </Button>
                     )}
 
-                    {bid.status !== 'shortlisted' && bid.status !== 'accepted' && bid.status !== 'rejected' && (
+                    {bid.status !== 'shortlisted' && bid.status !== 'accepted' && bid.status !== 'rejected' && bid.status !== 'withdrawn' && (
                       <Button size="sm" onClick={() => handleSelectBid(bid)} disabled={isUpdating}>
                         <UserCheck className="w-4 h-4 mr-1" />
                         選定
@@ -206,10 +223,22 @@ export default function RoomCandidates() {
                     )}
 
                     {bid.status === 'shortlisted' && (
-                      <Badge variant="secondary" className="bg-primary-50 text-primary-700 hover:bg-primary-50">已選定</Badge>
+                      <>
+                        <Badge variant="secondary" className="bg-primary-50 text-primary-700 hover:bg-primary-50">已選定</Badge>
+                        <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" onClick={() => handleAcceptBid(bid)} disabled={isUpdating}>
+                          <CheckCircle className="w-4 h-4 mr-1" />
+                          接受投標
+                        </Button>
+                      </>
+                    )}
+                    {bid.status === 'accepted' && (
+                      <Badge variant="secondary" className="bg-green-50 text-green-700 hover:bg-green-50">已接受</Badge>
                     )}
                     {bid.status === 'rejected' && (
                       <Badge variant="secondary" className="bg-red-50 text-red-700 hover:bg-red-50">已拒絕</Badge>
+                    )}
+                    {bid.status === 'withdrawn' && (
+                      <Badge variant="secondary" className="bg-gray-100 text-gray-500 hover:bg-gray-100">已撤回</Badge>
                     )}
                   </div>
                 </div>
@@ -316,6 +345,43 @@ export default function RoomCandidates() {
             </Button>
             <Button onClick={handleConfirmSelect} disabled={isUpdating}>
               {isUpdating ? "處理中..." : "確認選定"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Accept Modal */}
+      <Dialog open={acceptModalOpen} onOpenChange={setAcceptModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>確認接受此投標？</DialogTitle>
+          </DialogHeader>
+          {selectedBid && (
+            <div className="py-4">
+              <div className="flex items-center gap-3 p-4 bg-green-50 rounded-lg border border-green-200">
+                <Avatar className="h-10 w-10">
+                  <AvatarFallback className="bg-primary-100 text-primary-600">
+                    {selectedBid.freelancer?.display_name?.[0] || "?"}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <p className="font-medium">{selectedBid.freelancer?.display_name || "未知"}</p>
+                  <p className="text-sm text-gray-500">
+                    NT$ {selectedBid.full_project_amount?.toLocaleString()} / {Math.ceil((selectedBid.full_project_duration_days || 0) / 7)} 週
+                  </p>
+                </div>
+              </div>
+              <p className="text-sm text-gray-600 mt-4">
+                接受後專案將正式啟動，報價金額 <span className="font-semibold">NT$ {selectedBid.full_project_amount?.toLocaleString()}</span> 將設為專案總額，此操作無法撤銷。
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAcceptModalOpen(false)} disabled={isUpdating}>
+              取消
+            </Button>
+            <Button className="bg-green-600 hover:bg-green-700 text-white" onClick={handleConfirmAccept} disabled={isUpdating}>
+              {isUpdating ? "處理中..." : "確認接受"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,4 +1,3 @@
-import { SKILL_OPTIONS } from "@/constants/skills";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ProjectsLayout } from "@/components/projects/ProjectsLayout";
@@ -49,6 +48,7 @@ import { useToast } from "@/hooks/use-toast";
 //// 引入 步驟四寫的
 import { postProject } from "@/hooks/useProjects";
 import { useAuth } from '@clerk/clerk-react';
+import api from "@/lib/axios";
 
 
 /**
@@ -488,8 +488,21 @@ export default function ProjectCreate() {
   //// 使用 Hook
   //   const [isSubmitting, setIsSubmitting] = useState(false);
   const { addProject, directPublish, loading: isSubmitting } = postProject();
-  const { isLoaded, userId } = useAuth(); // 加上這行  
+  const { isLoaded, userId } = useAuth(); // 加上這行
 
+  const [skillOptions, setSkillOptions] = useState<string[]>([]);
+  useEffect(() => {
+    const fetchSkills = async () => {
+      try {
+        const resp = await api.get("/skills", { params: { category: "language,framework" } });
+        const names = (resp.data || []).map((s: any) => s.name as string);
+        setSkillOptions(names);
+      } catch {
+        setSkillOptions(["React", "Node.js", "Python", "PostgreSQL"]);
+      }
+    };
+    fetchSkills();
+  }, []);
 
   // ✅ 表單狀態（保留你的結構）
   const [formData, setFormData] = useState<CreateProjectFormData>({
@@ -734,14 +747,24 @@ React / Next.js、Node.js 或 Python、PostgreSQL
     console.log("我要送出的資料：", formData);
 
 
+    const budgetMax = Number(formData.budget_max || formData.budget_min || 0);
     const payload = {
       title: formData.title,
       description: formData.description,
       budget_min: Number(formData.budget_min || 0),
-      budget_max: Number(formData.budget_max || formData.budget_min || 0),
+      budget_max: budgetMax,
       project_type: formData.category || "web_development",
       budget_type: "fixed",
       currency: "TWD",
+      skills: formData.skills,
+      milestones: formData.milestones.map((m) => ({
+        title: m.title,
+        description: m.description || "",
+        percentage: m.percentage,
+        amount: m.amount || Math.round(budgetMax * (m.percentage / 100)),
+        estimated_days: m.estimated_days,
+        due_date: m.deadline_at || undefined,
+      })),
     };
 
     console.log("🚀 大哥大幫你檢查最後要送出的資料：", payload);
@@ -811,14 +834,24 @@ React / Next.js、Node.js 或 Python、PostgreSQL
     if (!validateStep()) return;
     if (!userId) return toast({ title: "請登入" });
 
+    const budgetMax = Number(formData.budget_max || formData.budget_min || 0);
     const payload = {
       title: formData.title,
       description: formData.description,
       budget_min: Number(formData.budget_min || 0),
-      budget_max: Number(formData.budget_max || formData.budget_min || 0),
+      budget_max: budgetMax,
       budget_type: "fixed",
       currency: "TWD",
       project_type: formData.category || "web_development",
+      skills: formData.skills,
+      milestones: formData.milestones.map((m) => ({
+        title: m.title,
+        description: m.description || "",
+        percentage: m.percentage,
+        amount: m.amount || Math.round(budgetMax * (m.percentage / 100)),
+        estimated_days: m.estimated_days,
+        due_date: m.deadline_at || undefined,
+      })),
     };
 
     console.log("🚀 大哥大幫你檢查最後 Payload:", payload);
@@ -996,7 +1029,7 @@ React / Next.js、Node.js 或 Python、PostgreSQL
               <div className="space-y-2">
                 <Label>所需技能 *</Label>
                 <div className="flex flex-wrap gap-2">
-                  {SKILL_OPTIONS.map((skill) => (
+                  {skillOptions.map((skill) => (
                     <Badge
                       key={skill}
                       variant={formData.skills.includes(skill) ? "default" : "outline"}

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends
 
 from api.v1.deps import get_current_user
 from schemas.common import (
-    MilestoneCreate, ChecklistUpdate, DeliverySubmit,
+    MilestoneCreate, MilestoneUpdate, ChecklistUpdate, DeliverySubmit,
     RevisionRequest, DisputeCreate,
 )
 from services import milestone as ms_svc
@@ -43,6 +43,24 @@ async def get_milestone(
     current_user: dict = Depends(get_current_user),
 ):
     return await ms_svc.get_by_id(milestone_id)
+
+
+@router.patch("/milestones/{milestone_id}")
+async def update_milestone(
+    milestone_id: str,
+    body: MilestoneUpdate,
+    current_user: dict = Depends(get_current_user),
+):
+    return await ms_svc.update(milestone_id, current_user["id"], body.dict(exclude_none=True))
+
+
+@router.delete("/milestones/{milestone_id}")
+async def delete_milestone(
+    milestone_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    await ms_svc.delete(milestone_id, current_user["id"])
+    return {"status": "success"}
 
 
 # ── 入金 (藍新 MPG) ─────────────────────────────────────────

@@ -16,7 +16,7 @@ export type RankTier = Database["public"]["Enums"]["rank_tier"];
  */
 // 採用新版 BidStatus，增加 submitted 與 viewed 以利流程追蹤
 export type BidStatus = "pending" | "submitted" | "viewed" | "shortlisted" | "accepted" | "rejected" | "withdrawn";
-export type MilestoneStatus = "pending" | "in_progress" | "delivered" | "revision_requested" | "approved" | "paid";
+export type MilestoneStatus = "pending" | "funded" | "in_progress" | "submitted" | "revision_requested" | "accepted" | "released" | "disputed" | "cancelled" | "delivered" | "approved" | "paid";
 export type DeliveryStatus = "pending" | "submitted" | "approved" | "rejected";
 export type ChangeRequestStatus = "pending" | "approved" | "rejected";
 export type DisputeStatus = "open" | "under_review" | "resolved" | "escalated";
@@ -70,9 +70,15 @@ export const bidStatusLabels: Record<BidStatus, string> = {
 // 解決 Milestones.tsx 紅字
 export const milestoneStatusLabels: Record<MilestoneStatus, string> = {
   pending: "待開始",
+  funded: "已託管",
   in_progress: "進行中",
-  delivered: "已交付",
+  submitted: "已提交",
   revision_requested: "需修改",
+  accepted: "已驗收",
+  released: "已放款",
+  disputed: "爭議中",
+  cancelled: "已取消",
+  delivered: "已交付",
   approved: "已驗收",
   paid: "已放款",
 };
@@ -114,6 +120,10 @@ export interface Project {
   deadline_at: string | null;
   skills: string[] | null;
   is_anonymous: boolean;
+  freelancer_id?: string | null;
+  total_amount?: number | null;
+  escrowed_amount?: number | null;
+  released_amount?: number | null;
   is_ai_generated?: boolean;
   difficulty?: ProjectDifficulty;
   created_at: string;

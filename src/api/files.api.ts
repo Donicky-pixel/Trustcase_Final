@@ -3,7 +3,8 @@ import axiosInstance from "@/lib/axios";
 export interface UploadedFileResponse {
   id: string;
   file_url: string;
-  file_name: string;
+  file_name?: string;
+  filename?: string;    // 後端實際回傳的欄位名
   file_size: number;
   sha256: string;
   uploaded_at: string;
@@ -56,11 +57,14 @@ export const deliverablesApi = {
   getById: (deliveryId: string): Promise<DeliverableItem> =>
     axiosInstance.get(`/deliverables/${deliveryId}`).then((res) => res.data),
 
-  submit: (milestoneId: string, attachmentId: string, description = ""): Promise<SubmitResult> => {
-    const formData = new FormData();
-    formData.append("attachment_id", attachmentId);
-    formData.append("description", description);
-    return axiosInstance.post(`/milestones/${milestoneId}/submit`, formData).then((res) => res.data);
+  submit: (milestoneId: string, file: UploadedFileResponse, description = ""): Promise<SubmitResult> => {
+    return axiosInstance.post(`/milestones/${milestoneId}/submit`, {
+      file_url: file.file_url,
+      file_name: file.file_name || (file as any).filename,
+      file_size: file.file_size,
+      content_hash: file.sha256,
+      description,
+    }).then((res) => res.data);
   },
 
   verify: (deliveryId: string): Promise<VerifyResult> =>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
+import { useAuth as useClerkAuth } from "@clerk/clerk-react";
 import { ProjectsLayout } from "@/components/projects/ProjectsLayout";
 import { BidCard } from "@/components/projects/BidCard";
 import { Button } from "@/components/ui/button";
@@ -21,165 +22,76 @@ import {
 import type { Bid, BidStatus } from "@/types/projects";
 import { bidStatusLabels } from "@/types/projects";
 import { useToast } from "@/hooks/use-toast";
-
-// Mock data
-const mockBids: Bid[] = [
-  {
-    id: "b1",
-    project_id: "1",
-    freelancer_id: "f1",
-    proposed_amount: 95000,
-    proposed_duration_weeks: 5,
-    proposal_summary:
-      "我有超過 5 年的電商系統開發經驗，曾為多家中大型企業建構後台管理系統。熟悉 React + Node.js 技術棧，能確保程式碼品質與系統穩定性。我會按照里程碑進度定期回報，並提供完整的技術文件。",
-    portfolio_links: ["https://portfolio.example.com/project1"],
-    status: "pending",
-    viewed_at: null,
-    created_at: "2026-01-29T10:00:00Z",
-    updated_at: "2026-01-29T10:00:00Z",
-    freelancer: {
-      display_name: "Alex Chen",
-      avatar_url: null,
-      rank_tier: "gold",
-      on_time_rate: 0.95,
-      completed_projects: 28,
-    },
-  },
-  {
-    id: "b2",
-    project_id: "1",
-    freelancer_id: "f2",
-    proposed_amount: 110000,
-    proposed_duration_weeks: 6,
-    proposal_summary:
-      "專精於企業級電商解決方案，具備完整的前後端開發能力。過去參與過數十個電商專案，包含庫存管理、訂單處理、多語系等功能。我的優勢是能快速理解需求並提供最佳技術方案。",
-    portfolio_links: ["https://github.com/example/demo"],
-    status: "shortlisted",
-    viewed_at: "2026-01-30T09:00:00Z",
-    created_at: "2026-01-29T14:00:00Z",
-    updated_at: "2026-01-30T09:00:00Z",
-    freelancer: {
-      display_name: "Sarah Lin",
-      avatar_url: null,
-      rank_tier: "platinum",
-      on_time_rate: 0.98,
-      completed_projects: 45,
-    },
-  },
-  {
-    id: "b3",
-    project_id: "1",
-    freelancer_id: "f3",
-    proposed_amount: 85000,
-    proposed_duration_weeks: 7,
-    proposal_summary:
-      "雖然報價較低，但我保證會以高品質交付。我是全端開發者，擅長 React 和 PostgreSQL。會根據需求文件制定詳細的開發計畫，並確保每個里程碑按時完成。",
-    portfolio_links: null,
-    status: "pending",
-    viewed_at: "2026-01-30T10:00:00Z",
-    created_at: "2026-01-30T08:00:00Z",
-    updated_at: "2026-01-30T08:00:00Z",
-    freelancer: {
-      display_name: "Mike Wang",
-      avatar_url: null,
-      rank_tier: "silver",
-      on_time_rate: 0.88,
-      completed_projects: 12,
-    },
-  },
-  {
-    id: "b4",
-    project_id: "1",
-    freelancer_id: "f4",
-    proposed_amount: 100000,
-    proposed_duration_weeks: 6,
-    proposal_summary:
-      "我是資深全端工程師，專注於 React 生態系與現代化後端架構。我會提供詳細的技術規格文件、完整的測試覆蓋率，以及清晰的程式碼註解。期待與您合作！",
-    portfolio_links: ["https://portfolio.example.com/ecommerce"],
-    status: "rejected",
-    viewed_at: "2026-01-29T16:00:00Z",
-    created_at: "2026-01-29T11:00:00Z",
-    updated_at: "2026-01-29T18:00:00Z",
-    freelancer: {
-      display_name: "Emily Huang",
-      avatar_url: null,
-      rank_tier: "gold",
-      on_time_rate: 0.92,
-      completed_projects: 22,
-    },
-  },
-  {
-    id: "b5",
-    project_id: "1",
-    freelancer_id: "f5",
-    proposed_amount: 115000,
-    proposed_duration_weeks: 5,
-    proposal_summary:
-      "我帶領一個小型開發團隊，可以同時處理前端、後端和 DevOps 工作。我們有豐富的電商後台經驗，能在 5 週內高品質交付。報價包含後續一個月的維護服務。",
-    portfolio_links: ["https://team-portfolio.example.com"],
-    status: "pending",
-    viewed_at: null,
-    created_at: "2026-01-30T12:00:00Z",
-    updated_at: "2026-01-30T12:00:00Z",
-    freelancer: {
-      display_name: "David Liu",
-      avatar_url: null,
-      rank_tier: "diamond",
-      on_time_rate: 0.99,
-      completed_projects: 67,
-    },
-  },
-];
-
-const projectTitle = "電商後台管理系統開發";
+import { getProjectQuotesAPI, updateQuoteStatusAPI } from "@/api/quotes.api";
 
 type SortOption = "newest" | "price_low" | "price_high" | "rating";
 
 export default function ProjectBids() {
   const { id } = useParams<{ id: string }>();
+  const { getToken } = useClerkAuth();
   const { toast } = useToast();
   const [bids, setBids] = useState<Bid[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<BidStatus | "all">("all");
   const [sortBy, setSortBy] = useState<SortOption>("newest");
 
-  useEffect(() => {
-    document.title = `投標列表 - ${projectTitle} - TrustCase`;
-
-    const timer = setTimeout(() => {
-      setBids(mockBids);
+  const fetchBids = async () => {
+    if (!id) return;
+    setIsLoading(true);
+    try {
+      const token = await getToken();
+      const data = await getProjectQuotesAPI(id, token);
+      const mapped: Bid[] = (data || []).map((q: any) => ({
+        id: q.id,
+        project_id: q.project_id,
+        freelancer_id: q.freelancer_id,
+        proposed_amount: q.full_project_amount,
+        proposed_duration_weeks: Math.round((q.full_project_duration_days || 0) / 7),
+        proposal_summary: q.cover_letter || "",
+        portfolio_links: null,
+        status: q.status as BidStatus,
+        viewed_at: q.viewed_at || null,
+        created_at: q.created_at,
+        updated_at: q.updated_at || q.created_at,
+        freelancer: q.freelancer ? {
+          display_name: q.freelancer.display_name,
+          avatar_url: q.freelancer.avatar_url,
+        } : undefined,
+      }));
+      setBids(mapped);
+    } catch (err: any) {
+      console.error("Failed to fetch bids:", err);
+      toast({ title: "載入投標失敗", description: err?.response?.data?.detail || "請稍後再試", variant: "destructive" });
+    } finally {
       setIsLoading(false);
-    }, 500);
+    }
+  };
 
-    return () => clearTimeout(timer);
+  useEffect(() => {
+    document.title = `投標列表 - TrustCase`;
+    fetchBids();
   }, [id]);
 
-  const handleAccept = (bidId: string) => {
-    setBids((prev) =>
-      prev.map((b) =>
-        b.id === bidId ? { ...b, status: "accepted" as BidStatus } : b
-      )
-    );
-    toast({ title: "已接受投標！將進入簽約流程" });
+  const handleStatusUpdate = async (bidId: string, status: string, successMsg: string) => {
+    if (!id) return;
+    try {
+      const token = await getToken();
+      await updateQuoteStatusAPI(id, bidId, status, token);
+      setBids((prev) =>
+        prev.map((b) =>
+          b.id === bidId ? { ...b, status: status as BidStatus } : b
+        )
+      );
+      toast({ title: successMsg });
+    } catch (err: any) {
+      console.error(`Update quote status failed (${status}):`, err);
+      toast({ title: "操作失敗", description: err?.response?.data?.detail || "請稍後再試", variant: "destructive" });
+    }
   };
 
-  const handleReject = (bidId: string) => {
-    setBids((prev) =>
-      prev.map((b) =>
-        b.id === bidId ? { ...b, status: "rejected" as BidStatus } : b
-      )
-    );
-    toast({ title: "已拒絕投標" });
-  };
-
-  const handleShortlist = (bidId: string) => {
-    setBids((prev) =>
-      prev.map((b) =>
-        b.id === bidId ? { ...b, status: "shortlisted" as BidStatus } : b
-      )
-    );
-    toast({ title: "已加入候選名單" });
-  };
+  const handleAccept = (bidId: string) => handleStatusUpdate(bidId, "accepted", "已接受投標！將進入簽約流程");
+  const handleReject = (bidId: string) => handleStatusUpdate(bidId, "rejected", "已拒絕投標");
+  const handleShortlist = (bidId: string) => handleStatusUpdate(bidId, "shortlisted", "已加入候選名單");
 
   // Filter and sort
   const filteredBids = bids

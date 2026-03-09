@@ -1,16 +1,40 @@
 // src/pages/projects/room/Milestones.tsx
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useOutletContext } from "react-router-dom";
-import { useUser } from "@clerk/clerk-react";
+import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { FileText, Download, Calendar, DollarSign, Upload, Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  FileText, Download, Calendar, DollarSign, Upload, Loader2,
+  Pencil, Trash2, Check, X, Plus, GripVertical,
+} from "lucide-react";
 import type { Project, Milestone } from "@/types/projects";
 import { milestoneStatusLabels } from "@/types/projects";
 import { useToast } from "@/hooks/use-toast";
 import { filesApi, deliverablesApi, type UploadedFileResponse, type DeliverableItem } from "@/api/files.api";
+import api from "@/lib/axios";
+
+// dnd-kit
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+  arrayMove,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -18,10 +42,44 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** 後端回傳的欄位名與前端 type 不同，做一層映射 */
+function mapDbToMilestone(raw: any): Milestone {
+  return {
+    ...raw,
+    order_index: raw.seq ?? raw.order_index ?? 0,
+    percentage: raw.weight ?? raw.percentage ?? 0,
+    deadline_at: raw.due_date ?? raw.deadline_at ?? null,
+    estimated_days: raw.timeout_days ?? raw.estimated_days ?? null,
+  };
+}
+
+// ── Sortable Card Wrapper ─────────────────────────────────
+function SortableMilestoneCard({ id, disabled, children }: { id: string; disabled: boolean; children: (handleProps: any) => React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    position: "relative" as const,
+    zIndex: isDragging ? 50 : undefined,
+  };
+  return (
+    <div ref={setNodeRef} style={style}>
+      {children({ ...attributes, ...listeners })}
+    </div>
+  );
+}
+
 export default function RoomMilestones() {
-  const { project, milestones } = useOutletContext<{ project: Project; milestones: Milestone[] }>();
-  const { user } = useUser();
+  const { project, milestones: rawMilestones, refreshMilestones } = useOutletContext<{ project: Project; milestones: any[]; refreshMilestones: () => void }>();
+  const { profile } = useAuth();
   const { toast } = useToast();
+
+  const [localMilestones, setLocalMilestones] = useState<Milestone[]>([]);
+
+  useEffect(() => {
+    setLocalMilestones((rawMilestones || []).map(mapDbToMilestone));
+  }, [rawMilestones]);
 
   const [uploadingMilestoneId, setUploadingMilestoneId] = useState<string | null>(null);
   const [uploadedFiles, setUploadedFiles] = useState<Record<string, UploadedFileResponse[]>>({});
@@ -29,10 +87,24 @@ export default function RoomMilestones() {
   const [attachmentHashes, setAttachmentHashes] = useState<Record<string, string>>({});
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
-  const isFreelancer = user?.id !== project.client_id;
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({ title: "", amount: "", due_date: "" });
+  const [saving, setSaving] = useState(false);
+  const [funding, setFunding] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+
+  const isClient = profile?.id === project.client_id;
+  const isFreelancer = !isClient;
+  const milestoneTotalAmount = localMilestones.reduce((sum, m) => sum + (m.amount ?? 0), 0);
+
+  // dnd-kit sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   useEffect(() => {
-    milestones.forEach((m) => {
+    localMilestones.forEach((m) => {
       deliverablesApi.listByMilestone(m.id)
         .then((data) => {
           setDbDeliverables((prev) => ({ ...prev, [m.id]: data }));
@@ -46,8 +118,190 @@ export default function RoomMilestones() {
         })
         .catch(() => {});
     });
-  }, [milestones]);
+  }, [localMilestones]);
 
+  // ── 拖曳排序 ──────────────────────────────────────────────
+  const handleDragEnd = useCallback(async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = localMilestones.findIndex((m) => m.id === active.id);
+    const newIndex = localMilestones.findIndex((m) => m.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const reordered = arrayMove(localMilestones, oldIndex, newIndex).map((m, idx) => ({
+      ...m,
+      order_index: idx + 1,
+    }));
+    setLocalMilestones(reordered);
+
+    // 批次更新 seq 到後端
+    for (const m of reordered) {
+      try {
+        await api.patch(`/milestones/${m.id}`, { seq: m.order_index });
+      } catch {
+        // 靜默處理，已在本地更新
+      }
+    }
+    refreshMilestones();
+  }, [localMilestones]);
+
+  // ── 新增里程碑 ────────────────────────────────────────────
+  const handleAdd = async () => {
+    setAdding(true);
+    try {
+      const resp = await api.post(`/projects/${project.id}/milestones`, {
+        title: "新里程碑",
+        description: "",
+        amount: 0,
+      });
+      const created = mapDbToMilestone(resp.data);
+      setLocalMilestones((prev) => [...prev, created]);
+      toast({ title: "已新增里程碑" });
+      refreshMilestones();
+      // 自動進入編輯模式
+      setEditingId(created.id);
+      setEditForm({ title: created.title, amount: "0", due_date: "" });
+    } catch (err: any) {
+      const detail = err.response?.data?.detail || err.response?.data?.error?.message || "新增失敗";
+      toast({ title: typeof detail === "string" ? detail : "新增失敗", variant: "destructive" });
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  // ── 編輯操作 ──────────────────────────────────────────────
+  const startEdit = (m: Milestone) => {
+    setEditingId(m.id);
+    setEditForm({
+      title: m.title,
+      amount: String(m.amount ?? 0),
+      due_date: m.deadline_at ?? "",
+    });
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+  };
+
+  const saveEdit = async (milestoneId: string) => {
+    if (!editForm.title.trim()) {
+      toast({ title: "標題不可為空", variant: "destructive" });
+      return;
+    }
+
+    const newAmount = Number(editForm.amount) || 0;
+    const budgetMax = project.total_amount || project.budget_max || 0;
+
+    // 驗證：所有里程碑總額不可超過專案預算
+    if (budgetMax > 0) {
+      const otherTotal = localMilestones
+        .filter((m) => m.id !== milestoneId)
+        .reduce((sum, m) => sum + (m.amount ?? 0), 0);
+      if (otherTotal + newAmount > budgetMax) {
+        toast({
+          title: `總額超出專案總金額上限 NT$ ${budgetMax.toLocaleString()}`,
+          description: `其他里程碑合計 NT$ ${otherTotal.toLocaleString()}，本階段最多可設定 NT$ ${(budgetMax - otherTotal).toLocaleString()}`,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
+    // 驗證：截止日期順序（前一個不可晚於本階段，本階段不可晚於下一個）
+    if (editForm.due_date) {
+      const sorted = [...localMilestones].sort((a, b) => a.order_index - b.order_index);
+      const idx = sorted.findIndex((m) => m.id === milestoneId);
+      const prevMs = idx > 0 ? sorted[idx - 1] : null;
+      const nextMs = idx < sorted.length - 1 ? sorted[idx + 1] : null;
+
+      if (prevMs?.deadline_at && editForm.due_date < prevMs.deadline_at) {
+        toast({
+          title: `截止日期不可早於 M${prevMs.order_index}（${prevMs.deadline_at}）`,
+          variant: "destructive",
+        });
+        return;
+      }
+      if (nextMs?.deadline_at && editForm.due_date > nextMs.deadline_at) {
+        toast({
+          title: `截止日期不可晚於 M${nextMs.order_index}（${nextMs.deadline_at}）`,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
+    setSaving(true);
+    try {
+      const payload: Record<string, any> = {
+        title: editForm.title.trim(),
+        amount: newAmount,
+      };
+      if (editForm.due_date) payload.due_date = editForm.due_date;
+
+      const resp = await api.patch(`/milestones/${milestoneId}`, payload);
+      const updated = mapDbToMilestone(resp.data);
+      setLocalMilestones((prev) => prev.map((m) => (m.id === milestoneId ? updated : m)));
+      setEditingId(null);
+      toast({ title: "里程碑已更新" });
+      refreshMilestones();
+    } catch (err: any) {
+      const detail = err.response?.data?.detail || err.response?.data?.error?.message || "更新失敗";
+      toast({ title: typeof detail === "string" ? detail : "更新失敗", variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteMilestone = async (milestoneId: string) => {
+    try {
+      await api.delete(`/milestones/${milestoneId}`);
+      setLocalMilestones((prev) =>
+        prev
+          .filter((m) => m.id !== milestoneId)
+          .map((m, idx) => ({ ...m, order_index: idx + 1 }))
+      );
+      toast({ title: "里程碑已刪除" });
+      refreshMilestones();
+    } catch (err: any) {
+      const detail = err.response?.data?.detail || err.response?.data?.error?.message || "刪除失敗";
+      toast({ title: typeof detail === "string" ? detail : "刪除失敗", variant: "destructive" });
+    }
+  };
+
+  // ── 入金操作 ──────────────────────────────────────────────
+  const handleFund = async (milestoneId: string) => {
+    setFunding(milestoneId);
+    try {
+      const resp = await api.post(`/milestones/${milestoneId}/fund`);
+      if (resp.data?.form_data) {
+        // 真實藍新：用 form POST 跳轉付款頁
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = resp.data.checkout_url;
+        for (const [key, value] of Object.entries(resp.data.form_data)) {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = key;
+          input.value = String(value);
+          form.appendChild(input);
+        }
+        document.body.appendChild(form);
+        form.submit();
+      } else {
+        // Mock 模式：後端已直接更新為 funded
+        toast({ title: "託管資金已存入" });
+        refreshMilestones();
+      }
+    } catch (err: any) {
+      const detail = err.response?.data?.detail || err.response?.data?.error?.message || "入金失敗";
+      toast({ title: typeof detail === "string" ? detail : "入金失敗", variant: "destructive" });
+    } finally {
+      setFunding(null);
+    }
+  };
+
+  // ── 檔案操作 ──────────────────────────────────────────────
   const handleDownload = (file: { name: string; url: string }) => {
     const link = document.createElement("a");
     link.href = file.url;
@@ -87,20 +341,13 @@ export default function RoomMilestones() {
   const handleUpload = async (milestoneId: string, file: File) => {
     setUploadingMilestoneId(milestoneId);
     try {
-      // Step 1: 上傳檔案到 S3，拿 attachment_id
       const uploadResult = await filesApi.uploadFile(file, milestoneId);
-
-      // Step 2: 提交交付物，建立 deliverable record + milestone → submitted
-      await deliverablesApi.submit(milestoneId, uploadResult.id);
-
-      // 維持綠色預覽
+      await deliverablesApi.submit(milestoneId, uploadResult);
       setUploadedFiles((prev) => ({
         ...prev,
         [milestoneId]: [...(prev[milestoneId] || []), uploadResult],
       }));
       toast({ title: "檔案上傳成功", description: uploadResult.file_name });
-
-      // 刷新 deliverables 清單（DB 最新資料）
       deliverablesApi.listByMilestone(milestoneId)
         .then((data) => setDbDeliverables((prev) => ({ ...prev, [milestoneId]: data })))
         .catch(() => {});
@@ -117,141 +364,252 @@ export default function RoomMilestones() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-bold text-gray-900">里程碑進度</h2>
-      <div className="space-y-4">
-        {milestones.map((m) => {
-          const newFiles = uploadedFiles[m.id] || [];
-          const allDeliverables = dbDeliverables[m.id] || [];
-          const isUploading = uploadingMilestoneId === m.id;
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold text-gray-900">里程碑進度</h2>
+        {isClient && (
+          <Button variant="outline" size="sm" onClick={handleAdd} disabled={adding}>
+            {adding ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Plus className="w-4 h-4 mr-1" />}
+            新增里程碑
+          </Button>
+        )}
+      </div>
 
-          return (
-            <Card key={m.id} className="overflow-hidden border-gray-200 shadow-sm">
-              <CardHeader className="bg-white pb-3 flex flex-row items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-lg text-gray-800">M{m.order_index}: {m.title}</span>
-                  <Badge variant="secondary" className={m.status === 'paid' ? 'bg-green-100 text-green-700 border-none' : ''}>
-                    {milestoneStatusLabels[m.status]}
-                  </Badge>
-                </div>
-              </CardHeader>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <SortableContext items={localMilestones.map((m) => m.id)} strategy={verticalListSortingStrategy}>
+          <div className="space-y-4">
+            {localMilestones.map((m, idx) => {
+              const newFiles = uploadedFiles[m.id] || [];
+              const allDeliverables = dbDeliverables[m.id] || [];
+              const isUploading = uploadingMilestoneId === m.id;
+              const isEditing = editingId === m.id;
+              const isPending = m.status === "pending";
 
-              <CardContent className="space-y-6">
-                <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-xl border border-gray-100">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-white rounded-lg text-blue-600 shadow-sm"><DollarSign className="w-4 h-4" /></div>
-                    <div>
-                      <p className="text-[10px] text-gray-400 font-bold uppercase">託管金額</p>
-                      <p className="font-bold text-gray-900">NT$ {m.amount?.toLocaleString()}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-white rounded-lg text-orange-600 shadow-sm"><Calendar className="w-4 h-4" /></div>
-                    <div>
-                      <p className="text-[10px] text-gray-400 font-bold uppercase">截止日期</p>
-                      <p className="font-bold text-gray-900">{m.deadline_at || "未設定"}</p>
-                    </div>
-                  </div>
-                </div>
+              // 累積進度條：計算本里程碑在總額中的起始與結束位置
+              const cumStart = milestoneTotalAmount > 0
+                ? localMilestones.slice(0, idx).reduce((s, prev) => s + (prev.amount ?? 0), 0) / milestoneTotalAmount * 100
+                : 0;
+              const cumEnd = milestoneTotalAmount > 0
+                ? cumStart + (m.amount ?? 0) / milestoneTotalAmount * 100
+                : 0;
 
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-sm font-bold text-gray-700">
-                      <FileText className="w-4 h-4 text-blue-500" /> 交付物區塊
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {allDeliverables.length > 1 && (
-                        <Button
-                          variant="outline" size="sm"
-                          className="h-7 text-xs gap-1 border-blue-200 text-blue-600 hover:bg-blue-50"
-                          onClick={() => handleDownloadAll(allDeliverables, m.title)}
-                        >
-                          <Download className="w-3 h-3" /> 全部下載 ({allDeliverables.length})
-                        </Button>
-                      )}
-                      {isFreelancer && (
-                        <>
-                          <input
-                            type="file"
-                            className="hidden"
-                            ref={(el) => { fileInputRefs.current[m.id] = el; }}
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) handleUpload(m.id, file);
-                              e.target.value = "";
-                            }}
-                          />
+              return (
+                <SortableMilestoneCard key={m.id} id={m.id} disabled={!isPending || !isClient}>
+                  {(dragHandleProps: any) => (
+                    <Card className="overflow-hidden border-gray-200 shadow-sm">
+                      <CardHeader className="bg-white pb-3 flex flex-row items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          {isClient && isPending && (
+                            <button
+                              className="cursor-grab active:cursor-grabbing p-1 text-gray-300 hover:text-gray-500 touch-none"
+                              {...dragHandleProps}
+                            >
+                              <GripVertical className="w-5 h-5" />
+                            </button>
+                          )}
+                          <span className="font-bold text-lg text-gray-800">M{m.order_index}: {m.title}</span>
+                          <Badge variant="secondary" className={m.status === 'paid' ? 'bg-green-100 text-green-700 border-none' : ''}>
+                            {milestoneStatusLabels[m.status] || m.status}
+                          </Badge>
+                        </div>
+                        {isClient && isPending && (
+                          <div className="flex items-center gap-1">
+                            {!isEditing && (
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-blue-600" onClick={() => startEdit(m)}>
+                                <Pencil className="w-4 h-4" />
+                              </Button>
+                            )}
+                            <Button
+                              variant="ghost" size="icon"
+                              className="h-8 w-8 text-gray-400 hover:text-red-600"
+                              onClick={() => deleteMilestone(m.id)}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        )}
+                      </CardHeader>
+
+                      <CardContent className="space-y-6">
+                        {isClient && isEditing ? (
+                          <div className="space-y-4 p-4 bg-blue-50/50 rounded-xl border border-blue-100">
+                            <div className="space-y-2">
+                              <Label className="text-sm font-bold text-gray-700">標題</Label>
+                              <Input
+                                value={editForm.title}
+                                onChange={(e) => setEditForm((prev) => ({ ...prev, title: e.target.value }))}
+                              />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                              <div className="space-y-2">
+                                <Label className="text-sm font-bold text-gray-700">託管金額 (NT$)</Label>
+                                <Input
+                                  type="number"
+                                  value={editForm.amount}
+                                  onChange={(e) => setEditForm((prev) => ({ ...prev, amount: e.target.value }))}
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label className="text-sm font-bold text-gray-700">截止日期</Label>
+                                <Input
+                                  type="date"
+                                  value={editForm.due_date}
+                                  onChange={(e) => setEditForm((prev) => ({ ...prev, due_date: e.target.value }))}
+                                />
+                              </div>
+                            </div>
+                            <div className="flex justify-end gap-2">
+                              <Button variant="outline" size="sm" onClick={cancelEdit} disabled={saving}>
+                                <X className="w-4 h-4 mr-1" /> 取消
+                              </Button>
+                              <Button size="sm" onClick={() => saveEdit(m.id)} disabled={saving}>
+                                {saving ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Check className="w-4 h-4 mr-1" />}
+                                儲存
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-xl border border-gray-100">
+                            <div className="flex items-center gap-3">
+                              <div className="p-2 bg-white rounded-lg text-blue-600 shadow-sm"><DollarSign className="w-4 h-4" /></div>
+                              <div>
+                                <p className="text-[10px] text-gray-400 font-bold uppercase">託管金額</p>
+                                <p className="font-bold text-gray-900">NT$ {m.amount?.toLocaleString()}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <div className="p-2 bg-white rounded-lg text-orange-600 shadow-sm"><Calendar className="w-4 h-4" /></div>
+                              <div>
+                                <p className="text-[10px] text-gray-400 font-bold uppercase">截止日期</p>
+                                <p className="font-bold text-gray-900">{m.deadline_at || "未設定"}</p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {isClient && isPending && m.amount > 0 && m.deadline_at && (
                           <Button
-                            variant="outline" size="sm"
-                            className="h-7 text-xs gap-1 border-gray-200 text-gray-600 hover:bg-gray-50"
-                            disabled={isUploading}
-                            onClick={() => triggerFileInput(m.id)}
+                            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold"
+                            onClick={() => handleFund(m.id)}
+                            disabled={funding === m.id}
                           >
-                            {isUploading
-                              ? <><Loader2 className="w-3 h-3 animate-spin" /> 上傳中...</>
-                              : <><Upload className="w-3 h-3" /> 上傳檔案</>
+                            {funding === m.id
+                              ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />處理中...</>
+                              : <>立即存入託管資金（NT$ {m.amount.toLocaleString()}）</>
                             }
                           </Button>
-                        </>
-                      )}
-                    </div>
-                  </div>
+                        )}
 
-                  {allDeliverables.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-2">
-                      {allDeliverables.map((file) => (
-                        <div key={file.id} className="flex items-center justify-between p-3 border border-gray-100 rounded-xl bg-white group hover:border-blue-300 transition-all">
-                          <div className="flex items-center gap-3">
-                            <FileText className="w-5 h-5 text-gray-400 group-hover:text-blue-500" />
-                            <div>
-                              <p className="text-sm font-bold text-gray-700">{file.filename ?? "未命名"}</p>
-                              <p className="text-[10px] text-gray-400 font-mono">
-                                {file.file_size ? formatFileSize(file.file_size) : ""}
-                                {attachmentHashes[file.id] ? ` · SHA256: ${attachmentHashes[file.id].slice(0, 16)}...` : ""}
-                              </p>
+                        {!isPending && <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2 text-sm font-bold text-gray-700">
+                              <FileText className="w-4 h-4 text-blue-500" /> 交付物區塊
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {allDeliverables.length > 1 && (
+                                <Button
+                                  variant="outline" size="sm"
+                                  className="h-7 text-xs gap-1 border-blue-200 text-blue-600 hover:bg-blue-50"
+                                  onClick={() => handleDownloadAll(allDeliverables, m.title)}
+                                >
+                                  <Download className="w-3 h-3" /> 全部下載 ({allDeliverables.length})
+                                </Button>
+                              )}
+                              {isFreelancer && (
+                                <>
+                                  <input
+                                    type="file"
+                                    className="hidden"
+                                    ref={(el) => { fileInputRefs.current[m.id] = el; }}
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file) handleUpload(m.id, file);
+                                      e.target.value = "";
+                                    }}
+                                  />
+                                  <Button
+                                    variant="outline" size="sm"
+                                    className="h-7 text-xs gap-1 border-gray-200 text-gray-600 hover:bg-gray-50"
+                                    disabled={isUploading}
+                                    onClick={() => triggerFileInput(m.id)}
+                                  >
+                                    {isUploading
+                                      ? <><Loader2 className="w-3 h-3 animate-spin" /> 上傳中...</>
+                                      : <><Upload className="w-3 h-3" /> 上傳檔案</>
+                                    }
+                                  </Button>
+                                </>
+                              )}
                             </div>
                           </div>
-                          <Button variant="ghost" size="icon" onClick={() => handleVerifiedDownload(file)} className="h-8 w-8 text-gray-400 hover:text-blue-600">
-                            <Download className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  ) : newFiles.length === 0 ? (
-                    <div className="text-center py-8 border-2 border-dashed border-gray-100 rounded-xl bg-gray-50/50 text-gray-400 text-xs">目前尚未交付檔案</div>
-                  ) : null}
 
-                  {newFiles.length > 0 && (
-                    <div className="grid grid-cols-1 gap-2">
-                      {newFiles.map((f) => (
-                        <div key={f.id} className="flex items-center justify-between p-3 border border-green-100 rounded-xl bg-green-50/50">
-                          <div className="flex items-center gap-3">
-                            <FileText className="w-5 h-5 text-green-500" />
-                            <div>
-                              <p className="text-sm font-bold text-gray-700">{f.file_name}</p>
-                              <p className="text-[10px] text-gray-400 font-mono">
-                                {formatFileSize(f.file_size)} · SHA256: {f.sha256.slice(0, 16)}...
-                              </p>
+                          {allDeliverables.length > 0 ? (
+                            <div className="grid grid-cols-1 gap-2">
+                              {allDeliverables.map((file) => (
+                                <div key={file.id} className="flex items-center justify-between p-3 border border-gray-100 rounded-xl bg-white group hover:border-blue-300 transition-all">
+                                  <div className="flex items-center gap-3">
+                                    <FileText className="w-5 h-5 text-gray-400 group-hover:text-blue-500" />
+                                    <div>
+                                      <p className="text-sm font-bold text-gray-700">{file.filename ?? "未命名"}</p>
+                                      <p className="text-[10px] text-gray-400 font-mono">
+                                        {file.file_size ? formatFileSize(file.file_size) : ""}
+                                        {attachmentHashes[file.id] ? ` · SHA256: ${attachmentHashes[file.id].slice(0, 16)}...` : ""}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <Button variant="ghost" size="icon" onClick={() => handleVerifiedDownload(file)} className="h-8 w-8 text-gray-400 hover:text-blue-600">
+                                    <Download className="w-4 h-4" />
+                                  </Button>
+                                </div>
+                              ))}
                             </div>
-                          </div>
-                          <Button
-                            variant="ghost" size="icon"
-                            className="h-8 w-8 text-gray-400 hover:text-blue-600"
-                            onClick={() => handleDownload({ name: f.file_name, url: f.file_url })}
-                          >
-                            <Download className="w-4 h-4" />
-                          </Button>
+                          ) : newFiles.length === 0 ? (
+                            <div className="text-center py-8 border-2 border-dashed border-gray-100 rounded-xl bg-gray-50/50 text-gray-400 text-xs">目前尚未交付檔案</div>
+                          ) : null}
+
+                          {newFiles.length > 0 && (
+                            <div className="grid grid-cols-1 gap-2">
+                              {newFiles.map((f) => (
+                                <div key={f.id} className="flex items-center justify-between p-3 border border-green-100 rounded-xl bg-green-50/50">
+                                  <div className="flex items-center gap-3">
+                                    <FileText className="w-5 h-5 text-green-500" />
+                                    <div>
+                                      <p className="text-sm font-bold text-gray-700">{f.file_name}</p>
+                                      <p className="text-[10px] text-gray-400 font-mono">
+                                        {formatFileSize(f.file_size)} · SHA256: {f.sha256.slice(0, 16)}...
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <Button
+                                    variant="ghost" size="icon"
+                                    className="h-8 w-8 text-gray-400 hover:text-blue-600"
+                                    onClick={() => handleDownload({ name: f.file_name, url: f.file_url })}
+                                  >
+                                    <Download className="w-4 h-4" />
+                                  </Button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>}
+
+                        <div className="relative h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
+                          <div
+                            className="absolute top-0 h-full rounded-full bg-primary transition-all"
+                            style={{ left: `${cumStart}%`, width: `${cumEnd - cumStart}%` }}
+                          />
                         </div>
-                      ))}
-                    </div>
+                        <p className="text-[10px] text-gray-400 text-right mt-1">
+                          佔比 {Math.round(cumEnd - cumStart)}%（累積 {Math.round(cumEnd)}%）
+                        </p>
+                      </CardContent>
+                    </Card>
                   )}
-                </div>
-
-                <Progress value={m.percentage} className="h-1.5 bg-gray-100" />
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+                </SortableMilestoneCard>
+              );
+            })}
+          </div>
+        </SortableContext>
+      </DndContext>
     </div>
   );
 }

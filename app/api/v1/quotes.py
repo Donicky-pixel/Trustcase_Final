@@ -3,6 +3,7 @@ from typing import List, Optional
 from schemas.quote import QuoteCreateRequest, QuoteResponse, QuoteUpdateStatusRequest
 from services.quote_service import quote_service
 from api.v1.deps import get_current_user, require_client, require_freelancer
+from models.user import IdentityType
 from models.quote_state import QuoteStatus
 from models.project_state import ProjectStatus
 from services.project_service import project_service
@@ -47,14 +48,18 @@ async def get_all_my_quotes(
 
 @api_router_quotes.get("/projects/{project_id}/quotes/my", response_model=Optional[QuoteResponse])
 async def get_my_quote(
-    project_id: str = Path(...), 
-    current_user: dict = Depends(require_freelancer)
+    project_id: str = Path(...),
+    current_user: dict = Depends(get_current_user)
 ):
-    """接案者取得自己在該專案的報價"""
+    """取得自己在該專案的報價（非 freelancer/hybrid 身份回傳 null）"""
+    identity = current_user.get("identity_type")
+    if identity not in [IdentityType.FREELANCER.value, IdentityType.HYBRID.value]:
+        return None
+
     freelancer_id = current_user.get("id")
     if not freelancer_id:
         raise HTTPException(status_code=401, detail="User ID not found in current session.")
-        
+
     quote = await quote_service.get_my_quote(project_id, freelancer_id)
     return quote
 
@@ -73,8 +78,13 @@ async def update_quote_status(
     if data.status == QuoteStatus.SHORTLISTED:
         await project_service.update_status(project_id, ProjectStatus.NEGOTIATING)
     elif data.status == QuoteStatus.ACCEPTED:
-        # 紀錄接受的報價於 project
-        await project_service.update_project(project_id, {"accepted_quote_id": quote_id})
+        # 紀錄接受的報價於 project，同時寫入金額與接案者
+        update_fields: dict = {"accepted_quote_id": quote_id}
+        if updated_quote.get("full_project_amount"):
+            update_fields["total_amount"] = float(updated_quote["full_project_amount"])
+        if updated_quote.get("freelancer_id"):
+            update_fields["freelancer_id"] = updated_quote["freelancer_id"]
+        await project_service.update_project(project_id, update_fields)
         # 狀態推進到 ACTIVE
         await project_service.update_status(project_id, ProjectStatus.ACTIVE)
         

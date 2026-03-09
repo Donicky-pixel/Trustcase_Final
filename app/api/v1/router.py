@@ -32,6 +32,7 @@ from .escrow import router as escrow_router
 from .deliverables import router as deliverables_router
 from .files import router as files_router
 from .webhooks_payment import router as webhooks_payment_router
+from .finance import router as finance_router
 
 # ── Hub ──────────────────────────────────────────────────────
 
@@ -64,3 +65,4 @@ router.include_router(escrow_router, tags=["資金託管"])
 router.include_router(deliverables_router, tags=["交付物"])
 router.include_router(files_router, tags=["檔案管理"])
 router.include_router(webhooks_payment_router, tags=["藍新金流 Webhook"])
+router.include_router(finance_router, tags=["金流總覽"])

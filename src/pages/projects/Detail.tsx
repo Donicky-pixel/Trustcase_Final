@@ -38,6 +38,7 @@ import { zhTW } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { projectTypeLabels, projectCategoryLabels } from "@/types/projects";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth as useClerkAuth } from "@clerk/clerk-react";
 
 // API hooks
 import { useProjectDetail } from "@/hooks/useProjects";
@@ -112,6 +113,7 @@ export default function ProjectDetail() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const { toast } = useToast();
+  const { getToken } = useClerkAuth();
 
   // 真實專案資料
   const { project, loading: isLoading, error } = useProjectDetail(id);
@@ -133,6 +135,20 @@ export default function ProjectDetail() {
   const [bidSummary, setBidSummary] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // 當切換到不同專案時，重設所有本地狀態
+  useEffect(() => {
+    setIsFavorited(false);
+    setShowBidModal(false);
+    setQuotes([]);
+    setQuotesLoading(false);
+    setHasSubmitted(false);
+    setCurrentQuoteId(null);
+    setBidAmount("");
+    setBidDuration("");
+    setBidSummary("");
+    setIsSubmitting(false);
+  }, [id]);
+
   useEffect(() => {
     if (project) {
       document.title = `${project.title} - TrustCase`;
@@ -147,24 +163,28 @@ export default function ProjectDetail() {
     if (!showBids) return;
 
     setQuotesLoading(true);
-    getProjectQuotesAPI(project.id, null)
-      .then((data) => setQuotes(Array.isArray(data) ? data : []))
-      .catch((err) => console.error("取得投標清單失敗", err))
-      .finally(() => setQuotesLoading(false));
-  }, [project?.id, project?.status]);
+    getToken().then((token) =>
+      getProjectQuotesAPI(project.id, token)
+        .then((data) => setQuotes(Array.isArray(data) ? data : []))
+        .catch((err) => console.error("取得投標清單失敗", err))
+        .finally(() => setQuotesLoading(false))
+    );
+  }, [project?.id, project?.status, getToken]);
 
   // 檢查接案者是否已對此專案投標
   useEffect(() => {
     if (!project?.id) return;
-    getMyQuoteAPI(project.id, null)
-      .then((quote) => {
-        if (quote && quote.status !== "rejected" && quote.status !== "withdrawn") {
-          setHasSubmitted(true);
-          setCurrentQuoteId(quote.id);
-        }
-      })
-      .catch(() => {/* 查無報價屬正常情況，靜默處理 */ });
-  }, [project?.id]);
+    getToken().then((token) =>
+      getMyQuoteAPI(project.id, token)
+        .then((quote) => {
+          if (quote && quote.status !== "rejected" && quote.status !== "withdrawn") {
+            setHasSubmitted(true);
+            setCurrentQuoteId(quote.id);
+          }
+        })
+        .catch(() => {/* 查無報價屬正常情況，靜默處理 */ })
+    );
+  }, [project?.id, getToken]);
 
   // 返回連結
   const fromParam = searchParams.get("from") || location.state?.from;

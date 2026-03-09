@@ -1,5 +1,5 @@
 // src/pages/projects/Room.tsx
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useParams, Link, useLocation, Outlet } from "react-router-dom";
 import { ProjectsLayout } from "@/components/projects/ProjectsLayout";
 import { ProjectStatusBadge } from "@/components/projects/ProjectStatusBadge";
@@ -9,6 +9,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Settings, ArrowLeft, FolderOpen } from "lucide-react";
 import { useProjectDetail } from "@/hooks/useProjects";
+import api from "@/lib/axios";
+import type { Milestone } from "@/types/projects";
 
 // ============ 標籤列表 ============
 const ROOM_TABS = [
@@ -29,6 +31,19 @@ export default function ProjectRoom() {
 
   // 使用真實 API hook (透過 axios 帶 Clerk token)
   const { project, loading, error } = useProjectDetail(id);
+  const [milestones, setMilestones] = useState<Milestone[]>([]);
+
+  // 取得里程碑資料
+  const fetchMilestones = () => {
+    if (!id) return;
+    api.get(`/projects/${id}/milestones`)
+      .then((res) => setMilestones(Array.isArray(res.data) ? res.data : []))
+      .catch(() => setMilestones([]));
+  };
+
+  useEffect(() => {
+    fetchMilestones();
+  }, [id]);
 
   const currentPath = location.pathname.replace(`/projects/${id}/room`, "");
   const activeTab = ROOM_TABS.find((t) => t.path === currentPath)?.value || "overview";
@@ -112,12 +127,12 @@ export default function ProjectRoom() {
       <div className="flex gap-6">
         <RoomSidebar
           project={project}
-          milestones={[]}
+          milestones={milestones}
           members={[]}
         />
 
         <main className="flex-1 min-w-0">
-          <Outlet context={{ project, milestones: [] }} />
+          <Outlet context={{ project, milestones, refreshMilestones: fetchMilestones }} />
         </main>
       </div>
     </ProjectsLayout>

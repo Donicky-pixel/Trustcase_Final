@@ -63,6 +63,7 @@ export default function ProjectsMine() {
   // 狀態管理
   const [activeClientTab, setActiveClientTab] = useState<ProjectStatus | "all">("all");
   const [activeFreelancerTab, setActiveFreelancerTab] = useState<BidStatus | "all">("all");
+  const [page, setPage] = useState(1);
 
   // 身份判斷：依照後端 deps.py 的 IdentityType (小寫)
   // CLIENT 和 HYBRID 都可進 client 視角；FREELANCER 和 HYBRID 可進 freelancer 視角
@@ -72,9 +73,15 @@ export default function ProjectsMine() {
 
   // 呼叫 API：客主視角 → 只抓自己發布的案件 (client_id 過濾)
   // authLoading 期間 profile.id 尚無值，等它有值後才帶 client_id，避免發出無效的全量查詢
-  const { projects: rawProjects, loading: apiLoading } = listProjects(
-    !authLoading && profile?.id ? { client_id: profile.id } : undefined
+  const { projects: rawProjects, loading: apiLoading, hasMore } = listProjects(
+    !authLoading && profile?.id ? { client_id: profile.id, page, page_size: 20 } : undefined
   );
+
+  const loadMore = () => {
+    if (!apiLoading && hasMore) {
+      setPage((prev) => prev + 1);
+    }
+  };
   // 呼叫 API：接案者視角 → 自己的投標（非接案者帳號會靜默忽略 403）
   const { quotes: freelancerBids, loading: bidsLoading } = useMyQuotes({ skip: !isFreelancer });
 
@@ -271,6 +278,18 @@ export default function ProjectsMine() {
                     )}
                   </Link>
                 ))}
+              </div>
+            )}
+
+            {/* 載入更多 */}
+            {!apiLoading && hasMore && (
+              <div className="flex justify-center mt-6">
+                <Button variant="outline" onClick={loadMore}>載入更多案件</Button>
+              </div>
+            )}
+            {apiLoading && page > 1 && (
+              <div className="flex justify-center mt-4">
+                <span className="text-gray-500">載入中...</span>
               </div>
             )}
           </TabsContent>

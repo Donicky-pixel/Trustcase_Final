@@ -200,6 +200,13 @@ def _now() -> str:
 def _db() -> bool:
     return is_connected()
 
+def _is_valid_uuid(val: str) -> bool:
+    try:
+        uuid.UUID(val)
+        return True
+    except (ValueError, AttributeError):
+        return False
+
 def _has_api_key() -> bool:
     return bool(get_settings().openai_api_key)
 
@@ -254,7 +261,9 @@ async def generate(
     spec_str = json.dumps(spec_json, sort_keys=True, ensure_ascii=False)
     content_hash = f"sha256:{hashlib.sha256(spec_str.encode()).hexdigest()}"
 
-    if _db():
+    use_db = _db() and _is_valid_uuid(project_id)
+
+    if use_db:
         # Deactivate old active specs
         supabase.table("specs").update({"is_active": False}) \
             .eq("project_id", project_id).eq("is_active", True).execute()

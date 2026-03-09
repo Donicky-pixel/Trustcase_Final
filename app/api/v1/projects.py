@@ -10,9 +10,13 @@ from schemas.project import (
     ProjectCompleteRequest,
 )
 from services.project_service import project_service
+from services import milestone as ms_svc
 from models.project_state import ProjectStatus
 from api.v1.deps import get_current_user, require_client, require_freelancer
 import uuid
+import logging
+
+logger = logging.getLogger(__name__)
 
 api_router_projects = APIRouter()
 
@@ -27,10 +31,16 @@ async def create_project_draft(
     建立專案草稿 (P0)
     """
     project_dict = data.dict(exclude_unset=True)
+    skills = project_dict.pop("skills", None)
+    milestones = project_dict.pop("milestones", None)
     if "client_id" not in project_dict and current_user.get("id"):
         project_dict["client_id"] = current_user["id"]
 
     created = await project_service.create_project(project_dict)
+    if skills:
+        await project_service.save_project_skills(created["id"], skills)
+    if milestones:
+        await _save_milestones(created["id"], current_user["id"], milestones)
     return created
 
 
@@ -42,13 +52,40 @@ async def create_and_publish_project(
     建立專案草稿並立刻發布 (P0)
     """
     project_dict = data.dict(exclude_unset=True)
+    skills = project_dict.pop("skills", None)
+    milestones = project_dict.pop("milestones", None)
     if "client_id" not in project_dict and current_user.get("id"):
         project_dict["client_id"] = current_user["id"]
 
     created_and_published = await project_service.create_and_publish_project(
         project_dict
     )
+    if skills:
+        await project_service.save_project_skills(created_and_published["id"], skills)
+    if milestones:
+        await _save_milestones(created_and_published["id"], current_user["id"], milestones)
     return created_and_published
+
+
+async def _save_milestones(project_id: str, user_id: str, milestones: list):
+    """將前端傳入的里程碑列表寫入 milestones 表（直接 insert，不走 ms_svc.create 的驗證）"""
+    from core.database import supabase
+    for idx, m in enumerate(milestones):
+        try:
+            row = {
+                "project_id": project_id,
+                "seq": idx + 1,
+                "title": m.get("title", f"階段 {idx + 1}"),
+                "description": m.get("description", ""),
+                "amount": float(m.get("amount", 0)),
+                "weight": m.get("percentage", m.get("weight", 0)),
+                "status": "pending",
+                "due_date": m.get("due_date") or m.get("deadline_at"),
+                "timeout_days": m.get("estimated_days"),
+            }
+            supabase.table("milestones").insert(row).execute()
+        except Exception as e:
+            logger.warning(f"[Milestone] Failed to create milestone {idx+1} for project {project_id}: {e}")
 
 
 @api_router_projects.get("/projects", response_model=PaginatedProjectResponse)

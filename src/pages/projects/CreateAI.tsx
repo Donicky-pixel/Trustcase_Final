@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import {
 
 import { useSpecGenerate } from "@/hooks/useSpecs";
 import { postProject } from "@/hooks/useProjects";
+import api from "@/lib/axios";
 
 type MilestoneDraft = {
   title: string;
@@ -33,10 +34,6 @@ type ProjectDraft = {
   spec_id?: string;
 };
 
-const SKILL_SUGGESTIONS = [
-  "React", "Next.js", "Node.js", "Python", "FastAPI", "PostgreSQL", "Docker", "AWS", "Figma",
-];
-
 function clampInt(n: number, min: number, max: number) {
   if (Number.isNaN(n)) return min;
   return Math.max(min, Math.min(max, Math.trunc(n)));
@@ -48,8 +45,22 @@ export default function CreateAI() {
   const { generate: generateSpec, loading: specLoading } = useSpecGenerate();
   const { directPublish, loading: publishLoading } = postProject();
 
+  const [skillSuggestions, setSkillSuggestions] = useState<string[]>([]);
   const [goal, setGoal] = useState("");
   const [scope, setScope] = useState("");
+
+  useEffect(() => {
+    const fetchSkills = async () => {
+      try {
+        const resp = await api.get("/skills", { params: { category: "language,framework" } });
+        const names = (resp.data || []).map((s: any) => s.name as string);
+        setSkillSuggestions(names);
+      } catch {
+        setSkillSuggestions(["React", "Node.js", "Python", "PostgreSQL"]);
+      }
+    };
+    fetchSkills();
+  }, []);
   const [stage, setStage] = useState<"input" | "review">("input");
   const [draft, setDraft] = useState<ProjectDraft | null>(null);
 
@@ -161,6 +172,7 @@ export default function CreateAI() {
   const handlePublish = async () => {
     if (!draft) return;
     try {
+      const budgetMax = draft.budget_max || draft.budget_min || 0;
       await directPublish({
         title: draft.title,
         description: draft.description,
@@ -168,6 +180,13 @@ export default function CreateAI() {
         budget_max: draft.budget_max,
         estimated_end_date: draft.deadline,
         project_type: "web_development",
+        skills: draft.skills,
+        milestones: draft.milestones.map((m, idx) => ({
+          title: m.title,
+          percentage: m.percentage,
+          amount: Math.round(budgetMax * (m.percentage / 100)),
+          estimated_days: m.estimated_days,
+        })),
       });
       toast({ title: "案件發布成功！" });
       navigate("/projects/mine");
@@ -283,7 +302,7 @@ export default function CreateAI() {
                 <div className="space-y-2">
                   <Label className="font-bold text-gray-700">需求技能 *</Label>
                   <div className="flex flex-wrap gap-2 mt-2">
-                    {SKILL_SUGGESTIONS.map((s) => (
+                    {skillSuggestions.map((s) => (
                       <Badge key={s} variant={draft.skills.includes(s) ? "default" : "outline"} className="cursor-pointer py-1.5 px-3" onClick={() => toggleSkill(s)}>{s}</Badge>
                     ))}
                   </div>

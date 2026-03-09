@@ -103,8 +103,8 @@ class DeliveryInfoOut(BaseModel):
 
 class MilestoneCreate(BaseModel):
     title: str = Field(min_length=1)
-    description: str = Field(min_length=1)
-    amount: float = Field(gt=0)
+    description: Optional[str] = ""
+    amount: float = Field(ge=0)
     due_date: Optional[str] = None
     sequence: Optional[int] = None
     checklist: Optional[list[str]] = []
@@ -125,6 +125,16 @@ class MilestoneOut(BaseModel):
     payment_status: Optional[str] = None
     created_at: str
     updated_at: str
+
+
+class MilestoneUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    amount: Optional[float] = Field(default=None, ge=0)
+    weight: Optional[int] = Field(default=None, ge=0, le=100)
+    due_date: Optional[str] = None
+    timeout_days: Optional[int] = Field(default=None, gt=0)
+    seq: Optional[int] = Field(default=None, ge=1)
 
 
 class ChecklistUpdate(BaseModel):

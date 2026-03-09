@@ -89,23 +89,22 @@ def _assert_participant(project: dict, user_id: str):
 async def create(project_id: str, user_id: str, data: dict) -> dict:
     if not data.get("title"):
         raise MissingParameterError("title")
-    if not data.get("amount") or data["amount"] <= 0:
-        raise ValidationError("Amount must be positive", "amount")
 
     project = await _get_project(project_id)
     _assert_participant(project, user_id)
 
     if _db():
-        existing = supabase.table("milestones").select("id") \
-            .eq("project_id", project_id).execute()
-        next_seq = (len(existing.data) if existing.data else 0) + 1
+        existing = supabase.table("milestones").select("seq") \
+            .eq("project_id", project_id).order("seq", desc=True).limit(1).execute()
+        max_seq = existing.data[0]["seq"] if existing.data else 0
+        next_seq = max_seq + 1
 
         row = {
             "project_id": project_id,
-            "seq": data.get("sequence", next_seq),
+            "seq": next_seq,
             "title": data["title"],
             "description": data.get("description", ""),
-            "amount": float(data["amount"]),
+            "amount": float(data.get("amount", 0)),
             "weight": data.get("weight", data.get("percentage", 0)),
             "status": "pending",
             "due_date": data.get("due_date"),
@@ -165,6 +164,76 @@ async def list_by_project(project_id: str) -> list[dict]:
     return items
 
 
+async def update(milestone_id: str, user_id: str, data: dict) -> dict:
+    """編輯里程碑基本欄位（僅 pending 狀態可編輯）"""
+    ms = await _get_milestone(milestone_id)
+    project = await _get_project(ms["project_id"])
+    _assert_participant(project, user_id)
+
+    if ms["status"] != "pending":
+        raise StateConflictError(f"Cannot edit milestone in '{ms['status']}' status (only 'pending' allowed)")
+
+    allowed_fields = {"title", "description", "amount", "weight", "due_date", "timeout_days", "seq"}
+    update_data = {k: v for k, v in data.items() if k in allowed_fields and v is not None}
+
+    if not update_data:
+        return ms
+
+    if "amount" in update_data:
+        update_data["amount"] = float(update_data["amount"])
+
+    if _db():
+        resp = supabase.table("milestones").update(update_data) \
+            .eq("id", milestone_id).execute()
+        if not resp.data:
+            raise NotFoundError("Milestone")
+        ms = resp.data[0]
+    else:
+        ms.update(update_data)
+        ms["updated_at"] = _now()
+
+    await audit.log_action(ms["project_id"], user_id, "milestone_updated", {
+        "milestone_id": milestone_id,
+        "updated_fields": list(update_data.keys()),
+    })
+    return ms
+
+
+async def delete(milestone_id: str, user_id: str) -> dict:
+    """刪除里程碑（僅 pending 狀態可刪除）"""
+    ms = await _get_milestone(milestone_id)
+    project = await _get_project(ms["project_id"])
+    _assert_participant(project, user_id)
+
+    if ms["status"] != "pending":
+        raise StateConflictError(f"Cannot delete milestone in '{ms['status']}' status (only 'pending' allowed)")
+
+    if _db():
+        supabase.table("milestones").delete().eq("id", milestone_id).execute()
+        # 重新排序剩餘 milestones 的 seq
+        remaining = supabase.table("milestones").select("id, seq") \
+            .eq("project_id", ms["project_id"]).order("seq").execute()
+        for idx, row in enumerate(remaining.data or [], start=1):
+            if row["seq"] != idx:
+                supabase.table("milestones").update({"seq": idx}) \
+                    .eq("id", row["id"]).execute()
+    else:
+        _milestones.pop(milestone_id, None)
+        # 重新排序 in-memory milestones
+        remaining = sorted(
+            [m for m in _milestones.values() if m["project_id"] == ms["project_id"]],
+            key=lambda x: x.get("seq", 0),
+        )
+        for idx, m in enumerate(remaining, start=1):
+            m["seq"] = idx
+
+    await audit.log_action(ms["project_id"], user_id, "milestone_deleted", {
+        "milestone_id": milestone_id,
+        "title": ms["title"],
+    })
+    return ms
+
+
 async def _update_status(milestone_id: str, new_status: str, extra: dict = None) -> dict:
     if _db():
         update_data = {"status": new_status}
@@ -202,17 +271,28 @@ async def fund_milestone(milestone_id: str, user_id: str) -> dict:
         description=f"TrustCase 里程碑入金 - {ms['title']}",
     )
 
-    if not _db():
-        ms["payment_id"] = payment["payment_id"]
-        ms["updated_at"] = _now()
+    is_real = payment.get("form_data") is not None
 
-    await audit.log_action(ms["project_id"], user_id, "checkout_initiated", {
+    if is_real:
+        # 真實模式：等藍新 callback 再更新狀態
+        if _db():
+            supabase.table("milestones").update({"payment_id": payment["payment_id"]}) \
+                .eq("id", milestone_id).execute()
+        else:
+            ms["payment_id"] = payment["payment_id"]
+            ms["updated_at"] = _now()
+    else:
+        # Mock 模式：直接更新為 funded
+        await _update_status(milestone_id, "funded")
+
+    await audit.log_action(ms["project_id"], user_id, "checkout_initiated" if is_real else "milestone_funded", {
         "milestone_id": milestone_id,
         "amount": ms["amount"],
         "payment_id": payment["payment_id"],
         "order_no": payment["order_no"],
     })
 
+    payment["is_mock"] = not is_real
     return payment
 
 

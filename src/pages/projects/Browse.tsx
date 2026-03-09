@@ -5,14 +5,38 @@ import { ProjectFilterBar } from "@/components/projects/ProjectFilterBar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
-import type { Project, ProjectFilters } from "@/types/projects";
+import type { Project, ProjectFilters, BudgetRange } from "@/types/projects";
 
 // 導入 Hook
 import { listProjects } from "@/hooks/useProjects";
+import api from "@/lib/axios";
+
+/** 判斷專案的 budget_min/max 是否落在所選預算區間 */
+function matchBudgetRange(p: Project, range: string): boolean {
+  const min = p.budget_min ?? 0;
+  const max = p.budget_max ?? 0;
+  const budget = Math.max(min, max);
+  switch (range) {
+    case "negotiable":    return min === 0 && max === 0;
+    case "under_10k":     return budget > 0 && budget < 10000;
+    case "range_10k_30k": return budget >= 10000 && budget <= 30000;
+    case "range_30k_100k": return budget >= 30000 && budget <= 100000;
+    case "range_100k_300k": return budget >= 100000 && budget <= 300000;
+    case "over_300k":     return budget > 300000;
+    default: return true;
+  }
+}
 
 export default function ProjectsBrowse() {
   const [filters, setFilters] = useState<ProjectFilters>({});
   const [page, setPage] = useState(1);
+  const [skillOptions, setSkillOptions] = useState<string[]>([]);
+
+  useEffect(() => {
+    api.get("/skills", { params: { category: "language,framework" } })
+      .then((resp) => setSkillOptions((resp.data || []).map((s: any) => s.name as string)))
+      .catch(() => setSkillOptions(["React", "Node.js", "Python", "PostgreSQL"]));
+  }, []);
 
   // 當篩選條件改變時，重設分頁到第一頁
   useEffect(() => {
@@ -48,9 +72,8 @@ export default function ProjectsBrowse() {
     const projectList = projects || [];
 
     return projectList.filter((p: Project) => {
-      if (filters.category && p.category !== filters.category) return false;
-      if (filters.project_type && p.project_type !== filters.project_type) return false;
-      if (filters.budget_range && p.budget_range !== filters.budget_range) return false;
+      if (filters.category && (p as any).project_type !== filters.category) return false;
+      if (filters.budget_range && !matchBudgetRange(p, filters.budget_range)) return false;
 
       if (filters.skills && filters.skills.length > 0) {
         const hasSkill = filters.skills.some((s) => p.skills?.includes(s));
@@ -81,6 +104,7 @@ export default function ProjectsBrowse() {
         <ProjectFilterBar
           filters={filters}
           onFiltersChange={setFilters}
+          availableSkills={skillOptions}
         />
       </div>
 

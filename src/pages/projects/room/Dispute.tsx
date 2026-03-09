@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
+import { useAuth as useClerkAuth } from "@clerk/clerk-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,18 +26,20 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/components/ui/alert";
-import { 
-  AlertTriangle, 
-  MessageSquare, 
-  FileText, 
-  Scale, 
-  Gavel, 
+import {
+  AlertTriangle,
+  MessageSquare,
+  FileText,
+  Scale,
+  Gavel,
   CheckCircle,
   Clock,
   Upload
 } from "lucide-react";
 import type { Project } from "@/types/projects";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import api from "@/lib/axios";
 
 interface Dispute {
   id: string;
@@ -61,14 +64,70 @@ const disputeSteps = [
 
 export default function RoomDispute() {
   const { project } = useOutletContext<{ project: Project }>();
+  const { getToken } = useClerkAuth();
+  const { toast } = useToast();
   const [dispute, setDispute] = useState<Dispute | null>(mockDispute);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [newDispute, setNewDispute] = useState({
     title: "",
     description: "",
     milestone_id: "",
     demand: "",
   });
+  const [milestones, setMilestones] = useState<{ id: string; title: string }[]>([]);
+
+  useEffect(() => {
+    const fetchMilestones = async () => {
+      if (!project?.id) return;
+      try {
+        const token = await getToken();
+        const resp = await api.get(`/projects/${project.id}/milestones`, {
+          headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        });
+        setMilestones(
+          (resp.data || []).map((m: any) => ({ id: m.id, title: m.title }))
+        );
+      } catch {
+        // Fallback: no milestones loaded
+      }
+    };
+    fetchMilestones();
+  }, [project?.id]);
+
+  const handleSubmitDispute = async () => {
+    if (!newDispute.milestone_id || !newDispute.title.trim() || !newDispute.description.trim()) return;
+    setIsSubmitting(true);
+    try {
+      const token = await getToken();
+      const resp = await api.post(
+        `/milestones/${newDispute.milestone_id}/dispute`,
+        {
+          type: newDispute.title,
+          description: `${newDispute.description}\n\n訴求：${newDispute.demand}`,
+          evidence_urls: [],
+        },
+        { headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) } }
+      );
+      setDispute({
+        id: resp.data?.id || "new",
+        code: resp.data?.code || `DSP-${Date.now()}`,
+        title: newDispute.title,
+        description: newDispute.description,
+        status: "open",
+        initiated_by: "me",
+        created_at: new Date().toISOString(),
+      });
+      setCreateModalOpen(false);
+      setNewDispute({ title: "", description: "", milestone_id: "", demand: "" });
+      toast({ title: "爭議已發起", description: "將進入正式處理流程" });
+    } catch (err: any) {
+      console.error("Dispute creation failed:", err);
+      toast({ title: "發起爭議失敗", description: err?.response?.data?.detail || "請稍後再試", variant: "destructive" });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const currentStepIndex = dispute
     ? disputeSteps.findIndex((s) => s.key === dispute.status)
@@ -268,9 +327,12 @@ export default function RoomDispute() {
                   <SelectValue placeholder="選擇相關里程碑" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="m3">M3 前端開發</SelectItem>
-                  <SelectItem value="m2">M2 UI設計</SelectItem>
-                  <SelectItem value="general">整體專案</SelectItem>
+                  {milestones.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>{m.title}</SelectItem>
+                  ))}
+                  {milestones.length === 0 && (
+                    <SelectItem value="" disabled>無可用里程碑</SelectItem>
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -299,8 +361,8 @@ export default function RoomDispute() {
             </Button>
             <Button
               variant="destructive"
-              disabled={!newDispute.title.trim() || !newDispute.description.trim() || !newDispute.demand.trim()}
-              onClick={() => setCreateModalOpen(false)}
+              disabled={!newDispute.title.trim() || !newDispute.description.trim() || !newDispute.demand.trim() || !newDispute.milestone_id || isSubmitting}
+              onClick={handleSubmitDispute}
             >
               確認發起爭議
             </Button>
