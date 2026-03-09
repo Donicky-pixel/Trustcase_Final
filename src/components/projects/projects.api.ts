@@ -9,15 +9,15 @@ export const createProject = async (payload: any) => {
 };
 
 // 列出專案
-export const getProjects = async (params?: any) => {
-  // 將 params 傳入 axios 的 config 中
-  const response = await api.get('/projects', { params });
+export const getProjects = async (params?: any, signal?: AbortSignal) => {
+  // 將 params 與 signal 傳入 axios 的 config 中
+  const response = await api.get('/projects', { params, signal });
   return response.data; // 返回後端回傳的 JSON 資料
 };
 
 // 取得專案
-export const getProjectById = async (id: string | number) => {
-  const response = await api.get(`/projects/${id}`);
+export const getProjectById = async (id: string | number, signal?: AbortSignal) => {
+  const response = await api.get(`/projects/${id}`, { signal });
   return response.data;
 };
 
