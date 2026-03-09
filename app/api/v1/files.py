@@ -31,8 +31,8 @@ async def upload_file(
         file_content=content,
         file_name=file.filename or "unnamed",
         mime_type=file.content_type or "application/octet-stream",
-        context=context,
-        related_id=related_id,
+        attachable_type=context,
+        attachable_id=related_id,
     )
 
 
