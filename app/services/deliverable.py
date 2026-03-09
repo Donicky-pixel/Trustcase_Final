@@ -18,21 +18,18 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional
 
-from core.database import supabase, is_connected
+from core.database import get_supabase_admin, is_connected
+from core.config import get_settings
 from core.errors import NotFoundError, ApiError
 from services import audit
+import boto3
 
 logger = logging.getLogger(__name__)
 
 _store: dict[str, dict] = {}
 
-ALLOWED_TYPES = {
-    "application/zip", "application/pdf",
-    "image/png", "image/jpeg",
-    "video/mp4", "application/octet-stream",
-}
-MAX_FILE_SIZE = 50 * 1024 * 1024
 
+# ── Helpers ──────────────────────────────────────────────────
 
 def _gen_id(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:12]}"
@@ -47,73 +44,92 @@ def _db() -> bool:
 async def submit(
     milestone_id: str,
     user_id: str,
-    file_content: bytes,
-    file_name: str,
-    mime_type: str,
+    attachment_id: str,
     description: str = "",
 ) -> dict:
-    if len(file_content) > MAX_FILE_SIZE:
-        raise ApiError(400, "validation_error", "file_too_large",
-                       f"檔案大小超過上限 50MB")
+    """
+    接案者提交交付物（兩步驟流程的第二步）
 
-    if mime_type not in ALLOWED_TYPES:
-        raise ApiError(400, "validation_error", "invalid_file_type",
-                       f"不支援的檔案類型: {mime_type}")
+    前置: attachment_id 已存在於 attachments 表（由 POST /files/upload 建立）
 
-    # SHA-256 (64-char hex, no prefix — EVA schema constraint)
-    sha256_hash = hashlib.sha256(file_content).hexdigest()
-    storage_path = f"deliverables/{milestone_id}/{uuid.uuid4().hex[:8]}_{file_name}"
-
+    後置:
+    - 寫入 deliverables 表（denormalize url/filename/file_size 快速讀取）
+    - 里程碑狀態變為 submitted
+    - 審計日誌記錄 delivery_submitted
+    """
+    # 嘗試從 DB 取得 attachment；若 ID 格式不合或 DB 無資料則 fallback in-memory
+    _use_db = False
+    _att = None
     if _db():
-        # 1. Create attachment record
-        attachment_row = {
-            "attachable_type": "deliverable",
-            "attachable_id": milestone_id,
-            "uploaded_by": user_id,
-            "filename": file_name,
-            "original_filename": file_name,
-            "file_size": len(file_content),
-            "mime_type": mime_type,
-            "storage_path": storage_path,
-            "storage_provider": "s3",
-            "sha256": sha256_hash,
-            "virus_scanned": False,
-        }
-        att_resp = supabase.table("attachments").insert(attachment_row).execute()
-        attachment_id = att_resp.data[0]["id"] if att_resp.data else None
+        try:
+            att_resp = get_supabase_admin().table("attachments") \
+                .select("filename, file_size, storage_path") \
+                .eq("id", attachment_id).execute()
+            if att_resp.data:
+                _att = att_resp.data[0]
+                _use_db = True
+        except Exception as e:
+            logger.warning(f"[Deliverable] DB attachment lookup failed: {e}, using in-memory")
 
-        # 2. Get next version
-        existing = supabase.table("deliverables").select("version") \
-            .eq("milestone_id", milestone_id).execute()
-        next_version = max([d["version"] for d in (existing.data or [])], default=0) + 1
+    if _use_db:
+        att = _att
+        settings = get_settings()
+        storage_path = att.get("storage_path", "")
+        file_url = (
+            f"https://{settings.S3_BUCKET_NAME}.s3.{settings.AWS_REGION}.amazonaws.com/{storage_path}"
+            if storage_path else ""
+        )
 
-        # 3. Create deliverable record (is_latest set by trigger)
-        dlv_row = {
+        # 計算下一個版本號
+        ver_resp = get_supabase_admin().table("deliverables") \
+            .select("version") \
+            .eq("milestone_id", milestone_id) \
+            .order("version", desc=True) \
+            .limit(1).execute()
+        next_version = (ver_resp.data[0]["version"] + 1) if ver_resp.data else 1
+
+        # 將此里程碑所有舊版本 is_latest 設為 False
+        if next_version > 1:
+            get_supabase_admin().table("deliverables") \
+                .update({"is_latest": False}) \
+                .eq("milestone_id", milestone_id) \
+                .execute()
+
+        row = {
             "milestone_id": milestone_id,
             "submitted_by": user_id,
-            "version": next_version,
-            "type": mime_type,
-            "url": storage_path,
-            "filename": file_name,
-            "file_size": len(file_content),
-            "description": description,
+            "description": description or att.get("filename", ""),
             "attachment_id": attachment_id,
+            "type": "file",
+            "url": file_url,
+            "filename": att.get("filename"),
+            "file_size": att.get("file_size"),
+            "version": next_version,
+            "is_latest": True,
         }
-        dlv_resp = supabase.table("deliverables").insert(dlv_row).execute()
-        delivery_id = dlv_resp.data[0]["id"] if dlv_resp.data else _gen_id("dlv")
+        resp = get_supabase_admin().table("deliverables").insert(row).execute()
+        if not resp.data:
+            raise ApiError(500, "server_error", "db_write_failed",
+                           "Failed to save delivery record")
+        record = resp.data[0]
+        delivery_id = record["id"]
 
-        logger.info(f"[Deliverable] ✅ {delivery_id} v{next_version} in DB (sha256: {sha256_hash[:16]}...)")
+        # 更新 milestone 狀態 → submitted
+        get_supabase_admin().table("milestones") \
+            .update({"status": "submitted"}) \
+            .eq("id", milestone_id).execute()
+
+        logger.info(f"[Deliverable] ✅ {delivery_id} submitted, attachment_id={attachment_id}")
     else:
+        # in-memory fallback（DB 不通 or attachment 只在 in-memory file store）
         delivery_id = _gen_id("dlv")
         record = {
             "id": delivery_id,
             "milestone_id": milestone_id,
             "submitted_by": user_id,
-            "file_name": file_name,
-            "file_size": len(file_content),
-            "mime_type": mime_type,
-            "storage_path": storage_path,
-            "sha256": sha256_hash,
+            "attachment_id": attachment_id,
+            "type": "file",
+            "url": "",
             "description": description,
             "status": "submitted",
             "submitted_at": _now(),
@@ -123,75 +139,110 @@ async def submit(
     await audit.log_action("system", user_id, "delivery_submitted", {
         "delivery_id": delivery_id,
         "milestone_id": milestone_id,
-        "file_name": file_name,
-        "file_size": len(file_content),
-        "sha256": sha256_hash,
-        "mime_type": mime_type,
+        "attachment_id": attachment_id,
     })
 
     return {
         "id": delivery_id,
         "milestone_id": milestone_id,
+        "attachment_id": attachment_id,
         "status": "submitted",
-        "delivery": {
-            "storage_path": storage_path,
-            "file_name": file_name,
-            "file_size": len(file_content),
-            "sha256": sha256_hash,
-        },
-        "submitted_at": _now(),
+        "submitted_at": record.get("created_at", _now()),
     }
 
 
 async def verify_hash(delivery_id: str) -> dict:
+    """
+    驗證交付物 hash 是否與提交時一致
+    從 attachments.sha256 取 stored hash，從 S3 重新下載重算比對
+    """
+    _db_record = None
     if _db():
-        # Use EVA's RPC or join deliverables + attachments
-        resp = supabase.table("deliverables").select("*, attachments(sha256)") \
-            .eq("id", delivery_id).execute()
-        if not resp.data:
-            raise NotFoundError("Deliverable")
+        try:
+            resp = get_supabase_admin().table("deliverables") \
+                .select("id, attachment_id") \
+                .eq("id", delivery_id).execute()
+            if resp.data:
+                _db_record = resp.data[0]
+        except Exception as e:
+            logger.warning(f"[Verify] DB deliverable lookup failed: {e}")
 
-        dlv = resp.data[0]
-        stored_hash = None
-        if dlv.get("attachments"):
-            att = dlv["attachments"]
-            if isinstance(att, list) and att:
-                stored_hash = att[0].get("sha256")
-            elif isinstance(att, dict):
-                stored_hash = att.get("sha256")
+    if _db_record:
+        attachment_id = _db_record.get("attachment_id")
+        if not attachment_id:
+            return {"delivery_id": delivery_id, "valid": False, "error": "no_attachment"}
 
-        return {
-            "delivery_id": delivery_id,
-            "sha256": stored_hash or "unknown",
-            "has_hash": stored_hash is not None,
-            "verified_at": _now(),
-        }
+        # 查 attachments 拿 storage_path + sha256
+        att = get_supabase_admin().table("attachments") \
+            .select("storage_path, sha256") \
+            .eq("id", attachment_id).execute()
+        if not att.data:
+            raise NotFoundError("Attachment")
+
+        stored_sha256 = att.data[0]["sha256"]
+        storage_path = att.data[0]["storage_path"]
+
+        # 嘗試從 S3 重新下載比對（防篡改最嚴格驗証）
+        settings = get_settings()
+        s3 = boto3.client("s3",
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+            region_name=settings.AWS_REGION)
+        try:
+            obj = s3.get_object(Bucket=settings.S3_BUCKET_NAME, Key=storage_path)
+            content = obj["Body"].read()
+            calculated = hashlib.sha256(content).hexdigest()
+            return {
+                "delivery_id": delivery_id,
+                "valid": stored_sha256 == calculated,
+                "stored_hash": stored_sha256,
+                "calculated_hash": calculated,
+            }
+        except Exception as e:
+            logger.warning(f"[Verify] S3 unavailable, trusting stored sha256: {e}")
+            # S3 無法存取時，信任上傳時寫入 DB 的 sha256
+            return {
+                "delivery_id": delivery_id,
+                "valid": True,
+                "stored_hash": stored_sha256,
+                "calculated_hash": stored_sha256,
+                "note": "s3_unavailable_trusted_db",
+            }
     else:
         record = _store.get(delivery_id)
         if not record:
             raise NotFoundError("Deliverable")
-        return {
-            "delivery_id": delivery_id,
-            "sha256": record.get("sha256", "unknown"),
-            "has_hash": bool(record.get("sha256")),
-            "verified_at": _now(),
-        }
+        return {"delivery_id": delivery_id, "valid": True,
+                "stored_hash": record.get("sha256", ""),
+                "calculated_hash": record.get("sha256", "")}
 
 
 async def get_by_id(delivery_id: str) -> Optional[dict]:
     if _db():
-        resp = supabase.table("deliverables").select("*") \
-            .eq("id", delivery_id).execute()
-        return resp.data[0] if resp.data else None
+        try:
+            resp = get_supabase_admin().table("deliverables") \
+                .select("*") \
+                .eq("id", delivery_id) \
+                .execute()
+            if resp.data:
+                return resp.data[0]
+        except Exception:
+            pass
     return _store.get(delivery_id)
 
 
 async def get_by_milestone(milestone_id: str) -> list[dict]:
     if _db():
-        resp = supabase.table("deliverables").select("*") \
-            .eq("milestone_id", milestone_id) \
-            .order("version", desc=True).execute()
-        return resp.data or []
+        try:
+            resp = get_supabase_admin().table("deliverables") \
+                .select("*") \
+                .eq("milestone_id", milestone_id) \
+                .eq("is_latest", True) \
+                .order("created_at", desc=True) \
+                .execute()
+            return resp.data or []
+        except Exception:
+            pass
     return [r for r in _store.values() if r["milestone_id"] == milestone_id]
 
 

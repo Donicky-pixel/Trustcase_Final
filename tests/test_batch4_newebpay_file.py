@@ -168,14 +168,15 @@ class TestFile:
             file_content=content,
             file_name="readme.pdf",
             mime_type="application/pdf",
-            context="general",
-            related_id="proj_001",
+            attachable_type="general",
+            attachable_id="proj_001",
         )
 
         assert "id" in result
         assert result["file_name"] == "readme.pdf"
         assert result["file_size"] == len(content)
-        assert result["content_hash"].startswith("sha256:")
+
+        assert len(result["sha256"]) == 64  # SHA-256 hex digest
         assert "file_url" in result
 
     @pytest.mark.asyncio
@@ -222,11 +223,11 @@ class TestFile:
         from services import file as file_svc
 
         await file_svc.upload(client_user["id"], b"a", "a.pdf", "application/pdf",
-                              context="deliverable", related_id="mile_001")
+                              attachable_type="deliverable", attachable_id="mile_001")
         await file_svc.upload(client_user["id"], b"b", "b.pdf", "application/pdf",
-                              context="deliverable", related_id="mile_001")
+                              attachable_type="deliverable", attachable_id="mile_001")
         await file_svc.upload(client_user["id"], b"c", "c.pdf", "application/pdf",
-                              context="evidence", related_id="mile_001")
+                              attachable_type="evidence", attachable_id="mile_001")
 
         items = await file_svc.list_by_context("deliverable", "mile_001")
         assert len(items) == 2
@@ -247,16 +248,17 @@ class TestFile:
 
     @pytest.mark.asyncio
     async def test_download_url_fallback(self, client_user):
-        """沒有 Storage 時回傳 mock URL"""
+        """沒有 Storage 時 file_url 仍應存在（mock URL）"""
         from services import file as file_svc
 
         uploaded = await file_svc.upload(
             client_user["id"], b"test", "test.pdf", "application/pdf",
         )
 
-        url_info = await file_svc.get_download_url(uploaded["id"])
-        assert "download_url" in url_info
-        assert url_info["expires_in"] is None  # in-memory 沒有 signed URL
+        found = await file_svc.get_by_id(uploaded["id"])
+        assert found is not None
+        assert "file_url" in found
+        assert found["file_url"]  # in-memory 回傳 mock URL
 
     @pytest.mark.asyncio
     async def test_content_hash_consistency(self, client_user):
@@ -267,4 +269,4 @@ class TestFile:
         r1 = await file_svc.upload(client_user["id"], content, "a.pdf", "application/pdf")
         r2 = await file_svc.upload(client_user["id"], content, "b.pdf", "application/pdf")
 
-        assert r1["content_hash"] == r2["content_hash"]
+        assert r1["sha256"] == r2["sha256"]

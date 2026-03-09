@@ -207,69 +207,77 @@ class TestContract:
 class TestDeliverable:
     @pytest.mark.asyncio
     async def test_submit_delivery(self, freelancer_user):
-        from services import deliverable
+        from services import file as file_svc, deliverable
 
         content = b"fake zip file content here " * 100  # ~2.7KB
-        result = await deliverable.submit(
-            milestone_id="mile_001",
+        uploaded = await file_svc.upload(
             user_id=freelancer_user["id"],
             file_content=content,
             file_name="delivery.zip",
             mime_type="application/zip",
+            attachable_type="deliverable",
+            attachable_id="mile_001",
+        )
+
+        result = await deliverable.submit(
+            milestone_id="mile_001",
+            user_id=freelancer_user["id"],
+            attachment_id=uploaded["id"],
             description="MVP 交付",
         )
 
         assert result["id"].startswith("dlv_")
         assert result["status"] == "submitted"
-        assert result["delivery"]["content_hash"].startswith("sha256:")
-        assert result["delivery"]["file_size"] == len(content)
+        assert result["attachment_id"] == uploaded["id"]
 
     @pytest.mark.asyncio
     async def test_file_too_large_raises(self, freelancer_user):
-        from services import deliverable
+        """大小驗證在 file_svc.upload 做，不在 deliverable.submit"""
+        from services import file as file_svc
         from core.errors import ApiError
 
         huge_content = b"x" * (51 * 1024 * 1024)  # 51MB
 
         with pytest.raises(ApiError) as exc_info:
-            await deliverable.submit(
-                "mile_001", freelancer_user["id"],
-                huge_content, "huge.zip", "application/zip",
+            await file_svc.upload(
+                freelancer_user["id"], huge_content, "huge.zip", "application/zip",
             )
         assert exc_info.value.status_code == 400
 
     @pytest.mark.asyncio
     async def test_invalid_mime_type_raises(self, freelancer_user):
-        from services import deliverable
+        from services import file as file_svc
         from core.errors import ApiError
 
         with pytest.raises(ApiError) as exc_info:
-            await deliverable.submit(
-                "mile_001", freelancer_user["id"],
-                b"content", "script.exe", "application/x-executable",
+            await file_svc.upload(
+                freelancer_user["id"], b"content", "script.exe", "application/x-msdownload",
             )
         assert exc_info.value.status_code == 400
 
     @pytest.mark.asyncio
     async def test_verify_hash(self, freelancer_user):
-        from services import deliverable
+        from services import file as file_svc, deliverable
 
+        uploaded = await file_svc.upload(
+            freelancer_user["id"], b"test content", "test.pdf", "application/pdf",
+        )
         result = await deliverable.submit(
-            "mile_001", freelancer_user["id"],
-            b"test content", "test.pdf", "application/pdf",
+            "mile_001", freelancer_user["id"], attachment_id=uploaded["id"],
         )
 
         verify = await deliverable.verify_hash(result["id"])
-        assert verify["verified"] is True
+        assert verify["valid"] is True
 
     @pytest.mark.asyncio
     async def test_get_by_milestone(self, freelancer_user):
-        from services import deliverable
+        from services import file as file_svc, deliverable
 
-        await deliverable.submit("mile_X", freelancer_user["id"],
-                                 b"file1", "a.pdf", "application/pdf")
-        await deliverable.submit("mile_X", freelancer_user["id"],
-                                 b"file2", "b.pdf", "application/pdf")
+        for name in ["a.pdf", "b.pdf"]:
+            up = await file_svc.upload(
+                freelancer_user["id"], b"file", name, "application/pdf",
+            )
+            await deliverable.submit("mile_X", freelancer_user["id"], attachment_id=up["id"])
 
         items = await deliverable.get_by_milestone("mile_X")
         assert len(items) == 2

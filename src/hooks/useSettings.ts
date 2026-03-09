@@ -38,7 +38,7 @@ export function useSettings(userId: string | undefined) {
 
         try {
             // 1. Fetch Notification Settings
-            const notifData = await settingsApi.getNotificationSettings(userId).catch(() => null);
+            const notifData = await settingsApi.getNotificationSettings().catch(() => null);
             if (notifData && Object.keys(notifData).length > 0) {
                 setEmailNewMessage(notifData.email_new_message ?? true);
                 setEmailNewBid(notifData.email_new_bid ?? true);
@@ -49,7 +49,7 @@ export function useSettings(userId: string | undefined) {
             }
 
             // 2. Fetch Privacy Settings
-            const privacyData = await settingsApi.getPrivacySettings(userId).catch(() => null);
+            const privacyData = await settingsApi.getPrivacySettings().catch(() => null);
             if (privacyData && Object.keys(privacyData).length > 0) {
                 setProfileVisibility((privacyData.profile_visibility as ProfileVisibility) || "public");
                 setContactVisibility((privacyData.contact_visibility as ContactVisibility) || "clients_only");
@@ -70,7 +70,7 @@ export function useSettings(userId: string | undefined) {
         if (!userId) return;
         setIsSaving(true);
         try {
-            await settingsApi.updateNotificationSettings(userId, {
+            await settingsApi.updateNotificationSettings({
                 email_new_message: emailNewMessage,
                 email_new_bid: emailNewBid,
                 email_payment: emailPayment,
@@ -91,7 +91,7 @@ export function useSettings(userId: string | undefined) {
         if (!userId) return;
         setIsSaving(true);
         try {
-            await settingsApi.updatePrivacySettings(userId, {
+            await settingsApi.updatePrivacySettings({
                 profile_visibility: profileVisibility,
                 contact_visibility: contactVisibility,
                 allow_search_indexing: allowSearchIndexing,

@@ -9,18 +9,19 @@ from fastapi import HTTPException
 
 class MilestoneStatus(str, Enum):
     pending = "pending"
-    in_progress = "in_progress"
+    funded = "funded"
     submitted = "submitted"
-    accepted = "accepted"
+    approved = "approved"
     released = "released"
+    dispute = "dispute"
 
 
 # Valid transition map: current_status -> list of allowed next statuses
 ALLOWED_TRANSITIONS: dict[MilestoneStatus, list[MilestoneStatus]] = {
-    MilestoneStatus.pending:     [MilestoneStatus.in_progress],
-    MilestoneStatus.in_progress: [MilestoneStatus.submitted],
-    MilestoneStatus.submitted:   [MilestoneStatus.accepted],
-    MilestoneStatus.accepted:    [MilestoneStatus.released],
+    MilestoneStatus.pending:   [MilestoneStatus.funded],
+    MilestoneStatus.funded:    [MilestoneStatus.submitted, MilestoneStatus.dispute],
+    MilestoneStatus.submitted: [MilestoneStatus.approved, MilestoneStatus.funded, MilestoneStatus.dispute],
+    MilestoneStatus.approved:  [MilestoneStatus.released],
 }
 
 

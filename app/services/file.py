@@ -2,12 +2,13 @@
 # TrustCase API - FileService (檔案上傳)
 # 對應 EVA DB: attachments
 #
-# attachments:
-#   id(uuid), attachable_type(NOT NULL), attachable_id(uuid NOT NULL),
-#   uploaded_by(uuid NOT NULL), filename, original_filename,
-#   file_size(bigint), mime_type(NOT NULL), storage_path(NOT NULL),
-#   storage_provider, metadata(jsonb), is_public, virus_scanned,
-#   sha256(hex64), created_at, deleted_at
+# 三層架構:
+#   1. AWS S3 (檔案本體) + DB attachments 表 (metadata)
+#   2. S3 失敗 → mock URL + DB metadata
+#   3. 都沒有 → in-memory
+#
+# DB 表: attachments
+# Storage: AWS S3
 # ============================================================
 
 import uuid
@@ -16,8 +17,11 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional
 
+import boto3
+from botocore.exceptions import ClientError
+
 from core.config import get_settings
-from core.database import supabase, is_connected
+from core.database import get_supabase_admin, is_connected
 from core.errors import ApiError, NotFoundError
 from services import audit
 
@@ -44,13 +48,15 @@ def _now() -> str:
 def _db() -> bool:
     return is_connected()
 
-def _has_storage() -> bool:
-    if not _db():
-        return False
-    try:
-        return supabase.storage is not None
-    except Exception:
-        return False
+
+def _get_s3_client():
+    s = get_settings()
+    return boto3.client(
+        "s3",
+        aws_access_key_id=s.AWS_ACCESS_KEY_ID,
+        aws_secret_access_key=s.AWS_SECRET_ACCESS_KEY,
+        region_name=s.AWS_REGION,
+    )
 
 
 async def upload(
@@ -61,6 +67,14 @@ async def upload(
     attachable_type: str = "general",
     attachable_id: str = "",
 ) -> dict:
+    """
+    上傳檔案
+
+    有 AWS S3 → 上傳到 S3 + 記錄 metadata 到 attachments 表
+    S3 失敗 → mock URL + 記錄 metadata 到 attachments 表
+    DB 不通 → in-memory
+    """
+    # 驗證
     if len(file_content) > MAX_FILE_SIZE:
         raise ApiError(400, "validation_error", "file_too_large",
                        f"檔案超過 50MB 上限")
@@ -69,35 +83,33 @@ async def upload(
         raise ApiError(400, "validation_error", "invalid_file_type",
                        f"不支援的檔案類型: {mime_type}")
 
-    # SHA-256: 64-char hex (no prefix, EVA schema constraint)
-    sha256_hash = hashlib.sha256(file_content).hexdigest()
-
+    sha256_hex = hashlib.sha256(file_content).hexdigest()
     settings = get_settings()
-    bucket = settings.supabase_storage_bucket
+    bucket = settings.S3_BUCKET_NAME
+
     storage_path = f"{attachable_type}/{uuid.uuid4().hex[:8]}_{file_name}"
     file_url = None
 
-    # Try Supabase Storage upload
-    if _has_storage():
-        try:
-            supabase.storage.from_(bucket).upload(
-                path=storage_path,
-                file=file_content,
-                file_options={"content-type": mime_type},
-            )
-            file_url = supabase.storage.from_(bucket).get_public_url(storage_path)
-            logger.info(f"[File] ✅ Uploaded to Storage: {storage_path}")
-        except Exception as e:
-            logger.warning(f"[File] ⚠️ Storage upload failed: {e}")
+    # ── 嘗試 AWS S3 上傳 ─────────────────────────────────────
+    try:
+        s3 = _get_s3_client()
+        s3.put_object(
+            Bucket=bucket,
+            Key=storage_path,
+            Body=file_content,
+            ContentType=mime_type,
+        )
+        file_url = f"https://{bucket}.s3.{settings.AWS_REGION}.amazonaws.com/{storage_path}"
+        logger.info(f"[File] ✅ Uploaded to S3: {storage_path}")
+    except Exception as e:
+        logger.warning(f"[File] ⚠️ S3 upload failed: {e}, using mock URL")
+        file_url = f"https://storage.trustcase.io/{attachable_type}/{uuid.uuid4().hex[:8]}/{file_name}"
 
-    if not file_url:
-        file_url = f"https://storage.trustcase.io/{storage_path}"
-
-    # Write to attachments table
+    # ── 寫入 attachments 表 or in-memory ─────────────────────
     if _db():
         row = {
             "attachable_type": attachable_type,
-            "attachable_id": attachable_id or str(uuid.uuid4()),
+            "attachable_id": attachable_id,
             "uploaded_by": user_id,
             "filename": file_name,
             "original_filename": file_name,
@@ -105,122 +117,130 @@ async def upload(
             "mime_type": mime_type,
             "storage_path": storage_path,
             "storage_provider": "s3",
-            "sha256": sha256_hash,
-            "virus_scanned": False,
+            "sha256": sha256_hex,
             "is_public": False,
+            "virus_scanned": False,
         }
 
         try:
-            resp = supabase.table("attachments").insert(row).execute()
+            resp = get_supabase_admin().table("attachments").insert(row).execute()
             if resp.data:
                 record = resp.data[0]
                 file_id = record["id"]
-                logger.info(f"[File] ✅ {file_id} saved to attachments table")
+                uploaded_at = record.get("created_at", _now())
+                logger.info(f"[File] ✅ {file_id} metadata saved to attachments")
             else:
                 raise Exception("No data returned")
         except Exception as e:
             logger.warning(f"[File] ⚠️ DB insert failed: {e}, using in-memory")
             file_id = _gen_id()
-            record = {"id": file_id, **row, "created_at": _now()}
-            _store[file_id] = record
+            uploaded_at = _now()
+            record = {"id": file_id, **row, "created_at": uploaded_at}
+            _store[file_id] = {**record, "file_url": file_url}
     else:
         file_id = _gen_id()
+        uploaded_at = _now()
         record = {
             "id": file_id,
+            "attachable_type": attachable_type,
+            "attachable_id": attachable_id,
             "uploaded_by": user_id,
             "filename": file_name,
             "original_filename": file_name,
             "file_size": len(file_content),
             "mime_type": mime_type,
             "storage_path": storage_path,
-            "sha256": sha256_hash,
-            "attachable_type": attachable_type,
-            "attachable_id": attachable_id,
-            "created_at": _now(),
+            "storage_provider": "s3",
+            "sha256": sha256_hex,
+            "created_at": uploaded_at,
         }
-        _store[file_id] = record
+        _store[file_id] = {**record, "file_url": file_url}
+        logger.info(f"[File] ✅ {file_id} saved in-memory")
 
     await audit.log_action("system", user_id, "file_uploaded", {
         "file_id": file_id,
         "filename": file_name,
         "file_size": len(file_content),
-        "sha256": sha256_hash,
+        "sha256": sha256_hex,
         "attachable_type": attachable_type,
+        "file_url": file_url,
     })
 
     return {
         "id": file_id,
         "file_url": file_url,
-        "filename": file_name,
+        "file_name": file_name,
         "file_size": len(file_content),
-        "sha256": sha256_hash,
-        "uploaded_at": record.get("created_at", _now()),
+        "sha256": sha256_hex,
+        "uploaded_at": uploaded_at,
     }
-
-
-async def get_download_url(file_id: str, expires_in: int = 3600) -> dict:
-    record = await get_by_id(file_id)
-    if not record:
-        raise NotFoundError("File")
-
-    if _has_storage() and record.get("storage_path"):
-        try:
-            bucket = get_settings().supabase_storage_bucket
-            signed = supabase.storage.from_(bucket).create_signed_url(
-                record["storage_path"], expires_in)
-            return {"file_id": file_id,
-                    "download_url": signed.get("signedURL", ""),
-                    "expires_in": expires_in}
-        except Exception as e:
-            logger.warning(f"[File] Signed URL failed: {e}")
-
-    return {"file_id": file_id,
-            "download_url": f"https://storage.trustcase.io/{record.get('storage_path', '')}",
-            "expires_in": None}
 
 
 async def get_by_id(file_id: str) -> Optional[dict]:
     if _db():
         try:
-            resp = supabase.table("attachments").select("*").eq("id", file_id).execute()
-            return resp.data[0] if resp.data else None
+            resp = get_supabase_admin().table("attachments").select("*").eq("id", file_id).execute()
+            if resp.data:
+                rec = resp.data[0]
+                # 重組回統一格式
+                return {
+                    "id": rec["id"],
+                    "file_url": f"https://{get_settings().S3_BUCKET_NAME}.s3.{get_settings().AWS_REGION}.amazonaws.com/{rec['storage_path']}",
+                    "file_name": rec.get("original_filename", rec.get("filename")),
+                    "file_size": rec.get("file_size"),
+                    "sha256": rec.get("sha256"),
+                    "uploaded_at": rec.get("created_at"),
+                }
         except Exception:
             pass
-    return _store.get(file_id)
+    record = _store.get(file_id)
+    if record:
+        # Normalize keys to match upload() return schema
+        return {
+            "id": record["id"],
+            "file_url": record.get("file_url"),
+            "file_name": record.get("file_name", record.get("filename")),
+            "file_size": record.get("file_size"),
+            "sha256": record.get("sha256"),
+            "uploaded_at": record.get("uploaded_at", record.get("created_at")),
+        }
+    return None
 
 
 async def list_by_context(attachable_type: str, attachable_id: str) -> list[dict]:
     if _db():
         try:
-            resp = supabase.table("attachments").select("*") \
+            resp = get_supabase_admin().table("attachments") \
+                .select("*") \
                 .eq("attachable_type", attachable_type) \
                 .eq("attachable_id", attachable_id) \
-                .order("created_at", desc=True).execute()
+                .order("created_at", desc=True) \
+                .execute()
             return resp.data or []
         except Exception:
             pass
     return [r for r in _store.values()
-            if r.get("attachable_type") == attachable_type
-            and r.get("attachable_id") == attachable_id]
+            if r.get("attachable_type") == attachable_type and r.get("attachable_id") == attachable_id]
 
 
 async def delete(file_id: str, user_id: str) -> dict:
+    """刪除檔案 (S3 + DB)"""
     record = await get_by_id(file_id)
     if not record:
         raise NotFoundError("File")
 
-    if _has_storage() and record.get("storage_path"):
+    # 刪 S3
+    if record.get("storage_path"):
         try:
-            bucket = get_settings().supabase_storage_bucket
-            supabase.storage.from_(bucket).remove([record["storage_path"]])
+            s3 = _get_s3_client()
+            s3.delete_object(Bucket=get_settings().S3_BUCKET_NAME, Key=record["storage_path"])
+            logger.info(f"[File] Deleted from S3: {record['storage_path']}")
         except Exception as e:
-            logger.warning(f"[File] Storage delete failed: {e}")
+            logger.warning(f"[File] S3 delete failed: {e}")
 
     if _db():
         try:
-            # soft delete via deleted_at
-            supabase.table("attachments").update({"deleted_at": _now()}) \
-                .eq("id", file_id).execute()
+            get_supabase_admin().table("attachments").delete().eq("id", file_id).execute()
         except Exception as e:
             logger.warning(f"[File] DB delete failed: {e}")
 

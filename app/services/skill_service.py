@@ -41,7 +41,13 @@ async def add_user_skill(supabase: Client, actual_id: str, skill_name: str, cate
         "user_id": actual_id,
         "skill_id": skill_id
     }).execute()
-    return {"status": "success", "data": result.data[0]}
+    record = result.data[0]
+    return {
+        "id": record["id"],
+        "user_id": actual_id,
+        "skill_id": skill_id,
+        "skills": {"name": skill_name, "category": category}
+    }
 
 
 async def delete_user_skill(supabase: Client, skill_relation_id: int) -> dict:
