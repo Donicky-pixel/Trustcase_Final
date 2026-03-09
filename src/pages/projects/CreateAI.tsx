@@ -17,9 +17,7 @@ import {
   Trash2,
   Save,
 } from "lucide-react";
-
-// --- 引入串接 API 的 Hook ---
-import { postProject } from "@/hooks/useProjects";
+import { directPublishProject } from "@/components/projects/projects.api";
 
 type MilestoneDraft = {
   title: string;
@@ -55,6 +53,7 @@ export default function CreateAI() {
   const [scope, setScope] = useState("");
   const [stage, setStage] = useState<"input" | "review">("input");
   const [draft, setDraft] = useState<ProjectDraft | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const totalMilestonePercentage = useMemo(() => {
     if (!draft) return 0;
@@ -126,9 +125,31 @@ export default function CreateAI() {
     updateDraft("skills", next);
   };
 
-  const handlePublish = () => {
-    toast({ title: "案件發布成功！" });
-    navigate("/projects/mine");
+  // --- 修改：實作真正的發布邏輯 ---
+  const handlePublish = async () => {
+    if (!draft || !canPublish || isSubmitting) return;
+
+    try {
+      setIsSubmitting(true);
+      
+      await directPublishProject(draft);
+
+      toast({ 
+        title: "案件發布成功！",
+        variant: "default" 
+      });
+      
+      navigate("/projects/mine");
+    } catch (error: any) {
+      console.error("發布 API 錯誤:", error);
+      toast({ 
+        title: "發布失敗", 
+        description: error.response?.data?.detail || "伺服器發生錯誤，請稍後再試。",
+        variant: "destructive" 
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
 
@@ -166,8 +187,10 @@ export default function CreateAI() {
               <CheckCircle className="w-5 h-5" /> 草稿已生成：您可以直接調整細節
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setStage("input")}>重新生成</Button>
-              <Button onClick={handlePublish} disabled={!canPublish} className="bg-blue-600 hover:bg-blue-700">發布案件</Button>
+              <Button variant="outline" onClick={() => setStage("input")} disabled={isSubmitting}>重新生成</Button>
+              <Button onClick={handlePublish} disabled={!canPublish || isSubmitting} className="bg-blue-600 hover:bg-blue-700">
+                {isSubmitting ? "發布中..." : "發布案件"}
+              </Button>
             </div>
           </div>
 
@@ -272,7 +295,7 @@ export default function CreateAI() {
                   </div>
                 </div>
 
-                {/* 案件描述預覽 - 優化長度邏輯 */}
+                {/* 案件描述預覽 */}
                 <div className="space-y-3">
                   <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">案件詳細描述</Label>
                   <div className="mt-1 text-base text-gray-800 bg-white p-5 rounded-xl border border-gray-200 min-h-[250px] max-h-[800px] overflow-y-auto whitespace-pre-wrap leading-relaxed shadow-inner">
@@ -280,7 +303,7 @@ export default function CreateAI() {
                   </div>
                 </div>
 
-                {/* 里程碑預覽 - 字體調大且統一大小 */}
+                {/* 里程碑預覽 */}
                 <div className="space-y-4">
                   <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">里程碑規劃</Label>
                   <div className="space-y-3 bg-white/50 p-4 rounded-xl border border-gray-100">
@@ -297,10 +320,15 @@ export default function CreateAI() {
                 </div>
 
                 <div className="pt-4">
-                  <Button onClick={handlePublish} disabled={!canPublish} className="w-full h-16 text-xl font-black shadow-xl bg-blue-600 hover:bg-blue-700 transition-all hover:scale-[1.02] active:scale-95 rounded-xl">
-                    確認發布此案件
+                  {/* --- 修改：串接 handlePublish 並根據狀態禁用 --- */}
+                  <Button 
+                    onClick={handlePublish} 
+                    disabled={!canPublish || isSubmitting} 
+                    className="w-full h-16 text-xl font-black shadow-xl bg-blue-600 hover:bg-blue-700 transition-all hover:scale-[1.02] active:scale-95 rounded-xl"
+                  >
+                    {isSubmitting ? "發布中..." : "確認發布此案件"}
                   </Button>
-                  {!canPublish && <p className="text-center text-xs text-red-500 font-bold mt-3 animate-pulse">※ 請先修正左側紅字提示部分</p>}
+                  {!canPublish && !isSubmitting && <p className="text-center text-xs text-red-500 font-bold mt-3 animate-pulse">※ 請先修正左側紅字提示部分</p>}
                 </div>
               </CardContent>
             </Card>
