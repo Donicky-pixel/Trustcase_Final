@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends, Path
-from typing import List
+from typing import List, Optional
 from schemas.quote import QuoteCreateRequest, QuoteResponse, QuoteUpdateStatusRequest
 from services.quote_service import quote_service
 from api.v1.deps import get_current_user, require_client, require_freelancer
@@ -33,6 +33,31 @@ async def get_quotes(
     quotes = await quote_service.get_project_quotes(project_id)
     return quotes
 
+@api_router_quotes.get("/quotes/my", response_model=List[QuoteResponse])
+async def get_all_my_quotes(
+    current_user: dict = Depends(require_freelancer)
+):
+    """接案者取得自己的所有報價紀錄 (P0)"""
+    freelancer_id = current_user.get("id")
+    if not freelancer_id:
+        raise HTTPException(status_code=401, detail="User ID not found in current session.")
+        
+    quotes = await quote_service.get_my_quotes(freelancer_id)
+    return quotes
+
+@api_router_quotes.get("/projects/{project_id}/quotes/my", response_model=Optional[QuoteResponse])
+async def get_my_quote(
+    project_id: str = Path(...), 
+    current_user: dict = Depends(require_freelancer)
+):
+    """接案者取得自己在該專案的報價"""
+    freelancer_id = current_user.get("id")
+    if not freelancer_id:
+        raise HTTPException(status_code=401, detail="User ID not found in current session.")
+        
+    quote = await quote_service.get_my_quote(project_id, freelancer_id)
+    return quote
+
 @api_router_quotes.patch("/projects/{project_id}/quotes/{quote_id}/status", response_model=QuoteResponse)
 async def update_quote_status(
     data: QuoteUpdateStatusRequest,
@@ -54,3 +79,17 @@ async def update_quote_status(
         await project_service.update_status(project_id, ProjectStatus.ACTIVE)
         
     return updated_quote
+
+@api_router_quotes.post("/projects/{project_id}/quotes/{quote_id}/withdraw", response_model=QuoteResponse)
+async def withdraw_quote(
+    project_id: str = Path(...), 
+    quote_id: str = Path(...), 
+    current_user: dict = Depends(require_freelancer)
+):
+    """接案者撤回報價"""
+    freelancer_id = current_user.get("id")
+    if not freelancer_id:
+        raise HTTPException(status_code=401, detail="User ID not found in current session.")
+        
+    withdrawn_quote = await quote_service.withdraw_quote(quote_id, freelancer_id)
+    return withdrawn_quote

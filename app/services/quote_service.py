@@ -20,6 +20,11 @@ class QuoteService:
 
     async def submit_quote(self, project_id: str, freelancer_id: str, data_dict: Dict[str, Any]) -> Dict[str, Any]:
         """提交報價"""
+        # 1. 檢查是否已經有未撤回/未拒絕的報價
+        existing_quote = await self.get_my_quote(project_id, freelancer_id)
+        if existing_quote and existing_quote.get("status") not in [QuoteStatus.REJECTED.value, QuoteStatus.WITHDRAWN.value]:
+            raise HTTPException(status_code=400, detail="You have already submitted an active quote for this project.")
+
         # 計算天數
         duration_weeks = data_dict.get("duration_weeks", 0)
         duration_days = duration_weeks * 7
@@ -96,5 +101,59 @@ class QuoteService:
             if isinstance(e, HTTPException):
                 raise e
             self._handle_supabase_error(e, "update_quote_status")
+
+    async def get_my_quotes(self, freelancer_id: str) -> List[Dict[str, Any]]:
+        """取得接案者所有的投標/報價紀錄 (包含專案資訊)"""
+        try:
+            # 取得報價並 Join 專案資訊
+            response = supabase.table("quotes") \
+                .select("*, project:projects!project_id(title, status, budget_min, budget_max, budget_type, currency)") \
+                .eq("freelancer_id", freelancer_id) \
+                .order("created_at", desc=True) \
+                .execute()
+            return response.data
+        except Exception as e:
+            self._handle_supabase_error(e, "get_my_quotes")
+
+    async def get_my_quote(self, project_id: str, freelancer_id: str) -> Optional[Dict[str, Any]]:
+        """取得特定接案者在該專案的最新報價"""
+        try:
+            response = supabase.table("quotes").select("*").eq("project_id", project_id).eq("freelancer_id", freelancer_id).order("created_at", desc=True).limit(1).execute()
+            if response.data:
+                return response.data[0]
+            return None
+        except Exception as e:
+            self._handle_supabase_error(e, "get_my_quote")
+
+    async def withdraw_quote(self, quote_id: str, freelancer_id: str) -> Dict[str, Any]:
+        """接案者撤回報價"""
+        try:
+            # 1. 確認該報價存在且屬於該接案者
+            response = supabase.table("quotes").select("*").eq("id", quote_id).eq("freelancer_id", freelancer_id).execute()
+            if not response.data:
+                raise HTTPException(status_code=404, detail="Quote not found or you do not have permission to withdraw it")
+                
+            quote = response.data[0]
+            current_status = QuoteStatus(quote["status"])
+            
+            # 2. 檢查是否能轉換至 WITHDRAWN
+            if not is_valid_transition(current_status, QuoteStatus.WITHDRAWN):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cannot withdraw quote from status {current_status.value}"
+                )
+                
+            # 3. 更新 DB
+            update_data = {"status": QuoteStatus.WITHDRAWN.value}
+            
+            update_res = supabase.table("quotes").update(update_data).eq("id", quote_id).execute()
+            if not update_res.data:
+                raise HTTPException(status_code=400, detail="Failed to withdraw quote.")
+            return update_res.data[0]
+            
+        except Exception as e:
+            if isinstance(e, HTTPException):
+                raise e
+            self._handle_supabase_error(e, "withdraw_quote")
 
 quote_service = QuoteService()

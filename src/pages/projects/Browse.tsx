@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { ProjectsLayout } from "@/components/projects/ProjectsLayout";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { ProjectFilterBar } from "@/components/projects/ProjectFilterBar";
@@ -7,15 +7,37 @@ import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
 import type { Project, ProjectFilters } from "@/types/projects";
 
-// 導入你寫好的 Hook
+// 導入 Hook
 import { listProjects } from "@/hooks/useProjects";
 
 export default function ProjectsBrowse() {
   const [filters, setFilters] = useState<ProjectFilters>({});
+  const [page, setPage] = useState(1);
 
-  // 1. 呼叫 API Hook 取得後端資料
-  // 我們將 loading 重命名為 isLoading 以維持頁面變數一致
-  const { projects, loading: isLoading } = listProjects();
+  // 當篩選條件改變時，重設分頁到第一頁
+  useEffect(() => {
+    setPage(1);
+  }, [JSON.stringify(filters)]);
+  // 1. 呼叫 API 取得公開發布的案件
+  // 透過 listProjects Hook 整合了 Axios 的 AbortController
+  const {
+    projects,
+    loading: isLoading,
+    hasMore
+  } = listProjects({
+    status: "published",
+    page,
+    page_size: 10,
+    ...filters
+  });
+
+  const loadMore = () => {
+    if (!isLoading && hasMore) {
+      setPage(prev => prev + 1);
+    }
+  };
+
+
 
   // 2. 處理收藏邏輯 (串接 API 後，此處通常會改為呼叫收藏 API)
   const handleFavorite = (projectId: string) => {
@@ -74,8 +96,20 @@ export default function ProjectsBrowse() {
             {recommendedProjects.map((project) => (
               <ProjectCard
                 key={project.id}
-                project={project}
-                onFavorite={handleFavorite}
+                id={project.id}
+                title={project.title}
+                description={project.description}
+                clientName={project.client?.display_name || undefined}
+                isAnonymous={project.is_anonymous}
+                createdAt={project.created_at}
+                budgetMin={project.budget_min || undefined}
+                budgetMax={project.budget_max || undefined}
+                durationWeeks={project.duration_weeks || undefined}
+                skills={project.skills || []}
+                status={project.status}
+                isFavorited={project.is_favorited}
+                isAiGenerated={project.is_ai_generated}
+                onFavoriteClick={() => handleFavorite(project.id)}
               />
             ))}
           </div>
@@ -123,20 +157,39 @@ export default function ProjectsBrowse() {
             {filteredProjects.map((project) => (
               <ProjectCard
                 key={project.id}
-                project={project}
-                onFavorite={handleFavorite}
+                id={project.id}
+                title={project.title}
+                description={project.description}
+                clientName={project.client?.display_name || undefined}
+                isAnonymous={project.is_anonymous}
+                createdAt={project.created_at}
+                budgetMin={project.budget_min || undefined}
+                budgetMax={project.budget_max || undefined}
+                durationWeeks={project.duration_weeks || undefined}
+                skills={project.skills || []}
+                status={project.status}
+                isFavorited={project.is_favorited}
+                isAiGenerated={project.is_ai_generated}
+                onFavoriteClick={() => handleFavorite(project.id)}
               />
             ))}
           </div>
         )}
       </div>
 
-      {/* 分頁按鈕暫存區 */}
-      {!isLoading && filteredProjects.length > 0 && (
+      {/* 分頁按鈕 */}
+      {!isLoading && hasMore && (
         <div className="flex justify-center mt-8">
-          <Button variant="outline" disabled>
+          <Button variant="outline" onClick={loadMore}>
             載入更多案件
           </Button>
+        </div>
+      )}
+
+      {/* 載入中且非第一頁時的提示 */}
+      {isLoading && page > 1 && (
+        <div className="flex justify-center mt-4">
+          <span className="text-gray-500">載入中...</span>
         </div>
       )}
     </ProjectsLayout>

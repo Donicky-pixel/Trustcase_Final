@@ -28,6 +28,7 @@ class QuoteResponse(BaseModel):
     
     status: Optional[str]
     freelancer: Optional[dict] = None
+    project: Optional[dict] = None
     
     # 其他可能包含的反饋欄位
     client_feedback: Optional[str]
