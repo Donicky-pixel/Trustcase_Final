@@ -14,27 +14,29 @@ export default function ProjectsBrowse() {
   const [filters, setFilters] = useState<ProjectFilters>({});
 
   // 1. 呼叫 API Hook 取得後端資料
-  // 我們將 loading 重命名為 isLoading 以維持頁面變數一致
+  // 因為 useProjects.ts 已經處理過 data.items，這裡的 projects 是陣列
   const { projects, loading: isLoading } = listProjects();
 
-  // 2. 處理收藏邏輯 (串接 API 後，此處通常會改為呼叫收藏 API)
+  // 2. 處理收藏邏輯
   const handleFavorite = (projectId: string) => {
     console.log("收藏專案 ID:", projectId);
-    // 實作建議：這裡應串接收藏 API，成功後重新 fetch 或更新 local state
   };
 
-  // 3. 前端篩選邏輯 (使用 useMemo 優化效能)
+  // 3. 前端篩選邏輯
   const filteredProjects = useMemo(() => {
-    if (!projects) return [];
+    // 修正點：直接使用 projects，不需再點出 .items
+    const projectList = projects || [];
 
-    return projects.filter((p: Project) => {
+    return projectList.filter((p: Project) => {
       if (filters.category && p.category !== filters.category) return false;
       if (filters.project_type && p.project_type !== filters.project_type) return false;
       if (filters.budget_range && p.budget_range !== filters.budget_range) return false;
+      
       if (filters.skills && filters.skills.length > 0) {
         const hasSkill = filters.skills.some((s) => p.skills?.includes(s));
         if (!hasSkill) return false;
       }
+      
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
         return (
@@ -46,7 +48,7 @@ export default function ProjectsBrowse() {
     });
   }, [projects, filters]);
 
-  // 為你推薦 (取前三筆作為範例)
+  // 為你推薦 (取篩選後的前三筆作為範例)
   const recommendedProjects = useMemo(() => filteredProjects.slice(0, 3), [filteredProjects]);
 
   return (
@@ -74,7 +76,7 @@ export default function ProjectsBrowse() {
             {recommendedProjects.map((project) => (
               <ProjectCard
                 key={project.id}
-                project={project}
+                {...project} // 修正點：將屬性攤開傳入以符合 ProjectCardProps
                 onFavorite={handleFavorite}
               />
             ))}
@@ -96,7 +98,7 @@ export default function ProjectsBrowse() {
         </div>
 
         {isLoading ? (
-          // 載入中的骨架屏 (Skeleton)
+          // 載入中的骨架屏
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="border border-border rounded-xl p-5">
@@ -123,7 +125,7 @@ export default function ProjectsBrowse() {
             {filteredProjects.map((project) => (
               <ProjectCard
                 key={project.id}
-                project={project}
+                {...project} // 修正點：將屬性攤開傳入
                 onFavorite={handleFavorite}
               />
             ))}
