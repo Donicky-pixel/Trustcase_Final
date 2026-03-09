@@ -29,6 +29,7 @@ from core.errors import (
     MissingParameterError, ApiError,
 )
 from services import audit
+from core.database import supabase, is_connected
 
 logger = logging.getLogger(__name__)
 
@@ -196,6 +197,9 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _db() -> bool:
+    return is_connected()
+
 def _has_api_key() -> bool:
     return bool(get_settings().openai_api_key)
 
@@ -250,20 +254,56 @@ async def generate(
     spec_str = json.dumps(spec_json, sort_keys=True, ensure_ascii=False)
     content_hash = f"sha256:{hashlib.sha256(spec_str.encode()).hexdigest()}"
 
-    existing = [s for s in _specs.values() if s["project_id"] == project_id]
+    if _db():
+        # Deactivate old active specs
+        supabase.table("specs").update({"is_active": False}) \
+            .eq("project_id", project_id).eq("is_active", True).execute()
 
-    spec = {
-        "id": _gen_id("spec"),
-        "project_id": project_id,
-        "description": description,
-        "spec_json": spec_json,
-        "content_hash": content_hash,
-        "status": "draft",
-        "version": len(existing) + 1,
-        "model": model_used,
-        "created_at": _now(),
-        "confirmed_at": None,
-    }
+        # Get next version
+        existing = supabase.table("specs").select("version") \
+            .eq("project_id", project_id).execute()
+        next_version = max([s["version"] for s in (existing.data or [])], default=0) + 1
+
+        # Insert new spec (content_hash auto-computed by trigger trg_specs_auto_hash)
+        row = {
+            "project_id": project_id,
+            "version": next_version,
+            "content_md": json.dumps(spec_json, ensure_ascii=False, indent=2),
+            "raw_data": spec_json,
+            "created_by": user_id,
+            "is_active": True,
+        }
+        resp = supabase.table("specs").insert(row).execute()
+        if resp.data:
+            db_spec = resp.data[0]
+            spec = {
+                "id": db_spec["id"],
+                "project_id": project_id,
+                "description": description,
+                "spec_json": spec_json,
+                "content_hash": db_spec.get("content_hash", content_hash),
+                "status": "draft",
+                "version": db_spec["version"],
+                "model": model_used,
+                "created_at": db_spec["created_at"],
+                "confirmed_at": None,
+            }
+        else:
+            raise ApiError(500, "server_error", "db_write_failed", "Failed to save spec")
+    else:
+        existing = [s for s in _specs.values() if s["project_id"] == project_id]
+        spec = {
+            "id": _gen_id("spec"),
+            "project_id": project_id,
+            "description": description,
+            "spec_json": spec_json,
+            "content_hash": content_hash,
+            "status": "draft",
+            "version": len(existing) + 1,
+            "model": model_used,
+            "created_at": _now(),
+            "confirmed_at": None,
+        }
 
     _specs[spec["id"]] = spec
 
@@ -355,17 +395,36 @@ def _mock_generate(description: str, budget_range: Optional[dict]) -> dict:
 
 async def confirm(spec_id: str, user_id: str) -> dict:
     spec = _specs.get(spec_id)
+
+    if not spec and _db():
+        resp = supabase.table("specs").select("*").eq("id", spec_id).execute()
+        if resp.data:
+            db_spec = resp.data[0]
+            spec = {
+                "id": db_spec["id"],
+                "project_id": db_spec["project_id"],
+                "spec_json": db_spec.get("raw_data", {}),
+                "content_hash": db_spec.get("content_hash", ""),
+                "status": "draft" if db_spec.get("is_active") else "confirmed",
+                "version": db_spec["version"],
+                "created_at": db_spec["created_at"],
+                "confirmed_at": None,
+            }
+
     if not spec:
         raise NotFoundError("Specification")
-    if spec["status"] != "draft":
-        raise StateConflictError(f"Spec is already '{spec['status']}'")
+    if spec.get("status") != "draft":
+        raise StateConflictError(f"Spec is already '{spec.get('status')}'")
 
     spec["status"] = "confirmed"
     spec["confirmed_at"] = _now()
 
+    # DB: spec is already active, just log the confirmation
+    # (specs table doesn't have a "confirmed" status, is_active is the flag)
+
     await audit.log_action(spec["project_id"], user_id, "spec_confirmed", {
         "spec_id": spec["id"],
-        "content_hash": spec["content_hash"],
+        "content_hash": spec.get("content_hash", ""),
     })
 
     return spec
@@ -539,12 +598,45 @@ def _mock_estimate(data: dict) -> dict:
 # ============================================================
 
 async def get_by_id(spec_id: str) -> Optional[dict]:
-    return _specs.get(spec_id)
+    cached = _specs.get(spec_id)
+    if cached:
+        return cached
+    if _db():
+        resp = supabase.table("specs").select("*").eq("id", spec_id).execute()
+        if resp.data:
+            db_spec = resp.data[0]
+            return {
+                "id": db_spec["id"],
+                "project_id": db_spec["project_id"],
+                "spec_json": db_spec.get("raw_data", {}),
+                "content_hash": db_spec.get("content_hash", ""),
+                "status": "confirmed" if not db_spec.get("is_active") else "draft",
+                "version": db_spec["version"],
+                "created_at": db_spec["created_at"],
+            }
+    return None
 
 
 async def get_by_project(project_id: str) -> list[dict]:
+    # Check in-memory first
     items = [s for s in _specs.values() if s["project_id"] == project_id]
-    items.sort(key=lambda x: x["version"], reverse=True)
+
+    # Also check DB
+    if _db() and not items:
+        resp = supabase.table("specs").select("*") \
+            .eq("project_id", project_id).order("version", desc=True).execute()
+        for db_spec in (resp.data or []):
+            items.append({
+                "id": db_spec["id"],
+                "project_id": db_spec["project_id"],
+                "spec_json": db_spec.get("raw_data", {}),
+                "content_hash": db_spec.get("content_hash", ""),
+                "status": "confirmed" if not db_spec.get("is_active") else "draft",
+                "version": db_spec["version"],
+                "created_at": db_spec["created_at"],
+            })
+
+    items.sort(key=lambda x: x.get("version", 0), reverse=True)
     return items
 
 
