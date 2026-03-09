@@ -1,14 +1,15 @@
 # ============================================================
 # TrustCase API - DeliverableService (交付物管理)
-# 對應: TrustCase_PRD.md §US-TXN-002 交付物上傳
+# 對應 EVA DB: deliverables + attachments
 #
-# 核心流程:
-#   接案者上傳檔案 → 計算 SHA-256 Hash → 存入 S3
-#   → 里程碑狀態變為 submitted (紅燈)
-#   → 業主驗收 → 綠燈 → 釋放款項
+# deliverables:
+#   id(uuid), milestone_id, submitted_by, version, is_latest,
+#   type, url, filename, file_size, description, attachment_id, created_at
 #
-# DB 表: milestone_deliveries (ZiPing migration)
-# 雙模式: 有 Supabase → DB  |  沒有 → in-memory
+# attachments:
+#   id(uuid), attachable_type, attachable_id, uploaded_by,
+#   filename, original_filename, file_size, mime_type, storage_path,
+#   storage_provider, sha256(hex64), metadata, virus_scanned, created_at
 # ============================================================
 
 import uuid
@@ -25,9 +26,6 @@ import boto3
 
 logger = logging.getLogger(__name__)
 
-
-# ── In-memory fallback ───────────────────────────────────────
-
 _store: dict[str, dict] = {}
 
 
@@ -36,16 +34,12 @@ _store: dict[str, dict] = {}
 def _gen_id(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:12]}"
 
-
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
-
 
 def _db() -> bool:
     return is_connected()
 
-
-# ── 提交交付物 ───────────────────────────────────────────────
 
 async def submit(
     milestone_id: str,
@@ -157,8 +151,6 @@ async def submit(
     }
 
 
-# ── 驗證 Hash (防篡改) ──────────────────────────────────────
-
 async def verify_hash(delivery_id: str) -> dict:
     """
     驗證交付物 hash 是否與提交時一致
@@ -225,8 +217,6 @@ async def verify_hash(delivery_id: str) -> dict:
                 "calculated_hash": record.get("sha256", "")}
 
 
-# ── 查詢 ─────────────────────────────────────────────────────
-
 async def get_by_id(delivery_id: str) -> Optional[dict]:
     if _db():
         try:
@@ -255,8 +245,6 @@ async def get_by_milestone(milestone_id: str) -> list[dict]:
             pass
     return [r for r in _store.values() if r["milestone_id"] == milestone_id]
 
-
-# ── Test utilities ───────────────────────────────────────────
 
 def _clear():
     _store.clear()

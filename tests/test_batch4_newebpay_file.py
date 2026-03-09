@@ -168,13 +168,14 @@ class TestFile:
             file_content=content,
             file_name="readme.pdf",
             mime_type="application/pdf",
-            context="general",
-            related_id="proj_001",
+            attachable_type="general",
+            attachable_id="proj_001",
         )
 
         assert "id" in result
         assert result["file_name"] == "readme.pdf"
         assert result["file_size"] == len(content)
+
         assert len(result["sha256"]) == 64  # SHA-256 hex digest
         assert "file_url" in result
 
@@ -222,11 +223,11 @@ class TestFile:
         from services import file as file_svc
 
         await file_svc.upload(client_user["id"], b"a", "a.pdf", "application/pdf",
-                              context="deliverable", related_id="mile_001")
+                              attachable_type="deliverable", attachable_id="mile_001")
         await file_svc.upload(client_user["id"], b"b", "b.pdf", "application/pdf",
-                              context="deliverable", related_id="mile_001")
+                              attachable_type="deliverable", attachable_id="mile_001")
         await file_svc.upload(client_user["id"], b"c", "c.pdf", "application/pdf",
-                              context="evidence", related_id="mile_001")
+                              attachable_type="evidence", attachable_id="mile_001")
 
         items = await file_svc.list_by_context("deliverable", "mile_001")
         assert len(items) == 2

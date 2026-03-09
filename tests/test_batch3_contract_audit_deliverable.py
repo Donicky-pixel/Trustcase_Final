@@ -215,8 +215,8 @@ class TestDeliverable:
             file_content=content,
             file_name="delivery.zip",
             mime_type="application/zip",
-            context="deliverable",
-            related_id="mile_001",
+            attachable_type="deliverable",
+            attachable_id="mile_001",
         )
 
         result = await deliverable.submit(
