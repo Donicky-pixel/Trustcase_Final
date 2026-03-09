@@ -232,7 +232,7 @@ export default function CreateAI() {
               {draft.spec_id && <Badge variant="secondary" className="ml-2">Spec ID: {draft.spec_id.slice(0, 12)}...</Badge>}
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setStage("input")}>重新生成</Button>
+              <Button variant="outline" onClick={() => setStage("input")} disabled={publishLoading}>重新生成</Button>
               <Button onClick={handlePublish} disabled={!canPublish || publishLoading} className="bg-blue-600 hover:bg-blue-700">
                 {publishLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
                 發布案件
@@ -325,6 +325,18 @@ export default function CreateAI() {
                   <h3 className="text-xl font-bold text-gray-900">{draft.title}</h3>
                 </div>
 
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">截止日期</Label>
+                    <p className="text-base font-bold text-gray-800 mt-1">{draft.deadline}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">需求技能</Label>
+                    <div className="flex flex-wrap gap-1.5 mt-2">{draft.skills.map(s => <Badge key={s} variant="secondary" className="bg-white border-gray-200 text-gray-600 px-2 py-0.5 text-xs font-medium">{s}</Badge>)}</div>
+                  </div>
+                </div>
+
+                {/* 案件描述預覽 */}
                 <div className="space-y-3">
                   <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">描述</Label>
                   <div className="text-base text-gray-800 bg-white p-5 rounded-xl border max-h-[400px] overflow-y-auto whitespace-pre-wrap">
@@ -332,6 +344,7 @@ export default function CreateAI() {
                   </div>
                 </div>
 
+                {/* 里程碑預覽 */}
                 <div className="space-y-4">
                   <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">里程碑</Label>
                   <div className="space-y-3 bg-white/50 p-4 rounded-xl border">
@@ -347,10 +360,13 @@ export default function CreateAI() {
                   </div>
                 </div>
 
-                <Button onClick={handlePublish} disabled={!canPublish || publishLoading} className="w-full h-16 text-xl font-black shadow-xl bg-blue-600 hover:bg-blue-700 rounded-xl">
-                  {publishLoading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : null}
-                  確認發布此案件
-                </Button>
+                <div className="pt-4">
+                  <Button onClick={handlePublish} disabled={!canPublish || publishLoading} className="w-full h-16 text-xl font-black shadow-xl bg-blue-600 hover:bg-blue-700 transition-all hover:scale-[1.02] active:scale-95 rounded-xl">
+                    {publishLoading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : null}
+                    確認發布此案件
+                  </Button>
+                  {!canPublish && !publishLoading && <p className="text-center text-xs text-red-500 font-bold mt-3 animate-pulse">※ 請先修正左側紅字提示部分</p>}
+                </div>
               </CardContent>
             </Card>
           </div>
