@@ -9,16 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Sparkles,
-  ArrowLeft,
-  Wand2,
-  CheckCircle,
-  Plus,
-  Trash2,
-  Save,
+  Sparkles, ArrowLeft, CheckCircle, Plus, Trash2, Loader2,
 } from "lucide-react";
 
-// --- 引入串接 API 的 Hook ---
+import { useSpecGenerate } from "@/hooks/useSpecs";
 import { postProject } from "@/hooks/useProjects";
 
 type MilestoneDraft = {
@@ -36,6 +30,7 @@ type ProjectDraft = {
   deadline: string;
   skills: string[];
   milestones: MilestoneDraft[];
+  spec_id?: string;
 };
 
 const SKILL_SUGGESTIONS = [
@@ -50,6 +45,8 @@ function clampInt(n: number, min: number, max: number) {
 export default function CreateAI() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { generate: generateSpec, loading: specLoading } = useSpecGenerate();
+  const { directPublish, loading: publishLoading } = postProject();
 
   const [goal, setGoal] = useState("");
   const [scope, setScope] = useState("");
@@ -77,34 +74,68 @@ export default function CreateAI() {
     return true;
   }, [draft, totalMilestonePercentage]);
 
-  const generate = () => {
+  // ── 呼叫後端 AI 生成規格 ──────────────────────────────────
+  const generate = async () => {
     if (!goal.trim()) {
       toast({ title: "請先填寫專案目標", variant: "destructive" });
       return;
     }
-    const complexity = clampInt(Math.ceil((goal.length + scope.length) / 80), 1, 5);
-    const budgetBase = 45000;
-    const dt = new Date();
-    dt.setDate(dt.getDate() + 30);
-    const deadline = dt.toISOString().slice(0, 10);
 
-    setDraft({
-      title: goal.length <= 18 ? goal : goal.slice(0, 18) + "…",
-      description: `【專案目標】\n${goal}\n\n【需求範圍】\n${scope}\n\n【交付期待】\n1) 可部署運行的系統\n2) README/部署說明\n3) 基本測試與驗收流程\n`,
-      budget_min: budgetBase,
-      budget_max: budgetBase + 25000,
-      is_open_bidding: false,
-      deadline,
-      skills: ["React", "Node.js", "PostgreSQL"],
-      milestones: [
-        { title: "M1：需求確認與規格", percentage: 15, estimated_days: 5 },
-        { title: "M2：UI/UX & 架構設計", percentage: 20, estimated_days: 7 },
-        { title: "M3：開發與整合", percentage: 45, estimated_days: 14 },
-        { title: "M4：測試與上線", percentage: 20, estimated_days: 7 },
-      ],
-    });
-    setStage("review");
-    toast({ title: "草稿已生成" });
+    try {
+      const description = `【專案目標】\n${goal}\n\n【需求範圍】\n${scope}`;
+      const data = await generateSpec({
+        description,
+        tech_stack: ["React", "Node.js", "PostgreSQL"],
+      });
+
+      const specJson = data.spec_json || {};
+      const stories = specJson.user_stories || [];
+      const totalHours = specJson.total_estimated_hours || 80;
+      const budgetRange = specJson.suggested_budget_range || {};
+
+      // 從 AI 結果建立里程碑
+      const milestones: MilestoneDraft[] = stories.length > 0
+        ? stories.map((s: any, i: number) => ({
+            title: s.title || `階段 ${i + 1}`,
+            percentage: Math.round((s.estimated_hours / totalHours) * 100),
+            estimated_days: Math.ceil(s.estimated_hours / 8) * 2,
+          }))
+        : [
+            { title: "M1：需求確認", percentage: 15, estimated_days: 5 },
+            { title: "M2：開發", percentage: 65, estimated_days: 14 },
+            { title: "M3：測試上線", percentage: 20, estimated_days: 7 },
+          ];
+
+      // 修正百分比總和為 100
+      const total = milestones.reduce((s: number, m: MilestoneDraft) => s + m.percentage, 0);
+      if (total !== 100 && milestones.length > 0) {
+        milestones[milestones.length - 1].percentage += 100 - total;
+      }
+
+      const dt = new Date();
+      dt.setDate(dt.getDate() + 30);
+
+      setDraft({
+        title: goal.length <= 18 ? goal : goal.slice(0, 18) + "…",
+        description: `${description}\n\n【交付期待】\n1) 可部署運行的系統\n2) README/部署說明\n3) 基本測試與驗收流程`,
+        budget_min: budgetRange.min ? Math.round(budgetRange.min * 31) : 45000,
+        budget_max: budgetRange.max ? Math.round(budgetRange.max * 31) : 70000,
+        is_open_bidding: false,
+        deadline: dt.toISOString().slice(0, 10),
+        skills: specJson.tech_recommendations?.slice(0, 5) || ["React", "Node.js", "PostgreSQL"],
+        milestones,
+        spec_id: data.id,
+      });
+
+      setStage("review");
+      toast({ title: "AI 草稿已生成" });
+    } catch (err: any) {
+      toast({
+        title: "AI 生成失敗",
+        description: err.response?.data?.error?.message || err.message,
+        variant: "destructive",
+      });
+    }
   };
 
   const updateDraft = <K extends keyof ProjectDraft>(key: K, value: ProjectDraft[K]) => {
@@ -126,11 +157,28 @@ export default function CreateAI() {
     updateDraft("skills", next);
   };
 
-  const handlePublish = () => {
-    toast({ title: "案件發布成功！" });
-    navigate("/projects/mine");
+  // ── 發布案件 → 呼叫後端 ───────────────────────────────────
+  const handlePublish = async () => {
+    if (!draft) return;
+    try {
+      await directPublish({
+        title: draft.title,
+        description: draft.description,
+        budget_min: draft.budget_min,
+        budget_max: draft.budget_max,
+        estimated_end_date: draft.deadline,
+        project_type: "web_development",
+      });
+      toast({ title: "案件發布成功！" });
+      navigate("/projects/mine");
+    } catch (err: any) {
+      toast({
+        title: "發布失敗",
+        description: err.response?.data?.detail || err.message,
+        variant: "destructive",
+      });
+    }
   };
-
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -154,20 +202,41 @@ export default function CreateAI() {
               <Input value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="例如：開發一個電商後台系統" />
               <Label>需求範圍 *</Label>
               <Textarea value={scope} onChange={(e) => setScope(e.target.value)} rows={8} placeholder="描述具體功能需求..." />
-              <Button onClick={generate} className="w-full">生成草稿</Button>
+              <Button onClick={generate} className="w-full" disabled={specLoading}>
+                {specLoading ? (
+                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" />AI 生成中...</>
+                ) : (
+                  "生成草稿"
+                )}
+              </Button>
             </CardContent>
           </Card>
-          <Card><CardContent className="flex items-center justify-center h-64 text-gray-400">尚未生成草稿</CardContent></Card>
+          <Card>
+            <CardContent className="flex items-center justify-center h-64 text-gray-400">
+              {specLoading ? (
+                <div className="text-center space-y-3">
+                  <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary-600" />
+                  <p>AI 正在分析需求並生成規格書...</p>
+                </div>
+              ) : (
+                "尚未生成草稿"
+              )}
+            </CardContent>
+          </Card>
         </div>
       ) : draft && (
         <div className="space-y-6">
           <div className="flex justify-between items-center bg-green-50/50 p-4 rounded-lg border border-green-100">
             <div className="flex items-center gap-2 text-sm text-green-700 font-medium">
               <CheckCircle className="w-5 h-5" /> 草稿已生成：您可以直接調整細節
+              {draft.spec_id && <Badge variant="secondary" className="ml-2">Spec ID: {draft.spec_id.slice(0, 12)}...</Badge>}
             </div>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setStage("input")}>重新生成</Button>
-              <Button onClick={handlePublish} disabled={!canPublish} className="bg-blue-600 hover:bg-blue-700">發布案件</Button>
+              <Button onClick={handlePublish} disabled={!canPublish || publishLoading} className="bg-blue-600 hover:bg-blue-700">
+                {publishLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+                發布案件
+              </Button>
             </div>
           </div>
 
@@ -201,7 +270,7 @@ export default function CreateAI() {
                     <Checkbox id="openBidding" checked={draft.is_open_bidding} onCheckedChange={(checked) => updateDraft("is_open_bidding", checked as boolean)} />
                     <div className="grid gap-1.5 leading-none">
                       <Label htmlFor="openBidding" className="text-sm font-bold text-blue-900 cursor-pointer">開放報價 (建議)</Label>
-                      <p className="text-xs text-blue-600">允許接案者根據專業評估提出報價，預算區間僅供參考。</p>
+                      <p className="text-xs text-blue-600">允許接案者根據專業評估提出報價</p>
                     </div>
                   </div>
                 </div>
@@ -223,12 +292,12 @@ export default function CreateAI() {
                 <div className="space-y-4 pt-2">
                   <div className="flex items-center justify-between">
                     <Label className="font-bold text-gray-700">里程碑規劃 *</Label>
-                    <Button variant="outline" size="sm" onClick={() => updateDraft("milestones", [...draft.milestones, { title: "新階段", percentage: 0, estimated_days: 7 }])}><Plus className="w-4 h-4 mr-1" />新增階段</Button>
+                    <Button variant="outline" size="sm" onClick={() => updateDraft("milestones", [...draft.milestones, { title: "新階段", percentage: 0, estimated_days: 7 }])}><Plus className="w-4 h-4 mr-1" />新增</Button>
                   </div>
                   {draft.milestones.map((m, idx) => (
                     <div key={idx} className="p-4 rounded-lg bg-gray-50 space-y-3 border border-gray-100">
                       <div className="flex items-center justify-between gap-2">
-                        <Input value={m.title} onChange={(e) => updateMilestone(idx, { title: e.target.value })} className="bg-white border-gray-200" />
+                        <Input value={m.title} onChange={(e) => updateMilestone(idx, { title: e.target.value })} className="bg-white" />
                         <Button variant="ghost" size="icon" onClick={() => updateDraft("milestones", draft.milestones.filter((_, i) => i !== idx))}><Trash2 className="w-4 h-4 text-gray-400 hover:text-red-500" /></Button>
                       </div>
                       <div className="grid grid-cols-2 gap-4">
@@ -239,69 +308,49 @@ export default function CreateAI() {
                   ))}
                   <div className="flex justify-between items-center text-sm">
                     <span className="font-medium text-gray-500">比例總和：<span className={totalMilestonePercentage === 100 ? "text-green-600 font-bold" : "text-red-600 font-bold"}>{totalMilestonePercentage}%</span></span>
-                    <p className="text-[11px] text-gray-400 italic">必須等於 100% 才能發布</p>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* 右側：發布預覽 */}
+            {/* 右側：預覽 */}
             <Card className="bg-gray-50/30 border-gray-200 sticky top-4 h-fit shadow-md">
-              <CardHeader className="pb-4 border-b border-gray-100 bg-white/50 rounded-t-xl"><CardTitle className="text-lg font-bold text-gray-800">發布預覽</CardTitle></CardHeader>
+              <CardHeader className="pb-4 border-b border-gray-100 bg-white/50 rounded-t-xl"><CardTitle className="text-lg font-bold">發布預覽</CardTitle></CardHeader>
               <CardContent className="p-6 space-y-8">
-                {/* 預算與標題 */}
                 <div className="space-y-3">
-                  <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">預算與報價</Label>
-                  <div className="flex items-center gap-3">
-                    <p className="text-2xl font-black text-blue-600">
-                      {draft.budget_min && draft.budget_max ? `NT$ ${draft.budget_min.toLocaleString()} ~ ${draft.budget_max.toLocaleString()}` : "面議"}
-                    </p>
-                    {draft.is_open_bidding && <Badge className="bg-blue-600 text-white border-none px-2 py-0.5 text-[10px] font-bold">開放報價</Badge>}
-                  </div>
-                  <h3 className="text-xl font-bold text-gray-900 leading-tight">{draft.title}</h3>
+                  <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">預算</Label>
+                  <p className="text-2xl font-black text-blue-600">
+                    {draft.budget_min && draft.budget_max ? `NT$ ${draft.budget_min.toLocaleString()} ~ ${draft.budget_max.toLocaleString()}` : "面議"}
+                  </p>
+                  <h3 className="text-xl font-bold text-gray-900">{draft.title}</h3>
                 </div>
 
-                <div className="grid grid-cols-2 gap-6">
-                  <div>
-                    <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">截止日期</Label>
-                    <p className="text-base font-bold text-gray-800 mt-1">{draft.deadline}</p>
-                  </div>
-                  <div>
-                    <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">需求技能</Label>
-                    <div className="flex flex-wrap gap-1.5 mt-2">{draft.skills.map(s => <Badge key={s} variant="secondary" className="bg-white border-gray-200 text-gray-600 px-2 py-0.5 text-xs font-medium">{s}</Badge>)}</div>
-                  </div>
-                </div>
-
-                {/* 案件描述預覽 - 優化長度邏輯 */}
                 <div className="space-y-3">
-                  <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">案件詳細描述</Label>
-                  <div className="mt-1 text-base text-gray-800 bg-white p-5 rounded-xl border border-gray-200 min-h-[250px] max-h-[800px] overflow-y-auto whitespace-pre-wrap leading-relaxed shadow-inner">
-                    {draft.description || <span className="text-gray-300 italic">尚未輸入描述內容...</span>}
+                  <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">描述</Label>
+                  <div className="text-base text-gray-800 bg-white p-5 rounded-xl border max-h-[400px] overflow-y-auto whitespace-pre-wrap">
+                    {draft.description}
                   </div>
                 </div>
 
-                {/* 里程碑預覽 - 字體調大且統一大小 */}
                 <div className="space-y-4">
-                  <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">里程碑規劃</Label>
-                  <div className="space-y-3 bg-white/50 p-4 rounded-xl border border-gray-100">
+                  <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">里程碑</Label>
+                  <div className="space-y-3 bg-white/50 p-4 rounded-xl border">
                     {draft.milestones.map((m, i) => (
-                      <div key={i} className="flex justify-between items-center border-b border-gray-100 last:border-0 pb-3 last:pb-0">
+                      <div key={i} className="flex justify-between items-center border-b last:border-0 pb-3 last:pb-0">
                         <span className="font-bold text-gray-700 text-sm">{m.title}</span>
                         <div className="text-right">
-                          <span className="text-blue-600 font-bold text-sm block">{m.percentage}%</span>
-                          <span className="text-gray-400 text-[11px] font-mono">{m.estimated_days} 天</span>
+                          <span className="text-blue-600 font-bold text-sm">{m.percentage}%</span>
+                          <span className="text-gray-400 text-[11px] ml-2">{m.estimated_days}天</span>
                         </div>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="pt-4">
-                  <Button onClick={handlePublish} disabled={!canPublish} className="w-full h-16 text-xl font-black shadow-xl bg-blue-600 hover:bg-blue-700 transition-all hover:scale-[1.02] active:scale-95 rounded-xl">
-                    確認發布此案件
-                  </Button>
-                  {!canPublish && <p className="text-center text-xs text-red-500 font-bold mt-3 animate-pulse">※ 請先修正左側紅字提示部分</p>}
-                </div>
+                <Button onClick={handlePublish} disabled={!canPublish || publishLoading} className="w-full h-16 text-xl font-black shadow-xl bg-blue-600 hover:bg-blue-700 rounded-xl">
+                  {publishLoading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : null}
+                  確認發布此案件
+                </Button>
               </CardContent>
             </Card>
           </div>
