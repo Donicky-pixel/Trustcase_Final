@@ -41,10 +41,15 @@ def _db() -> bool:
 # ── 入金 (Fund) ──────────────────────────────────────────────
 
 async def create_checkout(milestone_id: str, user_id: str, amount: float) -> dict:
+    # 防止重複入金
+    existing = await get_by_milestone(milestone_id)
+    if existing and existing["status"] in ("pending", "funded"):
+        raise StateConflictError(f"Milestone already has an escrow in '{existing['status']}' status")
+
     session_id = f"cs_mock_{uuid.uuid4().hex[:8]}"
-    int_amount = int(amount)
-    platform_fee = round(int_amount * PLATFORM_FEE_RATE, 2)
-    freelancer_payout = round(int_amount - platform_fee, 2)
+    int_amount = round(amount)
+    platform_fee = round(int_amount * PLATFORM_FEE_RATE)
+    freelancer_payout = int_amount - platform_fee
 
     if _db():
         row = {

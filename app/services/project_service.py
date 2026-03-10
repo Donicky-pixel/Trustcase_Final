@@ -225,9 +225,9 @@ class ProjectService:
         if not is_valid_transition(current_enum, new_status):
             allowed = TRANSITION_MAP.get(current_enum, [])
             allowed_values = [s.value for s in allowed]
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid transition from {current_status} to {new_status.value}. Allowed: {allowed_values}",
+            from core.errors import StateConflictError
+            raise StateConflictError(
+                f"Invalid transition from {current_status} to {new_status.value}. Allowed: {allowed_values}"
             )
 
         response = (

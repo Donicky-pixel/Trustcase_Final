@@ -30,7 +30,9 @@ async def get_quotes(
     current_user: dict = Depends(require_client)
 ):
     """案主取得專案底下的所有報價 (P1)"""
-    # 這裡可以額外檢查 project_id 是否為該 client 的專案，為了簡單先省略
+    project = await project_service.get_project(project_id)
+    if project["client_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Only the project owner can view quotes")
     quotes = await quote_service.get_project_quotes(project_id)
     return quotes
 
@@ -73,10 +75,15 @@ async def update_quote_status(
     """
     案主更新報價狀態 (Shortlist, Reject, Accept, 等)
     """
+    project = await project_service.get_project(project_id)
+    if project["client_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Only the project owner can update quote status")
     updated_quote = await quote_service.update_quote_status(quote_id, data.status, data.feedback)
     
     if data.status == QuoteStatus.SHORTLISTED:
-        await project_service.update_status(project_id, ProjectStatus.NEGOTIATING)
+        current_project = await project_service.get_project(project_id)
+        if current_project["status"] != ProjectStatus.NEGOTIATING.value:
+            await project_service.update_status(project_id, ProjectStatus.NEGOTIATING)
     elif data.status == QuoteStatus.ACCEPTED:
         # 紀錄接受的報價於 project，同時寫入金額與接案者
         update_fields: dict = {"accepted_quote_id": quote_id}
@@ -84,10 +91,16 @@ async def update_quote_status(
             update_fields["total_amount"] = float(updated_quote["full_project_amount"])
         if updated_quote.get("freelancer_id"):
             update_fields["freelancer_id"] = updated_quote["freelancer_id"]
+        # 合併狀態更新為一次呼叫（原子性）
+        update_fields["status"] = ProjectStatus.ACTIVE.value
         await project_service.update_project(project_id, update_fields)
-        # 狀態推進到 ACTIVE
-        await project_service.update_status(project_id, ProjectStatus.ACTIVE)
-        
+
+        # 自動拒絕其他報價
+        all_quotes = await quote_service.get_project_quotes(project_id)
+        for q in all_quotes:
+            if q["id"] != quote_id and q["status"] not in ("accepted", "rejected", "withdrawn"):
+                await quote_service.update_quote_status(q["id"], QuoteStatus.REJECTED, "另一報價已被接受")
+
     return updated_quote
 
 @api_router_quotes.post("/projects/{project_id}/quotes/{quote_id}/withdraw", response_model=QuoteResponse)

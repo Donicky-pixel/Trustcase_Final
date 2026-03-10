@@ -45,6 +45,11 @@ def freelancer_user():
 
 
 @pytest.fixture
+def freelancer_user_2():
+    return {"id": "user_freelancer_002", "role": "freelancer"}
+
+
+@pytest.fixture
 def sample_project():
     return {
         "id": "proj_test_001",

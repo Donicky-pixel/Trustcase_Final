@@ -173,7 +173,7 @@ class TestFile:
         )
 
         assert "id" in result
-        assert result["file_name"] == "readme.pdf"
+        assert result["filename"] == "readme.pdf"
         assert result["file_size"] == len(content)
 
         assert len(result["sha256"]) == 64  # SHA-256 hex digest

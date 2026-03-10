@@ -64,6 +64,10 @@ async def generate(project_id: str, user_id: str, terms: Optional[dict] = None) 
             .eq("project_id", project_id).eq("status", "active").execute()
         if existing.data:
             raise StateConflictError("An active contract already exists for this project")
+    else:
+        for c in _contracts.values():
+            if c["project_id"] == project_id and c["status"] == "active":
+                raise StateConflictError("An active contract already exists for this project")
 
     contract_terms = terms or {
         "scope": "As defined in the project specification",
@@ -75,11 +79,12 @@ async def generate(project_id: str, user_id: str, terms: Optional[dict] = None) 
     content_md = json.dumps(contract_terms, sort_keys=True, ensure_ascii=False, indent=2)
 
     if _db():
-        # final_doc_hash is auto-computed by trigger trg_contracts_auto_hash
+        content_hash = f"sha256:{hashlib.sha256(content_md.encode()).hexdigest()}"
         row = {
             "project_id": project_id,
             "title": f"TrustCase 專案合約 - {project.get('title', project_id)}",
             "content_md": content_md,
+            "final_doc_hash": content_hash,
             "version": 1,
             "status": "draft",
         }

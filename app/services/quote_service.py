@@ -20,6 +20,11 @@ class QuoteService:
 
     async def submit_quote(self, project_id: str, freelancer_id: str, data_dict: Dict[str, Any]) -> Dict[str, Any]:
         """提交報價"""
+        # 0. 檢查專案狀態
+        project = supabase.table("projects").select("status").eq("id", project_id).execute()
+        if not project.data or project.data[0]["status"] not in ("published", "negotiating"):
+            raise HTTPException(status_code=400, detail="只能對已發布的專案投標")
+
         # 1. 檢查是否已經有未撤回/未拒絕的報價
         existing_quote = await self.get_my_quote(project_id, freelancer_id)
         if existing_quote and existing_quote.get("status") not in [QuoteStatus.REJECTED.value, QuoteStatus.WITHDRAWN.value]:

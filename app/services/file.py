@@ -18,8 +18,11 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional
 
-import boto3
-from botocore.exceptions import ClientError
+try:
+    import boto3
+    from botocore.exceptions import ClientError
+except ImportError:
+    boto3 = None
 
 from core.config import get_settings
 from core.database import supabase, is_connected
@@ -217,13 +220,15 @@ async def get_by_id(file_id: str) -> Optional[dict]:
             pass
     record = _store.get(file_id)
     if record:
-        # Normalize keys to match upload() return schema
         return {
             "id": record["id"],
-            "file_url": record.get("file_url"),
-            "file_name": record.get("file_name", record.get("filename")),
+            "file_url": record.get("file_url", f"https://storage.trustcase.io/{record.get('storage_path', '')}"),
+            "filename": record.get("filename"),
+            "file_name": record.get("filename"),
             "file_size": record.get("file_size"),
             "sha256": record.get("sha256"),
+            "mime_type": record.get("mime_type"),
+            "storage_path": record.get("storage_path"),
             "uploaded_at": record.get("uploaded_at", record.get("created_at")),
         }
     return None

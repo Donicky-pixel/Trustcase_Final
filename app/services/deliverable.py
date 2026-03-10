@@ -22,7 +22,11 @@ from core.database import supabase, is_connected
 from core.config import get_settings
 from core.errors import NotFoundError, ApiError
 from services import audit
-import boto3
+
+try:
+    import boto3
+except ImportError:
+    boto3 = None
 
 logger = logging.getLogger(__name__)
 
@@ -48,47 +52,65 @@ def _db() -> bool:
 async def submit(
     milestone_id: str,
     user_id: str,
-    file_content: bytes,
-    file_name: str,
-    mime_type: str,
+    attachment_id: str = "",
     description: str = "",
+    file_content: bytes = b"",
+    file_name: str = "",
+    mime_type: str = "",
 ) -> dict:
-    if len(file_content) > MAX_FILE_SIZE:
-        raise ApiError(400, "validation_error", "file_too_large",
-                       f"檔案大小超過上限 50MB")
-
-    if mime_type not in ALLOWED_TYPES:
-        raise ApiError(400, "validation_error", "invalid_file_type",
-                       f"不支援的檔案類型: {mime_type}")
-
-    # SHA-256 (64-char hex, no prefix — EVA schema constraint)
-    sha256_hash = hashlib.sha256(file_content).hexdigest()
-    storage_path = f"deliverables/{milestone_id}/{uuid.uuid4().hex[:8]}_{file_name}"
+    """
+    Submit a deliverable.
+    - attachment_id 模式：先上傳到 file service 再用 attachment_id 建立 deliverable
+    - file_content 模式（legacy）：直接傳 bytes
+    """
+    # ── attachment_id 模式 ─────────────────────────────────────
+    if attachment_id:
+        from services import file as file_svc
+        att = await file_svc.get_by_id(attachment_id)
+        if not att:
+            raise NotFoundError("Attachment")
+        file_name = att.get("filename") or att.get("file_name", "")
+        file_size = att.get("file_size", 0)
+        sha256_hash = att.get("sha256", "")
+        mime_type = att.get("mime_type", "application/octet-stream")
+        storage_path = att.get("storage_path", "")
+    else:
+        # ── legacy bytes 模式 ─────────────────────────────────
+        if not file_content:
+            raise ApiError(400, "validation_error", "missing_content",
+                           "attachment_id 或 file_content 必須提供其一")
+        if len(file_content) > MAX_FILE_SIZE:
+            raise ApiError(400, "validation_error", "file_too_large",
+                           f"檔案大小超過上限 50MB")
+        if mime_type not in ALLOWED_TYPES:
+            raise ApiError(400, "validation_error", "invalid_file_type",
+                           f"不支援的檔案類型: {mime_type}")
+        sha256_hash = hashlib.sha256(file_content).hexdigest()
+        file_size = len(file_content)
+        storage_path = f"deliverables/{milestone_id}/{uuid.uuid4().hex[:8]}_{file_name}"
 
     if _db():
-        # 1. Create attachment record
-        attachment_row = {
-            "attachable_type": "deliverable",
-            "attachable_id": milestone_id,
-            "uploaded_by": user_id,
-            "filename": file_name,
-            "original_filename": file_name,
-            "file_size": len(file_content),
-            "mime_type": mime_type,
-            "storage_path": storage_path,
-            "storage_provider": "s3",
-            "sha256": sha256_hash,
-            "virus_scanned": False,
-        }
-        att_resp = supabase.table("attachments").insert(attachment_row).execute()
-        attachment_id = att_resp.data[0]["id"] if att_resp.data else None
+        if not attachment_id:
+            att_row = {
+                "attachable_type": "deliverable",
+                "attachable_id": milestone_id,
+                "uploaded_by": user_id,
+                "filename": file_name,
+                "original_filename": file_name,
+                "file_size": file_size,
+                "mime_type": mime_type,
+                "storage_path": storage_path,
+                "storage_provider": "s3",
+                "sha256": sha256_hash,
+                "virus_scanned": False,
+            }
+            att_resp = supabase.table("attachments").insert(att_row).execute()
+            attachment_id = att_resp.data[0]["id"] if att_resp.data else None
 
-        # 2. Get next version
         existing = supabase.table("deliverables").select("version") \
             .eq("milestone_id", milestone_id).execute()
         next_version = max([d["version"] for d in (existing.data or [])], default=0) + 1
 
-        # 3. Create deliverable record (is_latest set by trigger)
         dlv_row = {
             "milestone_id": milestone_id,
             "submitted_by": user_id,
@@ -96,7 +118,7 @@ async def submit(
             "type": mime_type,
             "url": storage_path,
             "filename": file_name,
-            "file_size": len(file_content),
+            "file_size": file_size,
             "description": description,
             "attachment_id": attachment_id,
         }
@@ -105,14 +127,14 @@ async def submit(
 
         logger.info(f"[Deliverable] ✅ {delivery_id} v{next_version} in DB (sha256: {sha256_hash[:16]}...)")
     else:
-        # in-memory fallback（DB 不通 or attachment 只在 in-memory file store）
         delivery_id = _gen_id("dlv")
         record = {
             "id": delivery_id,
             "milestone_id": milestone_id,
             "submitted_by": user_id,
+            "attachment_id": attachment_id,
             "file_name": file_name,
-            "file_size": len(file_content),
+            "file_size": file_size,
             "mime_type": mime_type,
             "storage_path": storage_path,
             "sha256": sha256_hash,
@@ -126,7 +148,7 @@ async def submit(
         "delivery_id": delivery_id,
         "milestone_id": milestone_id,
         "file_name": file_name,
-        "file_size": len(file_content),
+        "file_size": file_size,
         "sha256": sha256_hash,
         "mime_type": mime_type,
     })
@@ -134,11 +156,12 @@ async def submit(
     return {
         "id": delivery_id,
         "milestone_id": milestone_id,
+        "attachment_id": attachment_id,
         "status": "submitted",
         "delivery": {
             "storage_path": storage_path,
             "file_name": file_name,
-            "file_size": len(file_content),
+            "file_size": file_size,
             "sha256": sha256_hash,
         },
         "submitted_at": _now(),

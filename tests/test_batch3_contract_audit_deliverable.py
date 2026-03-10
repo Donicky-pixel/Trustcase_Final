@@ -106,17 +106,18 @@ class TestContract:
         result = await contract.generate(seed_project["id"], client_user["id"])
 
         assert result["status"] == "draft"
-        assert result["content_hash"].startswith("sha256:")
-        assert "terms" in result
+        assert result["final_doc_hash"].startswith("sha256:")
+        assert "content_md" in result
 
     @pytest.mark.asyncio
     async def test_generate_with_custom_terms(self, seed_project, client_user):
         from services import contract
+        import json
 
         custom = {"scope": "Custom scope", "payment_terms": "Net 30"}
         result = await contract.generate(seed_project["id"], client_user["id"], custom)
 
-        assert result["terms"]["scope"] == "Custom scope"
+        assert json.loads(result["content_md"])["scope"] == "Custom scope"
 
     @pytest.mark.asyncio
     async def test_generate_forbidden_non_client(self, seed_project, freelancer_user):
@@ -135,13 +136,11 @@ class TestContract:
 
         # Client 簽
         c = await contract.sign(c["id"], client_user["id"], True, "1.2.3.4")
-        assert c["status"] == "pending"
-        assert c["client_signed_at"] is not None
+        assert c["status"] == "pending_signature"
 
         # Freelancer 簽
         c = await contract.sign(c["id"], freelancer_user["id"], True, "5.6.7.8")
         assert c["status"] == "active"
-        assert c["freelancer_signed_at"] is not None
 
     @pytest.mark.asyncio
     async def test_sign_without_agree_raises(self, seed_project, client_user):

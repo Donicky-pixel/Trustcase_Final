@@ -12,28 +12,6 @@ from services import deliverable as dlv_svc
 router = APIRouter()
 
 
-@router.post("/milestones/{milestone_id}/submit", status_code=200)
-async def submit_delivery(
-    milestone_id: str,
-    attachment_id: str = Form(...),
-    description: str = Form(""),
-    current_user: dict = Depends(get_current_user),
-):
-    """
-    接案者提交交付物（需先呼叫 POST /files/upload 取得 attachment_id）
-
-    - 從 attachments 表讀取 url/filename/file_size
-    - 寫入 deliverables 表
-    - 里程碑狀態變為 submitted
-    """
-    return await dlv_svc.submit(
-        milestone_id=milestone_id,
-        user_id=current_user["id"],
-        attachment_id=attachment_id,
-        description=description,
-    )
-
-
 @router.get("/deliverables/{delivery_id}")
 async def get_delivery(delivery_id: str, current_user: dict = Depends(get_current_user)):
     result = await dlv_svc.get_by_id(delivery_id)

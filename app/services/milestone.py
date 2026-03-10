@@ -90,6 +90,9 @@ async def create(project_id: str, user_id: str, data: dict) -> dict:
     if not data.get("title"):
         raise MissingParameterError("title")
 
+    if data.get("amount") is not None and data["amount"] < 0:
+        raise ValidationError("Milestone amount must be >= 0", "amount")
+
     project = await _get_project(project_id)
     _assert_participant(project, user_id)
 
@@ -99,6 +102,7 @@ async def create(project_id: str, user_id: str, data: dict) -> dict:
         max_seq = existing.data[0]["seq"] if existing.data else 0
         next_seq = max_seq + 1
 
+        checklist_items = [{"item": item, "checked": False} for item in data.get("checklist", [])]
         row = {
             "project_id": project_id,
             "seq": next_seq,
@@ -111,7 +115,12 @@ async def create(project_id: str, user_id: str, data: dict) -> dict:
             "timeout_days": data.get("timeout_days", data.get("estimated_days")),
         }
 
-        resp = supabase.table("milestones").insert(row).execute()
+        # checklist 欄位可能尚未建立，先嘗試包含再 fallback
+        try:
+            row_with_cl = {**row, "checklist": checklist_items}
+            resp = supabase.table("milestones").insert(row_with_cl).execute()
+        except Exception:
+            resp = supabase.table("milestones").insert(row).execute()
         if not resp.data:
             raise BusinessRuleError("db_error", "Failed to create milestone")
         ms = resp.data[0]
@@ -260,6 +269,8 @@ async def fund_milestone(milestone_id: str, user_id: str) -> dict:
     ms = await _get_milestone(milestone_id)
     project = await _get_project(ms["project_id"])
 
+    if project.get("status") in ("completed", "cancelled"):
+        raise StateConflictError("Cannot operate on milestones of a completed/cancelled project")
     if project.get("client_id") != user_id:
         raise ForbiddenError("Only the project client can fund milestones")
     if ms["status"] != "pending":
@@ -321,9 +332,11 @@ async def submit_delivery(milestone_id: str, user_id: str, data: dict) -> dict:
     ms = await _get_milestone(milestone_id)
     project = await _get_project(ms["project_id"])
 
+    if project.get("status") in ("completed", "cancelled"):
+        raise StateConflictError("Cannot operate on milestones of a completed/cancelled project")
     if project.get("freelancer_id") != user_id:
         raise ForbiddenError("Only the freelancer can submit deliveries")
-    if ms["status"] != "funded":
+    if ms["status"] not in ("funded", "revision_requested"):
         raise StateConflictError(f"Cannot submit delivery in '{ms['status']}' status")
 
     if _db():
@@ -377,15 +390,18 @@ async def update_checklist(milestone_id: str, user_id: str, item_index: int, che
     if ms["status"] != "submitted":
         raise StateConflictError(f"Cannot update checklist in '{ms['status']}' status")
 
-    # Note: acceptance_criteria table exists in EVA schema for DB mode
-    # For now, checklist is in-memory (Phase 2: migrate to acceptance_criteria)
-    checklist = ms.get("checklist", [])
+    checklist = ms.get("checklist") or []
     if item_index < 0 or item_index >= len(checklist):
         raise ValidationError(f"Invalid checklist index: {item_index}", "item_index")
 
     checklist[item_index]["checked"] = checked
     status_light = _compute_status_light(checklist)
-    ms["updated_at"] = _now()
+
+    if _db():
+        supabase.table("milestones").update({"checklist": checklist}) \
+            .eq("id", milestone_id).execute()
+    else:
+        ms["updated_at"] = _now()
 
     await audit.log_action(ms["project_id"], user_id, "checklist_updated", {
         "milestone_id": milestone_id,
@@ -394,7 +410,7 @@ async def update_checklist(milestone_id: str, user_id: str, item_index: int, che
         "status_light": status_light,
     })
 
-    return {**ms, "status_light": status_light}
+    return {**ms, "checklist": checklist, "status_light": status_light}
 
 
 # ── 驗收 (Approve → accepted in DB) ─────────────────────────
@@ -403,6 +419,8 @@ async def approve_milestone(milestone_id: str, user_id: str) -> dict:
     ms = await _get_milestone(milestone_id)
     project = await _get_project(ms["project_id"])
 
+    if project.get("status") in ("completed", "cancelled"):
+        raise StateConflictError("Cannot operate on milestones of a completed/cancelled project")
     if project.get("client_id") != user_id:
         raise ForbiddenError("Only the project client can approve milestones")
     if ms["status"] != "submitted":
@@ -422,6 +440,12 @@ async def approve_milestone(milestone_id: str, user_id: str) -> dict:
 
     # DB enum: "accepted" (not "approved")
     ms = await _update_status(milestone_id, "accepted", {"accepted_at": _now()} if _db() else None)
+
+    # 連動 escrow release
+    from services import escrow
+    escrow_record = await escrow.get_by_milestone(milestone_id)
+    if escrow_record and escrow_record["status"] == "funded":
+        await escrow.release(escrow_record["id"], user_id)
 
     await audit.log_action(ms["project_id"], user_id, "milestone_approved", {
         "milestone_id": milestone_id,
@@ -443,8 +467,14 @@ async def request_revision(milestone_id: str, user_id: str, reason: str) -> dict
         raise StateConflictError(f"Cannot request revision in '{ms['status']}' status")
 
     extra = {"submitted_at": None}
+    # Reset checklist in both modes
+    checklist = ms.get("checklist") or []
+    for item in checklist:
+        item["checked"] = False
+
     if _db():
         extra["revision_count"] = (ms.get("revision_count", 0) or 0) + 1
+        extra["checklist"] = checklist
 
     # DB enum: "revision_requested"
     ms = await _update_status(milestone_id, "revision_requested", extra)
@@ -452,8 +482,6 @@ async def request_revision(milestone_id: str, user_id: str, reason: str) -> dict
     if not _db():
         ms["delivery"] = None
         ms["revision_count"] = ms.get("revision_count", 0) + 1
-        for item in ms.get("checklist", []):
-            item["checked"] = False
 
     await audit.log_action(ms["project_id"], user_id, "milestone_revision_requested", {
         "milestone_id": milestone_id,

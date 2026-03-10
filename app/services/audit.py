@@ -209,8 +209,8 @@ async def verify_integrity(log_id: str) -> dict:
             from core.errors import NotFoundError
             raise NotFoundError("Audit log")
 
-    stored_hash = log["curr_hash"]
-    calculated_hash = _compute_hash(log["details"])
+    stored_hash = log.get("payload_hash") or log.get("curr_hash", "")
+    calculated_hash = _compute_hash(log.get("payload") or log.get("details", {}))
 
     return {
         "log_id": log_id,

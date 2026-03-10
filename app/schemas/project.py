@@ -1,5 +1,5 @@
 from typing import List, Optional, Literal, Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from datetime import date, datetime
 import uuid
 
@@ -30,7 +30,7 @@ class ProjectCreateRequest(BaseModel):
     title: str = Field(..., min_length=1, description="專案標題為必填")
     description: Optional[str] = None
     project_type: Optional[ProjectType] = None
-    status: Optional[ProjectStatusLiteral] = "draft"
+    status: Literal["draft"] = "draft"
 
     budget_type: Optional[BudgetType] = "fixed"
     budget_min: Optional[float] = Field(default=None, ge=0)
@@ -51,6 +51,13 @@ class ProjectCreateRequest(BaseModel):
 
     skills: Optional[List[str]] = Field(default=None, description="技能名稱列表")
     milestones: Optional[List[dict]] = Field(default=None, description="里程碑列表")
+
+    @model_validator(mode="after")
+    def validate_budget(self):
+        if self.budget_min is not None and self.budget_max is not None:
+            if self.budget_min > self.budget_max:
+                raise ValueError("budget_min 不可大於 budget_max")
+        return self
 
 
 class ProjectUpdateRequest(BaseModel):
@@ -81,6 +88,13 @@ class ProjectUpdateRequest(BaseModel):
 
     start_date: Optional[date] = None
     estimated_end_date: Optional[date] = None
+
+    @model_validator(mode="after")
+    def validate_budget(self):
+        if self.budget_min is not None and self.budget_max is not None:
+            if self.budget_min > self.budget_max:
+                raise ValueError("budget_min 不可大於 budget_max")
+        return self
 
 
 class BidCreateRequest(BaseModel):

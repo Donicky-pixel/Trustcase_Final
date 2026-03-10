@@ -5,7 +5,6 @@ from schemas.project import (
     ProjectUpdateRequest,
     ProjectResponse,
     PaginatedProjectResponse,
-    BidCreateRequest,
     ProjectAssignRequest,
     ProjectCompleteRequest,
 )
@@ -130,6 +129,9 @@ async def update_project(
     """
     更新專案（可用於繼續編輯草稿） (P0)
     """
+    project = await project_service.get_project(project_id)
+    if project["client_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Only the project owner can perform this action")
     update_dict = data.dict(exclude_unset=True)
     updated = await project_service.update_project(project_id, update_dict)
     return updated
@@ -142,6 +144,9 @@ async def delete_project(
     """
     刪除專案（僅草稿） (P0)
     """
+    project = await project_service.get_project(project_id)
+    if project["client_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Only the project owner can perform this action")
     await project_service.delete_draft(project_id)
     return {"status": "success", "message": f"Draft {project_id} deleted."}
 
@@ -158,6 +163,9 @@ async def publish_project(
     """
     發布專案 (Draft -> Published) (P0)
     """
+    project = await project_service.get_project(project_id)
+    if project["client_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Only the project owner can perform this action")
     updated = await project_service.update_status(project_id, ProjectStatus.PUBLISHED)
     return updated
 
@@ -171,6 +179,9 @@ async def close_project(
     """
     關閉專案 (Any -> Cancelled) (P1)
     """
+    project = await project_service.get_project(project_id)
+    if project["client_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Only the project owner can perform this action")
     updated = await project_service.update_status(project_id, ProjectStatus.CANCELLED)
     return updated
 
@@ -187,5 +198,8 @@ async def complete_project(
     完成專案 (Active -> Completed) (P0)
     觸發款項支付 (目前暫不處理金流，僅觸發狀態機並記錄案主評分)
     """
+    project = await project_service.get_project(project_id)
+    if project["client_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Only the project owner can perform this action")
     updated = await project_service.complete_project(project_id, data.completion_score)
     return updated
