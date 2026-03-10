@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from models.project_state import ProjectStatus, is_valid_transition, TRANSITION_MAP
 from core.event_bus import event_bus
 from core.database import supabase
+from services import audit
 import postgrest
 
 logger = logging.getLogger(__name__)
@@ -82,8 +83,9 @@ class ProjectService:
     async def create_and_publish_project(self, project_data: dict) -> Dict:
         """建立草稿並立刻發布"""
         project = await self.create_project(project_data)
+        user_id = project.get("client_id", "system")
         updated_project = await self.update_status(
-            project["id"], ProjectStatus.PUBLISHED
+            project["id"], ProjectStatus.PUBLISHED, user_id
         )
         return updated_project
 
@@ -139,6 +141,34 @@ class ProjectService:
 
         return projects
 
+    async def _attach_bid_counts(self, projects: List[Dict]) -> List[Dict]:
+        """批次查詢 quotes 表，附加每個專案的投標數量"""
+        if not projects:
+            return projects
+
+        project_ids = [p["id"] for p in projects]
+        if not project_ids:
+            return projects
+
+        resp = (
+            supabase.table("quotes")
+            .select("project_id")
+            .in_("project_id", project_ids)
+            .in_("status", ["draft", "submitted", "viewed", "shortlisted", "accepted"])
+            .execute()
+        )
+
+        # 手動計算每個 project 的 quote 數量
+        count_map: Dict[str, int] = {}
+        for row in (resp.data or []):
+            pid = row["project_id"]
+            count_map[pid] = count_map.get(pid, 0) + 1
+
+        for p in projects:
+            p["bid_count"] = count_map.get(p["id"], 0)
+
+        return projects
+
     async def get_projects(
         self,
         skip: int = 0,
@@ -161,6 +191,7 @@ class ProjectService:
 
         items = await self._attach_skills(response.data)
         items = await self._attach_clients(items)
+        items = await self._attach_bid_counts(items)
         return items, response.count or 0
 
     async def get_project(self, project_id: str) -> Dict:
@@ -209,7 +240,7 @@ class ProjectService:
         supabase.table("projects").delete().eq("id", project_id).execute()
         return True
 
-    async def update_status(self, project_id: str, new_status: ProjectStatus) -> Dict:
+    async def update_status(self, project_id: str, new_status: ProjectStatus, user_id: str = "system") -> Dict:
         """變更狀態的核心邏輯"""
         existing = await self.get_project(project_id)
         current_status = existing["status"]
@@ -243,6 +274,12 @@ class ProjectService:
 
         updated = response.data[0]
 
+        # 寫入 audit log
+        await audit.log_action(project_id, user_id, "project_status_changed", {
+            "old_status": current_status,
+            "new_status": new_status.value,
+        })
+
         # 廣播事件
         await event_bus.emit(
             "project_status_changed",
@@ -252,7 +289,7 @@ class ProjectService:
         )
         return updated
 
-    async def shortlist_quote(self, project_id: str, quote_id: str) -> Dict:
+    async def shortlist_quote(self, project_id: str, quote_id: str, user_id: str = "system") -> Dict:
         """將報價設為 shortlisted，並將專案狀態自動改為 negotiating"""
         # 1. 更新 quotes 資料表狀態
         quote_response = (
@@ -269,7 +306,7 @@ class ProjectService:
 
         # 2. 更新專案狀態
         updated_project = await self.update_status(
-            project_id, ProjectStatus.NEGOTIATING
+            project_id, ProjectStatus.NEGOTIATING, user_id
         )
         return updated_project
 
@@ -294,7 +331,7 @@ class ProjectService:
         except Exception as e:
             logger.warning(f"[ProjectService] save_project_skills failed: {e}")
 
-    async def complete_project(self, project_id: str, completion_score: int) -> Dict:
+    async def complete_project(self, project_id: str, completion_score: int, user_id: str = "system") -> Dict:
         """完成專案並處理評分與撥款觸發"""
         # 1. Update completion score and actual end date
         update_data = {
@@ -304,7 +341,7 @@ class ProjectService:
         await self.update_project(project_id, update_data)
 
         # 2. Update status to COMPLETED (Which emits project_status_changed event)
-        updated_project = await self.update_status(project_id, ProjectStatus.COMPLETED)
+        updated_project = await self.update_status(project_id, ProjectStatus.COMPLETED, user_id)
         return updated_project
 
 

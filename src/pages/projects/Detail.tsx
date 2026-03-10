@@ -159,7 +159,7 @@ export default function ProjectDetail() {
   // 當專案狀態為 matching 或 published，以案主身分拉取投標清單
   useEffect(() => {
     if (!project?.id) return;
-    const showBids = project.status === "matching" || project.status === "published";
+    const showBids = project.status === "matching" || project.status === "published" || project.status === "negotiating";
     if (!showBids) return;
 
     setQuotesLoading(true);
@@ -296,7 +296,7 @@ export default function ProjectDetail() {
   }
 
   // 是否顯示投標清單（案主視角，專案處於配對中）
-  const showBidsSection = project.status === "matching" || project.status === "published";
+  const showBidsSection = project.status === "matching" || project.status === "published" || project.status === "negotiating";
 
   return (
     <ProjectsLayout>

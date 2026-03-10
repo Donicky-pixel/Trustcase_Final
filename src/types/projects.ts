@@ -39,7 +39,10 @@ export const projectCategoryLabels: Record<ProjectCategory, string> = {
 export const projectStatusLabels: Record<ProjectStatus, string> = {
   draft: "草稿",
   matching: "配對中",
+  negotiating: "談判中",
   in_progress: "進行中",
+  active: "進行中",
+  pending_completion: "結案確認中",
   completed: "已結案",
   cancelled: "已取消",
 };

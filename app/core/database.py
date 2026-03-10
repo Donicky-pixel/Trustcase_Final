@@ -11,17 +11,20 @@ import logging
 from dotenv import load_dotenv
 
 logger = logging.getLogger(__name__)
-load_dotenv()
+
+_TESTING = os.environ.get("TESTING") or os.environ.get("PYTEST_CURRENT_TEST")
+
+if not _TESTING:
+    load_dotenv()
 
 _url: str = os.environ.get("SUPABASE_URL", "")
 _key: str = os.environ.get("SUPABASE_KEY", "")
 _service_key: str = os.environ.get("SUPABASE_SERVICE_KEY", "")
-_TESTING = os.environ.get("TESTING") or os.environ.get("PYTEST_CURRENT_TEST")
 
 supabase = None
 supabase_admin = None
 
-if _url and _key:
+if _url and _key and not _TESTING:
     try:
         from supabase import create_client, Client
 

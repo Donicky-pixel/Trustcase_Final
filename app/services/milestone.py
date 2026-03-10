@@ -296,6 +296,16 @@ async def fund_milestone(milestone_id: str, user_id: str) -> dict:
         # Mock 模式：直接更新為 funded
         await _update_status(milestone_id, "funded")
 
+    # 自動建立 escrow 託管記錄，確保驗收時能撥款
+    from services import escrow
+    try:
+        esc = await escrow.create_checkout(milestone_id, user_id, float(ms["amount"]))
+        if not is_real:
+            # Mock 模式：escrow 也直接設為 funded
+            await escrow.confirm_funded(esc["escrow_id"], payment.get("payment_id", ""))
+    except StateConflictError:
+        pass  # 已有 escrow 記錄，跳過
+
     await audit.log_action(ms["project_id"], user_id, "checkout_initiated" if is_real else "milestone_funded", {
         "milestone_id": milestone_id,
         "amount": ms["amount"],
@@ -318,6 +328,12 @@ async def handle_payment_authorized(milestone_id: str, trade_no: str):
         return
 
     await _update_status(milestone_id, "funded")
+
+    # 連動 escrow 確認入金
+    from services import escrow
+    escrow_record = await escrow.get_by_milestone(milestone_id)
+    if escrow_record and escrow_record["status"] == "pending":
+        await escrow.confirm_funded(escrow_record["id"], trade_no)
 
     await audit.log_action(ms["project_id"], "system", "milestone_funded", {
         "milestone_id": milestone_id,
@@ -446,10 +462,47 @@ async def approve_milestone(milestone_id: str, user_id: str) -> dict:
     escrow_record = await escrow.get_by_milestone(milestone_id)
     if escrow_record and escrow_record["status"] == "funded":
         await escrow.release(escrow_record["id"], user_id)
+        # escrow 放款成功，milestone 連動更新為 released
+        ms = await _update_status(milestone_id, "released")
 
     await audit.log_action(ms["project_id"], user_id, "milestone_approved", {
         "milestone_id": milestone_id,
         "amount": ms["amount"],
+    })
+
+    return ms
+
+
+# ── 手動撥款 (Release) ────────────────────────────────────────
+
+async def release_milestone(milestone_id: str, user_id: str) -> dict:
+    """手動撥款：milestone accepted + escrow funded → released"""
+    ms = await _get_milestone(milestone_id)
+    project = await _get_project(ms["project_id"])
+
+    if project.get("client_id") != user_id:
+        raise ForbiddenError("Only the project client can release milestones")
+    if ms["status"] != "accepted":
+        raise StateConflictError(f"Cannot release milestone in '{ms['status']}' status (only 'accepted' allowed)")
+
+    from services import escrow
+    escrow_record = await escrow.get_by_milestone(milestone_id)
+    if not escrow_record:
+        raise StateConflictError("No escrow record found for this milestone")
+
+    if escrow_record["status"] == "released":
+        # escrow 已放款但 milestone 還卡在 accepted（歷史資料不一致），直接補更新
+        ms = await _update_status(milestone_id, "released")
+    elif escrow_record["status"] == "funded":
+        await escrow.release(escrow_record["id"], user_id)
+        ms = await _update_status(milestone_id, "released")
+    else:
+        raise StateConflictError(f"Cannot release: escrow is '{escrow_record['status']}' (expected 'funded')")
+
+    await audit.log_action(ms["project_id"], user_id, "milestone_released", {
+        "milestone_id": milestone_id,
+        "amount": ms["amount"],
+        "escrow_id": escrow_record["id"],
     })
 
     return ms

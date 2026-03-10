@@ -83,7 +83,15 @@ async def update_quote_status(
     if data.status == QuoteStatus.SHORTLISTED:
         current_project = await project_service.get_project(project_id)
         if current_project["status"] != ProjectStatus.NEGOTIATING.value:
-            await project_service.update_status(project_id, ProjectStatus.NEGOTIATING)
+            await project_service.update_status(project_id, ProjectStatus.NEGOTIATING, current_user["id"])
+    elif data.status == QuoteStatus.VIEWED:
+        # 取消選定：如果沒有其他 shortlisted 的報價，專案退回 published
+        all_quotes = await quote_service.get_project_quotes(project_id)
+        still_shortlisted = [q for q in all_quotes if q["status"] == "shortlisted"]
+        if not still_shortlisted:
+            current_project = await project_service.get_project(project_id)
+            if current_project["status"] == ProjectStatus.NEGOTIATING.value:
+                await project_service.update_status(project_id, ProjectStatus.PUBLISHED, current_user["id"])
     elif data.status == QuoteStatus.ACCEPTED:
         # 紀錄接受的報價於 project，同時寫入金額與接案者
         update_fields: dict = {"accepted_quote_id": quote_id}
@@ -91,9 +99,9 @@ async def update_quote_status(
             update_fields["total_amount"] = float(updated_quote["full_project_amount"])
         if updated_quote.get("freelancer_id"):
             update_fields["freelancer_id"] = updated_quote["freelancer_id"]
-        # 合併狀態更新為一次呼叫（原子性）
-        update_fields["status"] = ProjectStatus.ACTIVE.value
         await project_service.update_project(project_id, update_fields)
+        # 透過 update_status 觸發 audit log 與事件
+        await project_service.update_status(project_id, ProjectStatus.ACTIVE, current_user["id"])
 
         # 自動拒絕其他報價
         all_quotes = await quote_service.get_project_quotes(project_id)

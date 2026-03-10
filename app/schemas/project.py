@@ -15,7 +15,7 @@ ProjectType = Literal[
 ]
 BudgetType = Literal["fixed", "hourly"]
 ProjectStatusLiteral = Literal[
-    "draft", "published", "negotiating", "active", "completed", "cancelled", "disputed"
+    "draft", "published", "negotiating", "active", "pending_completion", "completed", "cancelled", "disputed"
 ]
 
 # --- Request Schemas ---
@@ -166,6 +166,7 @@ class ProjectResponse(BaseModel):
 
     skills: Optional[List[str]] = None
     client: Optional[ClientBrief] = None
+    bid_count: Optional[int] = None
 
 
 class PaginatedProjectResponse(BaseModel):

@@ -9,13 +9,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   FileText, Download, Calendar, DollarSign, Upload, Loader2,
-  Pencil, Trash2, Check, X, Plus, GripVertical,
+  Pencil, Trash2, Check, X, Plus, GripVertical, CheckCircle, AlertTriangle,
 } from "lucide-react";
 import type { Project, Milestone } from "@/types/projects";
 import { milestoneStatusLabels } from "@/types/projects";
 import { useToast } from "@/hooks/use-toast";
 import { filesApi, deliverablesApi, type UploadedFileResponse, type DeliverableItem } from "@/api/files.api";
 import api from "@/lib/axios";
+import { useProjectContract } from "@/hooks/useContracts";
 
 // dnd-kit
 import {
@@ -74,6 +75,8 @@ export default function RoomMilestones() {
   const { project, milestones: rawMilestones, refreshMilestones } = useOutletContext<{ project: Project; milestones: any[]; refreshMilestones: () => void }>();
   const { profile } = useAuth();
   const { toast } = useToast();
+  const { contract } = useProjectContract(project?.id);
+  const contractActive = contract?.status === "active";
 
   const [localMilestones, setLocalMilestones] = useState<Milestone[]>([]);
 
@@ -95,6 +98,7 @@ export default function RoomMilestones() {
 
   const isClient = profile?.id === project.client_id;
   const isFreelancer = !isClient;
+  const isProjectClosed = project.status === "completed" || project.status === "cancelled";
   const milestoneTotalAmount = localMilestones.reduce((sum, m) => sum + (m.amount ?? 0), 0);
 
   // dnd-kit sensors
@@ -148,6 +152,10 @@ export default function RoomMilestones() {
 
   // ── 新增里程碑 ────────────────────────────────────────────
   const handleAdd = async () => {
+    if (!contractActive) {
+      toast({ title: "請先完成合約簽署", description: "雙方皆需簽署合約後才能建立里程碑", variant: "destructive" });
+      return;
+    }
     setAdding(true);
     try {
       const resp = await api.post(`/projects/${project.id}/milestones`, {
@@ -338,19 +346,17 @@ export default function RoomMilestones() {
     });
   };
 
+  const [submittingId, setSubmittingId] = useState<string | null>(null);
+
   const handleUpload = async (milestoneId: string, file: File) => {
     setUploadingMilestoneId(milestoneId);
     try {
       const uploadResult = await filesApi.uploadFile(file, milestoneId);
-      await deliverablesApi.submit(milestoneId, uploadResult);
       setUploadedFiles((prev) => ({
         ...prev,
         [milestoneId]: [...(prev[milestoneId] || []), uploadResult],
       }));
-      toast({ title: "檔案上傳成功", description: uploadResult.file_name });
-      deliverablesApi.listByMilestone(milestoneId)
-        .then((data) => setDbDeliverables((prev) => ({ ...prev, [milestoneId]: data })))
-        .catch(() => {});
+      toast({ title: "檔案已上傳", description: `${uploadResult.file_name || (uploadResult as any).filename}（尚未提交）` });
     } catch {
       toast({ title: "上傳失敗，請重試", variant: "destructive" });
     } finally {
@@ -358,19 +364,104 @@ export default function RoomMilestones() {
     }
   };
 
+  const handleRemoveStagedFile = (milestoneId: string, fileId: string) => {
+    setUploadedFiles((prev) => ({
+      ...prev,
+      [milestoneId]: (prev[milestoneId] || []).filter((f) => f.id !== fileId),
+    }));
+  };
+
+  const handleSubmitDeliverables = async (milestoneId: string) => {
+    const staged = uploadedFiles[milestoneId] || [];
+    if (staged.length === 0) {
+      toast({ title: "請先上傳檔案", variant: "destructive" });
+      return;
+    }
+    setSubmittingId(milestoneId);
+    try {
+      for (const file of staged) {
+        await deliverablesApi.submit(milestoneId, file);
+      }
+      toast({ title: "交付物已提交", description: `已提交 ${staged.length} 個檔案` });
+      setUploadedFiles((prev) => ({ ...prev, [milestoneId]: [] }));
+      deliverablesApi.listByMilestone(milestoneId)
+        .then((data) => setDbDeliverables((prev) => ({ ...prev, [milestoneId]: data })))
+        .catch(() => {});
+      refreshMilestones();
+    } catch (err: any) {
+      const detail = err.response?.data?.detail || err.response?.data?.error?.message || "提交失敗";
+      toast({ title: typeof detail === "string" ? detail : "提交失敗", variant: "destructive" });
+    } finally {
+      setSubmittingId(null);
+    }
+  };
+
   const triggerFileInput = (milestoneId: string) => {
     fileInputRefs.current[milestoneId]?.click();
+  };
+
+  // ── 驗收操作 ──────────────────────────────────────────────
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [revisionId, setRevisionId] = useState<string | null>(null);
+
+  const handleApprove = async (milestoneId: string) => {
+    setApprovingId(milestoneId);
+    try {
+      await api.post(`/milestones/${milestoneId}/approve`);
+      toast({ title: "驗收通過", description: "里程碑已通過驗收" });
+      refreshMilestones();
+    } catch (err: any) {
+      const detail = err.response?.data?.detail || err.response?.data?.error?.message || "驗收失敗";
+      toast({ title: typeof detail === "string" ? detail : "驗收失敗", variant: "destructive" });
+    } finally {
+      setApprovingId(null);
+    }
+  };
+
+  const [releasingId, setReleasingId] = useState<string | null>(null);
+
+  const handleRelease = async (milestoneId: string) => {
+    setReleasingId(milestoneId);
+    try {
+      await api.post(`/milestones/${milestoneId}/release`);
+      toast({ title: "撥款成功", description: "款項已撥付給接案者" });
+      refreshMilestones();
+    } catch (err: any) {
+      const detail = err.response?.data?.detail || err.response?.data?.error?.message || "撥款失敗";
+      toast({ title: typeof detail === "string" ? detail : "撥款失敗", variant: "destructive" });
+    } finally {
+      setReleasingId(null);
+    }
+  };
+
+  const handleRequestRevision = async (milestoneId: string) => {
+    setRevisionId(milestoneId);
+    try {
+      await api.post(`/milestones/${milestoneId}/revision`, { reason: "需要修改" });
+      toast({ title: "已要求修改", description: "已通知接案者修改交付物" });
+      refreshMilestones();
+    } catch (err: any) {
+      const detail = err.response?.data?.detail || err.response?.data?.error?.message || "操作失敗";
+      toast({ title: typeof detail === "string" ? detail : "操作失敗", variant: "destructive" });
+    } finally {
+      setRevisionId(null);
+    }
   };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold text-gray-900">里程碑進度</h2>
-        {isClient && (
-          <Button variant="outline" size="sm" onClick={handleAdd} disabled={adding}>
-            {adding ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Plus className="w-4 h-4 mr-1" />}
-            新增里程碑
-          </Button>
+        {isClient && !isProjectClosed && (
+          <div className="flex items-center gap-2">
+            {!contractActive && (
+              <span className="text-xs text-amber-600">需雙方完成合約簽署</span>
+            )}
+            <Button variant="outline" size="sm" onClick={handleAdd} disabled={adding || !contractActive}>
+              {adding ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Plus className="w-4 h-4 mr-1" />}
+              新增里程碑
+            </Button>
+          </div>
         )}
       </div>
 
@@ -393,12 +484,12 @@ export default function RoomMilestones() {
                 : 0;
 
               return (
-                <SortableMilestoneCard key={m.id} id={m.id} disabled={!isPending || !isClient}>
+                <SortableMilestoneCard key={m.id} id={m.id} disabled={!isPending || !isClient || isProjectClosed}>
                   {(dragHandleProps: any) => (
                     <Card className="overflow-hidden border-gray-200 shadow-sm">
                       <CardHeader className="bg-white pb-3 flex flex-row items-center justify-between">
                         <div className="flex items-center gap-2">
-                          {isClient && isPending && (
+                          {isClient && isPending && !isProjectClosed && (
                             <button
                               className="cursor-grab active:cursor-grabbing p-1 text-gray-300 hover:text-gray-500 touch-none"
                               {...dragHandleProps}
@@ -411,7 +502,7 @@ export default function RoomMilestones() {
                             {milestoneStatusLabels[m.status] || m.status}
                           </Badge>
                         </div>
-                        {isClient && isPending && (
+                        {isClient && isPending && !isProjectClosed && (
                           <div className="flex items-center gap-1">
                             {!isEditing && (
                               <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-blue-600" onClick={() => startEdit(m)}>
@@ -486,7 +577,7 @@ export default function RoomMilestones() {
                           </div>
                         )}
 
-                        {isClient && isPending && m.amount > 0 && m.deadline_at && (
+                        {isClient && isPending && !isProjectClosed && m.amount > 0 && m.deadline_at && (
                           <Button
                             className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold"
                             onClick={() => handleFund(m.id)}
@@ -514,7 +605,7 @@ export default function RoomMilestones() {
                                   <Download className="w-3 h-3" /> 全部下載 ({allDeliverables.length})
                                 </Button>
                               )}
-                              {isFreelancer && (
+                              {isFreelancer && !isProjectClosed && (
                                 <>
                                   <input
                                     type="file"
@@ -567,30 +658,99 @@ export default function RoomMilestones() {
                           ) : null}
 
                           {newFiles.length > 0 && (
-                            <div className="grid grid-cols-1 gap-2">
-                              {newFiles.map((f) => (
-                                <div key={f.id} className="flex items-center justify-between p-3 border border-green-100 rounded-xl bg-green-50/50">
-                                  <div className="flex items-center gap-3">
-                                    <FileText className="w-5 h-5 text-green-500" />
-                                    <div>
-                                      <p className="text-sm font-bold text-gray-700">{f.file_name}</p>
-                                      <p className="text-[10px] text-gray-400 font-mono">
-                                        {formatFileSize(f.file_size)} · SHA256: {f.sha256.slice(0, 16)}...
-                                      </p>
+                            <div className="space-y-2">
+                              <p className="text-xs font-bold text-amber-600">待提交檔案（尚未正式提交）</p>
+                              <div className="grid grid-cols-1 gap-2">
+                                {newFiles.map((f) => (
+                                  <div key={f.id} className="flex items-center justify-between p-3 border border-amber-200 rounded-xl bg-amber-50/50">
+                                    <div className="flex items-center gap-3">
+                                      <FileText className="w-5 h-5 text-amber-500" />
+                                      <div>
+                                        <p className="text-sm font-bold text-gray-700">{f.file_name || (f as any).filename}</p>
+                                        <p className="text-[10px] text-gray-400 font-mono">
+                                          {formatFileSize(f.file_size)} · SHA256: {f.sha256.slice(0, 16)}...
+                                        </p>
+                                      </div>
                                     </div>
+                                    <Button
+                                      variant="ghost" size="icon"
+                                      className="h-8 w-8 text-gray-400 hover:text-red-500"
+                                      onClick={() => handleRemoveStagedFile(m.id, f.id)}
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </Button>
                                   </div>
-                                  <Button
-                                    variant="ghost" size="icon"
-                                    className="h-8 w-8 text-gray-400 hover:text-blue-600"
-                                    onClick={() => handleDownload({ name: f.file_name, url: f.file_url })}
-                                  >
-                                    <Download className="w-4 h-4" />
-                                  </Button>
-                                </div>
-                              ))}
+                                ))}
+                              </div>
+                              <Button
+                                className="w-full bg-green-600 hover:bg-green-700 text-white font-bold"
+                                onClick={() => handleSubmitDeliverables(m.id)}
+                                disabled={submittingId === m.id}
+                              >
+                                {submittingId === m.id
+                                  ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />提交中...</>
+                                  : <><CheckCircle className="w-4 h-4 mr-2" />正式提交交付物（{newFiles.length} 個檔案）</>
+                                }
+                              </Button>
                             </div>
                           )}
                         </div>}
+
+                        {/* 業主驗收按鈕 */}
+                        {isClient && m.status === "submitted" && !isProjectClosed && (
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              className="flex-1"
+                              onClick={() => handleRequestRevision(m.id)}
+                              disabled={revisionId === m.id}
+                            >
+                              {revisionId === m.id
+                                ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />處理中...</>
+                                : <><AlertTriangle className="w-4 h-4 mr-2" />要求修改</>
+                              }
+                            </Button>
+                            <Button
+                              className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold"
+                              onClick={() => handleApprove(m.id)}
+                              disabled={approvingId === m.id}
+                            >
+                              {approvingId === m.id
+                                ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />處理中...</>
+                                : <><CheckCircle className="w-4 h-4 mr-2" />通過驗收</>
+                              }
+                            </Button>
+                          </div>
+                        )}
+
+                        {/* 業主手動撥款按鈕（已驗收未放款） */}
+                        {isClient && m.status === "accepted" && !isProjectClosed && (
+                          <Button
+                            className="w-full bg-green-600 hover:bg-green-700 text-white font-bold"
+                            onClick={() => handleRelease(m.id)}
+                            disabled={releasingId === m.id}
+                          >
+                            {releasingId === m.id
+                              ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />處理中...</>
+                              : <><DollarSign className="w-4 h-4 mr-2" />撥款給接案者（NT$ {m.amount?.toLocaleString()}）</>
+                            }
+                          </Button>
+                        )}
+
+                        {/* 接案者等待驗收提示 */}
+                        {isFreelancer && m.status === "submitted" && (
+                          <div className="text-center py-2 text-sm text-gray-500">
+                            等待案主驗收中...
+                          </div>
+                        )}
+
+                        {/* 接案者修改提示 + 重新提交 */}
+                        {isFreelancer && m.status === "revision_requested" && (
+                          <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                            <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                            <span className="text-sm text-amber-700">案主要求修改，請重新上傳交付物</span>
+                          </div>
+                        )}
 
                         <div className="relative h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
                           <div

@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { FileText, CheckCircle, Clock, PenLine, Loader2, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import type { Project } from "@/types/projects";
 import { useProjectContract } from "@/hooks/useContracts";
 
@@ -27,10 +28,16 @@ const statusLabels = ["草稿", "待簽署", "已生效", "已完成"];
 
 export default function RoomContract() {
   const { project } = useOutletContext<{ project: Project }>();
+  const { profile } = useAuth();
   const { toast } = useToast();
   const {
     contract, generate, sign, loading, error,
   } = useProjectContract(project?.id);
+
+  const isClient = profile?.id === project?.client_id;
+  const hasSigned = contract
+    ? (isClient ? contract.signed_by_client : contract.signed_by_freelancer)
+    : false;
 
   const [signModalOpen, setSignModalOpen] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
@@ -135,16 +142,22 @@ export default function RoomContract() {
           <div className="space-y-3">
             <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
               <div className="flex items-center gap-2">
-                {contract.signed_at ? (
+                {contract.status === "active" ? (
                   <CheckCircle className="w-5 h-5 text-green-600" />
+                ) : hasSigned ? (
+                  <Clock className="w-5 h-5 text-amber-500" />
                 ) : (
                   <Clock className="w-5 h-5 text-gray-400" />
                 )}
                 <span className="font-medium">
-                  {contract.status === "active" ? "雙方已簽署" : "等待簽署中"}
+                  {contract.status === "active"
+                    ? "雙方已簽署"
+                    : hasSigned
+                      ? "等待對方簽署中"
+                      : "等待簽署中"}
                 </span>
               </div>
-              {contract.status === "draft" || contract.status === "pending_signature" ? (
+              {(contract.status === "draft" || contract.status === "pending_signature") && !hasSigned ? (
                 <Button size="sm" onClick={() => setSignModalOpen(true)} disabled={loading}>
                   <PenLine className="w-4 h-4 mr-1" /> 簽署合約
                 </Button>

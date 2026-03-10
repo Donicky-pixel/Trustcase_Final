@@ -405,9 +405,9 @@ async def analyze(user_id: str, data: dict) -> dict:
     # 存 in-memory
     _store[intake_id] = final
 
-    # Audit log
+    # Audit log (intake 階段尚無 project，使用 intake_id 做追蹤)
     await audit.log_action(
-        "system",
+        intake_id,
         user_id,
         "intake.analyze",
         {

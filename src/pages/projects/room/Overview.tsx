@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Link, useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,10 +10,15 @@ import {
   DollarSign,
   Users,
   ArrowRight,
+  Loader2,
+  Flag,
 } from "lucide-react";
 import { differenceInDays } from "date-fns";
 import type { Project, Milestone } from "@/types/projects";
 import { milestoneStatusLabels } from "@/types/projects";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import api from "@/lib/axios";
 
 /** 後端欄位映射 */
 function mapDbToMilestone(raw: any): Milestone {
@@ -73,17 +79,59 @@ function MilestoneProgressBar({ milestones }: { milestones: Milestone[] }) {
 }
 
 export default function RoomOverview() {
-  const { project, milestones: rawMilestones } = useOutletContext<{ project: Project; milestones: any[] }>();
+  const { project, milestones: rawMilestones, refreshMilestones } = useOutletContext<{ project: Project; milestones: any[]; refreshMilestones?: () => void }>();
   const milestones = (rawMilestones || []).map(mapDbToMilestone);
+  const { profile } = useAuth();
+  const { toast } = useToast();
+
+  const isClient = profile?.id === project.client_id;
+  const isFreelancer = profile?.id === project.freelancer_id;
 
   const currentMilestone = getCurrentMilestone(milestones);
   const progress = getMilestoneProgress(milestones);
 
+  // 結案相關
+  const [completionLoading, setCompletionLoading] = useState(false);
+  const allMilestonesCompleted = milestones.length > 0 && milestones.every(
+    (m) => m.status === "released" || m.status === "paid"
+  );
+
+  const handleRequestCompletion = async () => {
+    setCompletionLoading(true);
+    try {
+      await api.post(`/projects/${project.id}/request-completion`);
+      toast({ title: "已申請結案", description: "等待接案者確認" });
+      window.location.reload();
+    } catch (err: any) {
+      const detail = err.response?.data?.detail || "申請結案失敗";
+      toast({ title: typeof detail === "string" ? detail : "申請結案失敗", variant: "destructive" });
+    } finally {
+      setCompletionLoading(false);
+    }
+  };
+
+  const handleConfirmCompletion = async () => {
+    setCompletionLoading(true);
+    try {
+      await api.post(`/projects/${project.id}/confirm-completion`);
+      toast({ title: "專案已結案", description: "雙方確認完成" });
+      window.location.reload();
+    } catch (err: any) {
+      const detail = err.response?.data?.detail || "確認結案失敗";
+      toast({ title: typeof detail === "string" ? detail : "確認結案失敗", variant: "destructive" });
+    } finally {
+      setCompletionLoading(false);
+    }
+  };
+
   const paidAmount = milestones
-    .filter((m) => m.status === "paid" || m.status === "released")
+    .filter((m) => m.status === "released" || m.status === "paid")
+    .reduce((sum, m) => sum + (m.amount ?? 0), 0);
+  const acceptedAmount = milestones
+    .filter((m) => m.status === "accepted")
     .reduce((sum, m) => sum + (m.amount ?? 0), 0);
   const escrowedAmount = milestones
-    .filter((m) => m.status === "funded" || m.status === "in_progress" || m.status === "submitted" || m.status === "revision_requested" || m.status === "accepted")
+    .filter((m) => m.status === "funded" || m.status === "submitted" || m.status === "revision_requested")
     .reduce((sum, m) => sum + (m.amount ?? 0), 0);
   const milestoneTotalAmount = milestones.reduce((sum, m) => sum + (m.amount ?? 0), 0);
   const totalAmount = project.total_amount || milestoneTotalAmount;
@@ -286,6 +334,12 @@ export default function RoomOverview() {
                 </span>
               </div>
               <div className="flex items-center justify-between">
+                <span className="text-sm text-gray-500">已驗收（待放款）</span>
+                <span className="font-semibold text-purple-600">
+                  NT$ {acceptedAmount.toLocaleString()}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
                 <span className="text-sm text-gray-500">已放款</span>
                 <span className="font-semibold text-green-600">
                   NT$ {paidAmount.toLocaleString()}
@@ -294,13 +348,74 @@ export default function RoomOverview() {
               <div className="flex items-center justify-between">
                 <span className="text-sm text-gray-500">待託管</span>
                 <span className="font-semibold text-amber-600">
-                  NT$ {(totalAmount - escrowedAmount - paidAmount).toLocaleString()}
+                  NT$ {(totalAmount - escrowedAmount - acceptedAmount - paidAmount).toLocaleString()}
                 </span>
               </div>
             </CardContent>
           </Card>
         </div>
       </div>
+
+      {/* 結案區塊 */}
+      {isClient && project.status === "active" && allMilestonesCompleted && (
+        <Card className="border-green-200 bg-green-50">
+          <CardContent className="p-6 text-center space-y-3">
+            <Flag className="w-8 h-8 text-green-600 mx-auto" />
+            <h3 className="text-lg font-bold text-green-800">所有里程碑已完成</h3>
+            <p className="text-sm text-green-700">確認所有工作已完成後，可申請結案。接案者確認後專案將正式結束。</p>
+            <Button
+              className="bg-green-600 hover:bg-green-700 text-white font-bold"
+              onClick={handleRequestCompletion}
+              disabled={completionLoading}
+            >
+              {completionLoading
+                ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />處理中...</>
+                : <><CheckCircle className="w-4 h-4 mr-2" />申請結案</>
+              }
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {isClient && project.status === "pending_completion" && (
+        <Card className="border-amber-200 bg-amber-50">
+          <CardContent className="p-6 text-center space-y-2">
+            <Clock className="w-8 h-8 text-amber-600 mx-auto" />
+            <h3 className="text-lg font-bold text-amber-800">等待接案者確認結案</h3>
+            <p className="text-sm text-amber-700">您已申請結案，等待接案者確認中...</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {isFreelancer && project.status === "pending_completion" && (
+        <Card className="border-blue-200 bg-blue-50">
+          <CardContent className="p-6 text-center space-y-3">
+            <Flag className="w-8 h-8 text-blue-600 mx-auto" />
+            <h3 className="text-lg font-bold text-blue-800">業主申請結案</h3>
+            <p className="text-sm text-blue-700">業主已申請結案，請確認所有工作已完成。</p>
+            <Button
+              className="bg-blue-600 hover:bg-blue-700 text-white font-bold"
+              onClick={handleConfirmCompletion}
+              disabled={completionLoading}
+            >
+              {completionLoading
+                ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />處理中...</>
+                : <><CheckCircle className="w-4 h-4 mr-2" />確認結案</>
+              }
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {project.status === "completed" && (
+        <Card className="border-purple-200 bg-purple-50">
+          <CardContent className="p-6 text-center space-y-2">
+            <CheckCircle className="w-8 h-8 text-purple-600 mx-auto" />
+            <h3 className="text-lg font-bold text-purple-800">專案已結案</h3>
+            <p className="text-sm text-purple-700">雙方已確認完成，專案正式結束。</p>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

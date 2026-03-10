@@ -49,6 +49,16 @@ def _db() -> bool:
     return is_connected()
 
 
+async def _resolve_project_id(milestone_id: str) -> str:
+    """從 milestone_id 查出 project_id"""
+    if _db():
+        resp = supabase.table("milestones").select("project_id") \
+            .eq("id", milestone_id).limit(1).execute()
+        if resp.data:
+            return resp.data[0]["project_id"]
+    return "unknown"
+
+
 async def submit(
     milestone_id: str,
     user_id: str,
@@ -144,7 +154,8 @@ async def submit(
         }
         _store[delivery_id] = record
 
-    await audit.log_action("system", user_id, "delivery_submitted", {
+    project_id = await _resolve_project_id(milestone_id)
+    await audit.log_action(project_id, user_id, "delivery_submitted", {
         "delivery_id": delivery_id,
         "milestone_id": milestone_id,
         "file_name": file_name,

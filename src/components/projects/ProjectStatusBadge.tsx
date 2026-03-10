@@ -19,7 +19,10 @@ interface ProjectStatusBadgeProps {
 const statusConfig = {
   DRAFT: { label: "草稿", className: "bg-gray-100 text-gray-700", icon: FileText },
   PUBLISHED: { label: "配對中", className: "bg-blue-100 text-blue-700", icon: Users },
+  MATCHING: { label: "配對中", className: "bg-blue-100 text-blue-700", icon: Users },
+  NEGOTIATING: { label: "談判中", className: "bg-indigo-100 text-indigo-700", icon: Users },
   ACTIVE: { label: "進行中", className: "bg-green-100 text-green-700", icon: Clock },
+  PENDING_COMPLETION: { label: "結案確認中", className: "bg-amber-100 text-amber-700", icon: Clock },
   COMPLETED: { label: "已完成", className: "bg-purple-100 text-purple-700", icon: CheckCircle },
   CANCELLED: { label: "已取消", className: "bg-red-100 text-red-700", icon: XCircle },
 };

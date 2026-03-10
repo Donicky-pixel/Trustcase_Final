@@ -111,6 +111,17 @@ async def approve_milestone(
     return await ms_svc.approve_milestone(milestone_id, current_user["id"])
 
 
+# ── 手動撥款 ─────────────────────────────────────────────────
+
+@router.post("/milestones/{milestone_id}/release")
+async def release_milestone(
+    milestone_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    """業主手動撥款：accepted + escrow funded → released"""
+    return await ms_svc.release_milestone(milestone_id, current_user["id"])
+
+
 # ── 要求修改 ─────────────────────────────────────────────────
 
 @router.post("/milestones/{milestone_id}/revision")

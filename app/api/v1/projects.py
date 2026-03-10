@@ -166,7 +166,7 @@ async def publish_project(
     project = await project_service.get_project(project_id)
     if project["client_id"] != current_user["id"]:
         raise HTTPException(status_code=403, detail="Only the project owner can perform this action")
-    updated = await project_service.update_status(project_id, ProjectStatus.PUBLISHED)
+    updated = await project_service.update_status(project_id, ProjectStatus.PUBLISHED, current_user["id"])
     return updated
 
 
@@ -182,7 +182,7 @@ async def close_project(
     project = await project_service.get_project(project_id)
     if project["client_id"] != current_user["id"]:
         raise HTTPException(status_code=403, detail="Only the project owner can perform this action")
-    updated = await project_service.update_status(project_id, ProjectStatus.CANCELLED)
+    updated = await project_service.update_status(project_id, ProjectStatus.CANCELLED, current_user["id"])
     return updated
 
 
@@ -201,5 +201,60 @@ async def complete_project(
     project = await project_service.get_project(project_id)
     if project["client_id"] != current_user["id"]:
         raise HTTPException(status_code=403, detail="Only the project owner can perform this action")
-    updated = await project_service.complete_project(project_id, data.completion_score)
+    updated = await project_service.complete_project(project_id, data.completion_score, current_user["id"])
+    return updated
+
+
+# ── 雙方確認結案 ─────────────────────────────────────────────
+
+@api_router_projects.post(
+    "/projects/{project_id}/request-completion", response_model=ProjectResponse
+)
+async def request_completion(
+    project_id: str = Path(...),
+    current_user: dict = Depends(get_current_user),
+):
+    """
+    業主申請結案 (Active -> pending_completion)
+    需所有里程碑均已完成 (released/paid)
+    """
+    project = await project_service.get_project(project_id)
+    if project["client_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Only the project client can request completion")
+    if project["status"] != "active":
+        raise HTTPException(status_code=409, detail=f"Project is '{project['status']}', expected 'active'")
+
+    # 確認所有里程碑均已完成
+    milestones = await ms_svc.list_by_project(project_id)
+    if not milestones:
+        raise HTTPException(status_code=409, detail="No milestones found")
+    incomplete = [m for m in milestones if m["status"] not in ("released", "paid")]
+    if incomplete:
+        raise HTTPException(status_code=409, detail=f"{len(incomplete)} milestone(s) not completed yet")
+
+    updated = await project_service.update_status(project_id, ProjectStatus.PENDING_COMPLETION, current_user["id"])
+    return updated
+
+
+@api_router_projects.post(
+    "/projects/{project_id}/confirm-completion", response_model=ProjectResponse
+)
+async def confirm_completion(
+    project_id: str = Path(...),
+    current_user: dict = Depends(get_current_user),
+):
+    """
+    接案者確認結案 (pending_completion -> completed)
+    """
+    project = await project_service.get_project(project_id)
+    if project["freelancer_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Only the freelancer can confirm completion")
+    if project["status"] != "pending_completion":
+        raise HTTPException(status_code=409, detail=f"Project is '{project['status']}', expected 'pending_completion'")
+
+    from datetime import datetime, timezone
+    await project_service.update_project(project_id, {
+        "actual_end_date": datetime.now(timezone.utc).isoformat(),
+    })
+    updated = await project_service.update_status(project_id, ProjectStatus.COMPLETED, current_user["id"])
     return updated

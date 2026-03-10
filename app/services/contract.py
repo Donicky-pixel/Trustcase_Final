@@ -196,6 +196,30 @@ async def sign(contract_id: str, user_id: str, agreed_to_terms: bool, ip_address
         "status": contract["status"],
     })
 
+    return await _attach_signatures(contract)
+
+
+async def _attach_signatures(contract: dict) -> dict:
+    """Attach signature info (signed_by_client, signed_by_freelancer) to contract dict."""
+    if not contract:
+        return contract
+    contract_id = contract["id"]
+    if _db():
+        sigs = supabase.table("contract_signatures") \
+            .select("user_id, signature_data, signed_at") \
+            .eq("contract_id", contract_id).execute()
+        sig_list = sigs.data or []
+    else:
+        sig_list = _signatures.get(contract_id, [])
+
+    contract["signed_by_client"] = False
+    contract["signed_by_freelancer"] = False
+    for sig in sig_list:
+        role = (sig.get("signature_data") or {}).get("role") or sig.get("role")
+        if role == "client":
+            contract["signed_by_client"] = True
+        elif role == "freelancer":
+            contract["signed_by_freelancer"] = True
     return contract
 
 
@@ -215,15 +239,17 @@ async def get_by_id(contract_id: str, user_id: Optional[str] = None) -> Optional
         if project.get("client_id") != user_id and project.get("freelancer_id") != user_id:
             raise ForbiddenError("Only project participants can view this contract")
 
-    return contract
+    return await _attach_signatures(contract)
 
 
 async def get_by_project(project_id: str) -> Optional[dict]:
     if _db():
         resp = supabase.table("contracts").select("*") \
             .eq("project_id", project_id).order("created_at", desc=True).limit(1).execute()
-        return resp.data[0] if resp.data else None
-    return next((c for c in _contracts.values() if c["project_id"] == project_id), None)
+        contract = resp.data[0] if resp.data else None
+    else:
+        contract = next((c for c in _contracts.values() if c["project_id"] == project_id), None)
+    return await _attach_signatures(contract) if contract else None
 
 
 async def list_by_user(user_id: str, status: Optional[str] = None, limit: int = 20, cursor: Optional[str] = None) -> dict:
@@ -247,7 +273,8 @@ async def list_by_user(user_id: str, status: Optional[str] = None, limit: int = 
         has_more = len(items) > limit
         if has_more:
             items = items[:limit]
-        return {"data": items, "has_more": has_more,
+        enriched = [await _attach_signatures(c) for c in items]
+        return {"data": enriched, "has_more": has_more,
                 "next_cursor": items[-1]["created_at"] if has_more and items else None}
     else:
         user_pids = [p["id"] for p in _projects.values()
@@ -257,7 +284,8 @@ async def list_by_user(user_id: str, status: Optional[str] = None, limit: int = 
             items = [c for c in items if c["status"] == status]
         items.sort(key=lambda x: x["created_at"], reverse=True)
         page = items[:limit]
-        return {"data": page, "has_more": len(items) > limit, "next_cursor": None}
+        enriched = [await _attach_signatures(c) for c in page]
+        return {"data": enriched, "has_more": len(items) > limit, "next_cursor": None}
 
 
 def _seed_project(proj: dict):

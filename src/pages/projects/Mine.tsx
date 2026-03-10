@@ -42,14 +42,16 @@ const clientStatusTabs: { value: ProjectStatus | "all"; label: string }[] = [
   { value: "draft", label: "草稿" },
   { value: "matching", label: "配對中" },
   { value: "in_progress", label: "進行中" },
+  { value: "pending_completion", label: "結案確認中" },
   { value: "completed", label: "已結案" },
 ];
 
-const freelancerStatusTabs: { value: BidStatus | "all"; label: string }[] = [
+const freelancerStatusTabs: { value: BidStatus | "all" | "completed"; label: string }[] = [
   { value: "all", label: "全部" },
   { value: "pending", label: "待審核" },
   { value: "shortlisted", label: "入選" },
   { value: "accepted", label: "已選定" },
+  { value: "completed", label: "已結案" },
   { value: "rejected", label: "已拒絕" },
 ];
 
@@ -62,7 +64,7 @@ export default function ProjectsMine() {
 
   // 狀態管理
   const [activeClientTab, setActiveClientTab] = useState<ProjectStatus | "all">("all");
-  const [activeFreelancerTab, setActiveFreelancerTab] = useState<BidStatus | "all">("all");
+  const [activeFreelancerTab, setActiveFreelancerTab] = useState<BidStatus | "all" | "completed">("all");
   const [page, setPage] = useState(1);
 
   // 身份判斷：依照後端 deps.py 的 IdentityType (小寫)
@@ -96,9 +98,10 @@ export default function ProjectsMine() {
     const items = Array.isArray(rawProjects) ? rawProjects : [];
     return items.map((p: any) => ({
       ...p,
-      // 遵循第三份檔案邏輯：將後端 published 轉為前端 matching，active 轉為 in_progress
+      // 後端 published/negotiating → 前端 matching，active → in_progress，其餘保留原值
       status: p.status === 'published' ? 'matching' :
-        p.status === 'active' ? 'in_progress' : p.status
+        p.status === 'negotiating' ? 'matching' :
+          p.status === 'active' ? 'in_progress' : p.status
     })) as Project[];
   }, [rawProjects]);
 
@@ -120,13 +123,26 @@ export default function ProjectsMine() {
     if (activeFreelancerTab === "pending") {
       return freelancerBids.filter(b => b.status === 'submitted' || b.status === 'viewed' || b.status === 'pending');
     }
+    if (activeFreelancerTab === "completed") {
+      return freelancerBids.filter(b => b.status === 'accepted' && b.project?.status === 'completed');
+    }
+    // 已選定 tab：排除已結案的專案
+    if (activeFreelancerTab === "accepted") {
+      return freelancerBids.filter(b => b.status === 'accepted' && b.project?.status !== 'completed');
+    }
     return freelancerBids.filter((b) => b.status === activeFreelancerTab);
   }, [freelancerBids, activeFreelancerTab]);
 
-  const getBidStatusCount = (status: BidStatus | "all") => {
+  const getBidStatusCount = (status: BidStatus | "all" | "completed") => {
     if (status === "all") return freelancerBids.length;
     if (status === "pending") {
       return freelancerBids.filter(b => b.status === 'submitted' || b.status === 'viewed' || b.status === 'pending').length;
+    }
+    if (status === "completed") {
+      return freelancerBids.filter(b => b.status === 'accepted' && b.project?.status === 'completed').length;
+    }
+    if (status === "accepted") {
+      return freelancerBids.filter(b => b.status === 'accepted' && b.project?.status !== 'completed').length;
     }
     return freelancerBids.filter((b) => b.status === status).length;
   };
@@ -201,7 +217,7 @@ export default function ProjectsMine() {
             ) : (
               <div className="space-y-4">
                 {filteredProjects.map((project) => (
-                  <Link key={project.id} to={`/projects/${project.id}/room`} className={CARD_LINK_CLASS}>
+                  <Link key={project.id} to={project.status === "matching" ? `/projects/${project.id}/room/candidates` : `/projects/${project.id}/room`} className={CARD_LINK_CLASS}>
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-2">
@@ -246,7 +262,7 @@ export default function ProjectsMine() {
                           <DropdownMenuContent align="end">
                             {project.status === "matching" && (
                               <DropdownMenuItem asChild>
-                                <Link to={`/projects/${project.id}/bids`}><Eye className="w-4 h-4 mr-2" />查看投標</Link>
+                                <Link to={`/projects/${project.id}/room/candidates`}><Eye className="w-4 h-4 mr-2" />查看投標</Link>
                               </DropdownMenuItem>
                             )}
                             <DropdownMenuItem asChild>
@@ -344,11 +360,15 @@ export default function ProjectsMine() {
           ) : (
             <div className="space-y-4">
               {filteredBids.map((bid) => (
-                <Link key={bid.id} to={`/projects/${bid.project_id}/room`} className={CARD_LINK_CLASS}>
+                <Link key={bid.id} to={bid.status === 'accepted' ? `/projects/${bid.project_id}/room` : `/projects/${bid.project_id}`} className={CARD_LINK_CLASS}>
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-2">
-                        <BidStatusBadge status={bid.status} />
+                        {bid.status === 'accepted' && bid.project?.status === 'completed' ? (
+                          <ProjectStatusBadge status={"completed" as any} />
+                        ) : (
+                          <BidStatusBadge status={bid.status} />
+                        )}
                         {bid.project?.project_type === "team" && (
                           <Badge variant="secondary" className="bg-purple-100 text-purple-700">
                             <Users className="w-3 h-3 mr-1" /> Team
@@ -391,9 +411,11 @@ export default function ProjectsMine() {
                           <DropdownMenuItem asChild>
                             <Link to={`/projects/${bid.project_id}/detail`}><Eye className="w-4 h-4 mr-2" />查看案件詳情</Link>
                           </DropdownMenuItem>
-                          <DropdownMenuItem asChild>
-                            <Link to={`/projects/${bid.project_id}/room`}><ArrowUpFromLine className="w-4 h-4 mr-2" />進入專案房間</Link>
-                          </DropdownMenuItem>
+                          {bid.status === 'accepted' && (
+                            <DropdownMenuItem asChild>
+                              <Link to={`/projects/${bid.project_id}/room`}><ArrowUpFromLine className="w-4 h-4 mr-2" />進入專案房間</Link>
+                            </DropdownMenuItem>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>

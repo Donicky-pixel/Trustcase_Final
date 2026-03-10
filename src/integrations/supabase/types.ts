@@ -2195,6 +2195,9 @@ export type Database = {
         | "draft"
         | "matching"
         | "in_progress"
+        | "negotiating"
+        | "active"
+        | "pending_completion"
         | "completed"
         | "cancelled"
       project_type: "solo" | "team"
@@ -2467,6 +2470,9 @@ export const Constants = {
         "draft",
         "matching",
         "in_progress",
+        "negotiating",
+        "active",
+        "pending_completion",
         "completed",
         "cancelled",
       ],

@@ -106,8 +106,8 @@ export default function ProjectRoom() {
       <Tabs value={activeTab} className="mb-6">
         <TabsList className="bg-transparent border-b w-full justify-start rounded-none h-auto flex-wrap gap-1">
           {ROOM_TABS.map((tab) => {
-            // candidates tab：後端狀態為 "published"，前端顯示名稱為 "matching"，兩者都要支援
-            if (tab.value === "candidates" && !["published", "matching"].includes(project.status)) {
+            // candidates tab：配對中或談判中時都要顯示
+            if (tab.value === "candidates" && !["published", "matching", "negotiating"].includes(project.status)) {
               return null;
             }
             return (

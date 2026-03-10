@@ -20,7 +20,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { RankBadge } from "@/components/leaderboard/RankBadge";
-import { Clock, CheckCircle, Star, MessageSquare, Eye, UserCheck } from "lucide-react";
+import { Clock, CheckCircle, Star, MessageSquare, Eye, UserCheck, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Project, Bid, RankTier } from "@/types/projects";
 import { useQuoteMutation } from "@/hooks/useQuoteMutation";
@@ -100,6 +100,14 @@ export default function RoomCandidates() {
     if (success) {
       setBids(prev => prev.map(b => b.id === selectedBid.id ? { ...b, status: 'accepted' } : b));
       setAcceptModalOpen(false);
+    }
+  };
+
+  const handleCancelShortlist = async (bid: any) => {
+    const success = await updateStatus(bid.id, 'viewed');
+    if (success) {
+      setBids(prev => prev.map(b => b.id === bid.id ? { ...b, status: 'viewed' } : b));
+      toast({ title: "已取消選定" });
     }
   };
 
@@ -225,6 +233,10 @@ export default function RoomCandidates() {
                     {bid.status === 'shortlisted' && (
                       <>
                         <Badge variant="secondary" className="bg-primary-50 text-primary-700 hover:bg-primary-50">已選定</Badge>
+                        <Button size="sm" variant="outline" onClick={() => handleCancelShortlist(bid)} disabled={isUpdating}>
+                          <Undo2 className="w-4 h-4 mr-1" />
+                          取消選定
+                        </Button>
                         <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" onClick={() => handleAcceptBid(bid)} disabled={isUpdating}>
                           <CheckCircle className="w-4 h-4 mr-1" />
                           接受投標

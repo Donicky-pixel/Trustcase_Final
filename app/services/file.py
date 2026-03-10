@@ -52,6 +52,31 @@ def _now() -> str:
 def _db() -> bool:
     return is_connected()
 
+
+async def _resolve_project_id(attachable_type: str, attachable_id: str) -> str:
+    """嘗試從 attachable_type/attachable_id 推導 project_id"""
+    if not _db() or not attachable_id:
+        return "unknown"
+    try:
+        if attachable_type == "project":
+            return attachable_id
+        if attachable_type in ("milestone", "deliverable"):
+            table = "milestones" if attachable_type == "milestone" else "deliverables"
+            col = "project_id" if attachable_type == "milestone" else "milestone_id"
+            resp = supabase.table(table).select(col).eq("id", attachable_id).limit(1).execute()
+            if resp.data:
+                if attachable_type == "milestone":
+                    return resp.data[0]["project_id"]
+                # deliverable → milestone → project
+                ms_id = resp.data[0]["milestone_id"]
+                ms_resp = supabase.table("milestones").select("project_id").eq("id", ms_id).limit(1).execute()
+                if ms_resp.data:
+                    return ms_resp.data[0]["project_id"]
+    except Exception:
+        pass
+    return "unknown"
+
+
 def _get_s3_client():
     s = get_settings()
     return boto3.client(
@@ -172,7 +197,8 @@ async def upload(
         }
         _store[file_id] = record
 
-    await audit.log_action("system", user_id, "file_uploaded", {
+    project_id = await _resolve_project_id(attachable_type, attachable_id)
+    await audit.log_action(project_id, user_id, "file_uploaded", {
         "file_id": file_id,
         "filename": file_name,
         "file_size": len(file_content),
@@ -281,7 +307,10 @@ async def delete(file_id: str, user_id: str) -> dict:
 
     _store.pop(file_id, None)
 
-    await audit.log_action("system", user_id, "file_deleted", {
+    project_id = await _resolve_project_id(
+        record.get("attachable_type", ""), record.get("attachable_id", "")
+    )
+    await audit.log_action(project_id, user_id, "file_deleted", {
         "file_id": file_id,
         "filename": record.get("filename"),
     })
