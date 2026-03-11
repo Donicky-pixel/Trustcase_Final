@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+// src/pages/projects/room/Changes.tsx
+// Bug #3 Fix：串接後端 API + 正確角色判斷 + 狀態持久化
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,26 +9,15 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import {
-  Plus,
-  Clock,
-  CheckCircle,
-  XCircle,
-  DollarSign,
-  Calendar,
-  Eye,
-  FileText,
-  User,
+  Plus, Clock, CheckCircle, XCircle, DollarSign, Calendar, Eye, FileText, User, Loader2,
 } from "lucide-react";
 import { format } from "date-fns";
 import type { Project } from "@/types/projects";
+import { useAuth } from "@/hooks/useAuth";
+import api from "@/lib/axios";
 
 interface ChangeRequest {
   id: string;
@@ -35,6 +26,7 @@ interface ChangeRequest {
   description: string;
   status: "pending" | "approved" | "rejected";
   requested_by: string;
+  requested_by_id: string;
   requested_by_role: "client" | "freelancer";
   created_at: string;
   additional_budget: number | null;
@@ -44,93 +36,122 @@ interface ChangeRequest {
   freelancer_approved: boolean;
 }
 
-// 變更請求（未來串接後端 API）
-const EMPTY_CHANGES: ChangeRequest[] = [];
-
 const statusConfig = {
   pending: { label: "待審核", color: "bg-amber-100 text-amber-700", icon: Clock },
-  approved: {
-    label: "已通過",
-    color: "bg-green-100 text-green-700",
-    icon: CheckCircle,
-  },
+  approved: { label: "已通過", color: "bg-green-100 text-green-700", icon: CheckCircle },
   rejected: { label: "已拒絕", color: "bg-red-100 text-red-700", icon: XCircle },
 };
 
 export default function RoomChanges() {
   const { project } = useOutletContext<{ project: Project }>();
-  const [changes, setChanges] = useState(EMPTY_CHANGES);
+  const { profile } = useAuth();
+  const [changes, setChanges] = useState<ChangeRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [actioningId, setActioningId] = useState<string | null>(null);
 
-  // 發起新變更
+  // 角色判斷
+  const isClient = profile?.id === project.client_id;
+  const myId = profile?.id ?? "";
+
+  // ── 從後端載入變更請求 ────────────────────────────────────
+  const fetchChanges = useCallback(async () => {
+    if (!project?.id) return;
+    try {
+      const resp = await api.get("/projects/" + project.id + "/change-requests");
+      const data: any[] = Array.isArray(resp.data) ? resp.data : (resp.data?.items ?? []);
+      const mapped: ChangeRequest[] = data.map((c: any) => ({
+        id: c.id,
+        code: c.code ?? ("CR-" + String(c.id).slice(0, 3).toUpperCase()),
+        title: c.title,
+        description: c.description ?? "",
+        status: c.status ?? "pending",
+        requested_by: c.requested_by ?? c.requester?.display_name ?? "成員",
+        requested_by_id: c.requested_by_id ?? c.requester_id ?? "",
+        requested_by_role: c.requested_by_role ?? (c.requester_id === project.client_id ? "client" : "freelancer"),
+        created_at: c.created_at ?? new Date().toISOString(),
+        additional_budget: c.additional_budget ?? c.extra_budget ?? null,
+        additional_days: c.additional_days ?? c.extra_days ?? null,
+        new_milestone: c.new_milestone ?? null,
+        client_approved: c.client_approved ?? false,
+        freelancer_approved: c.freelancer_approved ?? false,
+      }));
+      setChanges(mapped);
+    } catch {
+      // 靜默處理
+    } finally {
+      setLoading(false);
+    }
+  }, [project?.id, project?.client_id]);
+
+  useEffect(() => {
+    setLoading(true);
+    fetchChanges();
+  }, [fetchChanges]);
+
+  // ── 發起新變更 ────────────────────────────────────────────
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [newChange, setNewChange] = useState({
-    title: "",
-    description: "",
-    additional_budget: "",
-    additional_days: "",
-    new_milestone: "",
-  });
+  const [newChange, setNewChange] = useState({ title: "", description: "", additional_budget: "", additional_days: "", new_milestone: "" });
+  const [submitting, setSubmitting] = useState(false);
 
-  // 詳情 Dialog
+  const handleCreate = async () => {
+    if (!newChange.title.trim() || !newChange.description.trim()) return;
+    setSubmitting(true);
+    try {
+      await api.post("/projects/" + project.id + "/change-requests", {
+        title: newChange.title.trim(),
+        description: newChange.description.trim(),
+        additional_budget: newChange.additional_budget ? Number(newChange.additional_budget) : null,
+        additional_days: newChange.additional_days ? Number(newChange.additional_days) : null,
+        new_milestone: newChange.new_milestone.trim() || null,
+      });
+      setCreateModalOpen(false);
+      setNewChange({ title: "", description: "", additional_budget: "", additional_days: "", new_milestone: "" });
+      await fetchChanges();
+    } catch {
+      // 可加 toast
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // ── 接受 / 拒絕（Bug #3a & #3c 修正）────────────────────
+  const handleRespond = async (id: string, action: "accept" | "reject") => {
+    if (actioningId) return;
+    setActioningId(id);
+    try {
+      // 後端區分角色，由 Clerk token 決定是案主還是接案者的 approve
+      await api.post("/change-requests/" + id + "/respond", { action });
+      await fetchChanges(); // 重新拉取確保資料正確
+    } catch {
+      // 可加 toast
+    } finally {
+      setActioningId(null);
+    }
+  };
+
+  // ── 詳情 Dialog ───────────────────────────────────────────
   const [detailOpen, setDetailOpen] = useState(false);
-  const [selectedChange, setSelectedChange] = useState<ChangeRequest | null>(
-    null
-  );
+  const [selectedChange, setSelectedChange] = useState<ChangeRequest | null>(null);
 
-  const openDetail = (change: ChangeRequest) => {
-    setSelectedChange(change);
-    setDetailOpen(true);
-  };
-
-  const closeDetail = () => {
-    setDetailOpen(false);
-    setSelectedChange(null);
-  };
-
-  // 這裡先做前端 mock 行為：接受/拒絕會更新該筆狀態
-  const handleAccept = (id: string) => {
-    setChanges((prev) =>
-      prev.map((c) =>
-        c.id === id
-          ? {
-              ...c,
-              freelancer_approved: true,
-              status: c.client_approved ? "approved" : "pending",
-            }
-          : c
-      )
-    );
-    // 同步更新 selectedChange（避免 Dialog 內看起來沒變）
-    setSelectedChange((prev) =>
-      prev && prev.id === id
-        ? {
-            ...prev,
-            freelancer_approved: true,
-            status: prev.client_approved ? "approved" : "pending",
-          }
-        : prev
-    );
-  };
-
-  const handleReject = (id: string) => {
-    setChanges((prev) =>
-      prev.map((c) =>
-        c.id === id
-          ? { ...c, freelancer_approved: false, status: "rejected" }
-          : c
-      )
-    );
-    setSelectedChange((prev) =>
-      prev && prev.id === id
-        ? { ...prev, freelancer_approved: false, status: "rejected" }
-        : prev
-    );
-  };
+  const openDetail = (change: ChangeRequest) => { setSelectedChange(change); setDetailOpen(true); };
+  const closeDetail = () => { setDetailOpen(false); setSelectedChange(null); };
 
   const detailStatus = useMemo(() => {
     if (!selectedChange) return null;
     return statusConfig[selectedChange.status];
   }, [selectedChange]);
+
+  // Bug #3b 修正：判斷當前使用者是否「需要確認」此變更
+  const needsMyApproval = (change: ChangeRequest): boolean => {
+    if (change.status !== "pending") return false;
+    if (isClient) return !change.client_approved;
+    return !change.freelancer_approved;
+  };
+
+  // 判斷當前使用者已確認（用於顯示狀態）
+  const myApprovalStatus = (change: ChangeRequest): boolean => {
+    return isClient ? change.client_approved : change.freelancer_approved;
+  };
 
   return (
     <div className="space-y-6">
@@ -141,281 +162,183 @@ export default function RoomChanges() {
           <p className="text-sm text-gray-500">管理專案範圍與需求變更</p>
         </div>
         <Button onClick={() => setCreateModalOpen(true)}>
-          <Plus className="w-4 h-4 mr-1" />
-          發起新變更請求
+          <Plus className="w-4 h-4 mr-1" /> 發起新變更請求
         </Button>
       </div>
 
-      {/* Change Request List */}
-      <div className="space-y-4">
-        {changes.map((change) => {
-          const StatusIcon = statusConfig[change.status].icon;
+      {loading ? (
+        <div className="flex items-center justify-center py-16 text-gray-400">
+          <Loader2 className="w-5 h-5 animate-spin mr-2" /> 載入中...
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {changes.map((change) => {
+            const StatusIcon = statusConfig[change.status].icon;
+            const showActions = needsMyApproval(change); // Bug #3b：只有未確認方看到按鈕
 
-          return (
-            <Card key={change.id} className="hover:shadow-md transition-shadow">
-              <CardContent className="p-5">
-                <div className="flex flex-col lg:flex-row lg:items-start gap-4">
-                  {/* Main Info */}
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="font-mono text-sm text-gray-500">
-                        {change.code}
-                      </span>
-                      <h3 className="font-medium text-gray-900">
-                        {change.title}
-                      </h3>
-                      <Badge className={statusConfig[change.status].color}>
-                        <StatusIcon className="w-3 h-3 mr-1" />
-                        {statusConfig[change.status].label}
-                      </Badge>
+            return (
+              <Card key={change.id} className="hover:shadow-md transition-shadow">
+                <CardContent className="p-5">
+                  <div className="flex flex-col lg:flex-row lg:items-start gap-4">
+                    {/* Main Info */}
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="font-mono text-sm text-gray-500">{change.code}</span>
+                        <h3 className="font-medium text-gray-900">{change.title}</h3>
+                        <Badge className={statusConfig[change.status].color}>
+                          <StatusIcon className="w-3 h-3 mr-1" />
+                          {statusConfig[change.status].label}
+                        </Badge>
+                      </div>
+                      <p className="text-sm text-gray-600 line-clamp-2 mb-3">{change.description}</p>
+                      <div className="flex items-center gap-4 text-xs text-gray-500">
+                        <span>發起人：{change.requested_by}</span>
+                        <span>發起時間：{format(new Date(change.created_at), "yyyy-MM-dd")}</span>
+                      </div>
                     </div>
-                    <p className="text-sm text-gray-600 line-clamp-2 mb-3">
-                      {change.description}
-                    </p>
-                    <div className="flex items-center gap-4 text-xs text-gray-500">
-                      <span>發起人：{change.requested_by}</span>
-                      <span>
-                        發起時間：
-                        {format(new Date(change.created_at), "yyyy-MM-dd")}
-                      </span>
-                    </div>
-                  </div>
 
-                  {/* Impact Assessment */}
-                  <div className="lg:w-56 space-y-2">
-                    <p className="text-xs font-medium text-gray-500 mb-2">
-                      影響評估
-                    </p>
-                    {change.additional_budget && (
-                      <div className="flex items-center gap-2 text-sm">
-                        <DollarSign className="w-4 h-4 text-gray-400" />
-                        <span>追加金額：</span>
-                        <span className="font-medium text-primary-600">
-                          NT$ {change.additional_budget.toLocaleString()}
-                        </span>
-                      </div>
-                    )}
-                    {change.additional_days && (
-                      <div className="flex items-center gap-2 text-sm">
-                        <Calendar className="w-4 h-4 text-gray-400" />
-                        <span>延長工期：</span>
-                        <span className="font-medium">
-                          +{change.additional_days} 天
-                        </span>
-                      </div>
-                    )}
-                    {change.new_milestone && (
-                      <div className="text-sm text-gray-600">
-                        新增里程碑：{change.new_milestone}
-                      </div>
-                    )}
-                    {!change.additional_budget &&
-                      !change.additional_days &&
-                      !change.new_milestone && (
-                        <div className="text-sm text-gray-400">
-                          無額外影響項目
+                    {/* Impact */}
+                    <div className="lg:w-56 space-y-2">
+                      <p className="text-xs font-medium text-gray-500 mb-2">影響評估</p>
+                      {change.additional_budget && (
+                        <div className="flex items-center gap-2 text-sm">
+                          <DollarSign className="w-4 h-4 text-gray-400" />
+                          <span>追加金額：</span>
+                          <span className="font-medium text-primary-600">NT$ {change.additional_budget.toLocaleString()}</span>
                         </div>
                       )}
-                  </div>
-
-                  {/* Approval Status & Actions */}
-                  <div className="lg:w-48 space-y-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 text-sm">
-                        {change.client_approved ? (
-                          <CheckCircle className="w-4 h-4 text-green-600" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-gray-400" />
-                        )}
-                        <span>
-                          案主：{change.client_approved ? "已同意" : "待確認"}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        {change.freelancer_approved ? (
-                          <CheckCircle className="w-4 h-4 text-green-600" />
-                        ) : (
-                          <Clock className="w-4 h-4 text-gray-400" />
-                        )}
-                        <span>
-                          接案者：
-                          {change.freelancer_approved ? "已同意" : "待確認"}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* ✅ 詳情一定要有（不只 pending） */}
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openDetail(change)}
-                      >
-                        <Eye className="w-4 h-4 mr-1" />
-                        詳情
-                      </Button>
-
-                      {change.status === "pending" && (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="default"
-                            onClick={() => handleAccept(change.id)}
-                          >
-                            接受
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleReject(change.id)}
-                          >
-                            拒絕
-                          </Button>
-                        </>
+                      {change.additional_days && (
+                        <div className="flex items-center gap-2 text-sm">
+                          <Calendar className="w-4 h-4 text-gray-400" />
+                          <span>延長工期：</span>
+                          <span className="font-medium">+{change.additional_days} 天</span>
+                        </div>
+                      )}
+                      {change.new_milestone && (
+                        <div className="text-sm text-gray-600">新增里程碑：{change.new_milestone}</div>
+                      )}
+                      {!change.additional_budget && !change.additional_days && !change.new_milestone && (
+                        <div className="text-sm text-gray-400">無額外影響項目</div>
                       )}
                     </div>
+
+                    {/* Approval & Actions */}
+                    <div className="lg:w-48 space-y-3">
+                      <div className="space-y-1">
+                        {/* Bug #3c：正確顯示案主 / 接案者確認狀態 */}
+                        <div className="flex items-center gap-2 text-sm">
+                          {change.client_approved ? <CheckCircle className="w-4 h-4 text-green-600" /> : <Clock className="w-4 h-4 text-gray-400" />}
+                          <span>案主：{change.client_approved ? "已同意" : "待確認"}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm">
+                          {change.freelancer_approved ? <CheckCircle className="w-4 h-4 text-green-600" /> : <Clock className="w-4 h-4 text-gray-400" />}
+                          <span>接案者：{change.freelancer_approved ? "已同意" : "待確認"}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm" onClick={() => openDetail(change)}>
+                          <Eye className="w-4 h-4 mr-1" /> 詳情
+                        </Button>
+                        {/* Bug #3b：只對「還未確認」的那方顯示按鈕 */}
+                        {showActions && (
+                          <>
+                            <Button size="sm" disabled={actioningId === change.id} onClick={() => handleRespond(change.id, "accept")}>
+                              {actioningId === change.id ? <Loader2 className="w-3 h-3 animate-spin" /> : "接受"}
+                            </Button>
+                            <Button size="sm" variant="outline" disabled={actioningId === change.id} onClick={() => handleRespond(change.id, "reject")}>
+                              拒絕
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+
+          {changes.length === 0 && (
+            <Card>
+              <CardContent className="py-12 text-center">
+                <p className="text-gray-500">目前沒有變更請求</p>
               </CardContent>
             </Card>
-          );
-        })}
+          )}
+        </div>
+      )}
 
-        {changes.length === 0 && (
-          <Card>
-            <CardContent className="py-12 text-center">
-              <p className="text-gray-500">目前沒有變更請求</p>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-
-      {/* ✅ Detail Modal */}
+      {/* Detail Dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FileText className="w-5 h-5" />
-              變更請求詳情
-            </DialogTitle>
-            <DialogDescription>
-              查看變更內容、影響評估與雙方確認狀態
-            </DialogDescription>
+            <DialogTitle className="flex items-center gap-2"><FileText className="w-5 h-5" />變更請求詳情</DialogTitle>
+            <DialogDescription>查看變更內容、影響評估與雙方確認狀態</DialogDescription>
           </DialogHeader>
 
           {selectedChange && detailStatus && (
             <div className="space-y-5 py-2">
-              {/* Top summary */}
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-sm text-gray-500">
-                    {selectedChange.code}
-                  </span>
-                  <h3 className="text-base font-semibold text-gray-900">
-                    {selectedChange.title}
-                  </h3>
+                  <span className="font-mono text-sm text-gray-500">{selectedChange.code}</span>
+                  <h3 className="text-base font-semibold text-gray-900">{selectedChange.title}</h3>
                   <Badge className={detailStatus.color}>
-                    <detailStatus.icon className="w-3 h-3 mr-1" />
-                    {detailStatus.label}
+                    <detailStatus.icon className="w-3 h-3 mr-1" />{detailStatus.label}
                   </Badge>
                 </div>
-
                 <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500">
                   <span className="inline-flex items-center gap-1">
                     <User className="w-3.5 h-3.5" />
-                    發起人：{selectedChange.requested_by}（
-                    {selectedChange.requested_by_role === "client"
-                      ? "案主"
-                      : "接案者"}
-                    ）
+                    發起人：{selectedChange.requested_by}（{selectedChange.requested_by_role === "client" ? "案主" : "接案者"}）
                   </span>
-                  <span>
-                    發起時間：
-                    {format(new Date(selectedChange.created_at), "yyyy-MM-dd")}
-                  </span>
+                  <span>發起時間：{format(new Date(selectedChange.created_at), "yyyy-MM-dd")}</span>
                   <span className="text-gray-400">專案：{project?.title}</span>
                 </div>
               </div>
 
-              {/* Description */}
               <div className="rounded-lg border border-gray-100 bg-gray-50 p-4">
-                <p className="text-sm font-medium text-gray-700 mb-2">
-                  變更說明
-                </p>
-                <p className="text-sm text-gray-700 leading-relaxed">
-                  {selectedChange.description}
-                </p>
+                <p className="text-sm font-medium text-gray-700 mb-2">變更說明</p>
+                <p className="text-sm text-gray-700 leading-relaxed">{selectedChange.description}</p>
               </div>
 
-              {/* Impact */}
               <div className="rounded-lg border border-gray-100 p-4">
-                <p className="text-sm font-medium text-gray-700 mb-3">
-                  影響評估
-                </p>
-
+                <p className="text-sm font-medium text-gray-700 mb-3">影響評估</p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
                   <div className="flex items-center gap-2">
                     <DollarSign className="w-4 h-4 text-gray-400" />
                     <div>
                       <div className="text-xs text-gray-500">追加金額</div>
-                      <div className="font-medium text-gray-900">
-                        {selectedChange.additional_budget
-                          ? `NT$ ${selectedChange.additional_budget.toLocaleString()}`
-                          : "無"}
-                      </div>
+                      <div className="font-medium text-gray-900">{selectedChange.additional_budget ? "NT$ " + selectedChange.additional_budget.toLocaleString() : "無"}</div>
                     </div>
                   </div>
-
                   <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-gray-400" />
                     <div>
                       <div className="text-xs text-gray-500">延長工期</div>
-                      <div className="font-medium text-gray-900">
-                        {selectedChange.additional_days
-                          ? `+${selectedChange.additional_days} 天`
-                          : "無"}
-                      </div>
+                      <div className="font-medium text-gray-900">{selectedChange.additional_days ? "+" + selectedChange.additional_days + " 天" : "無"}</div>
                     </div>
                   </div>
-
                   <div className="flex items-center gap-2">
                     <FileText className="w-4 h-4 text-gray-400" />
                     <div>
                       <div className="text-xs text-gray-500">新增里程碑</div>
-                      <div className="font-medium text-gray-900">
-                        {selectedChange.new_milestone ?? "無"}
-                      </div>
+                      <div className="font-medium text-gray-900">{selectedChange.new_milestone ?? "無"}</div>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Approval */}
               <div className="rounded-lg border border-gray-100 p-4">
-                <p className="text-sm font-medium text-gray-700 mb-3">
-                  確認狀態
-                </p>
+                <p className="text-sm font-medium text-gray-700 mb-3">確認狀態</p>
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center gap-2">
-                    {selectedChange.client_approved ? (
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                    ) : (
-                      <Clock className="w-4 h-4 text-gray-400" />
-                    )}
-                    <span>
-                      案主：{selectedChange.client_approved ? "已同意" : "待確認"}
-                    </span>
+                    {selectedChange.client_approved ? <CheckCircle className="w-4 h-4 text-green-600" /> : <Clock className="w-4 h-4 text-gray-400" />}
+                    <span>案主：{selectedChange.client_approved ? "已同意" : "待確認"}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    {selectedChange.freelancer_approved ? (
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                    ) : (
-                      <Clock className="w-4 h-4 text-gray-400" />
-                    )}
-                    <span>
-                      接案者：
-                      {selectedChange.freelancer_approved ? "已同意" : "待確認"}
-                    </span>
+                    {selectedChange.freelancer_approved ? <CheckCircle className="w-4 h-4 text-green-600" /> : <Clock className="w-4 h-4 text-gray-400" />}
+                    <span>接案者：{selectedChange.freelancer_approved ? "已同意" : "待確認"}</span>
                   </div>
                 </div>
               </div>
@@ -423,20 +346,14 @@ export default function RoomChanges() {
           )}
 
           <DialogFooter className="flex items-center justify-between gap-2">
-            <Button variant="outline" onClick={closeDetail}>
-              關閉
-            </Button>
-
-            {/* pending 才顯示接受/拒絕 */}
-            {selectedChange?.status === "pending" && (
+            <Button variant="outline" onClick={closeDetail}>關閉</Button>
+            {/* Bug #3b：Dialog 內也只對未確認方顯示按鈕 */}
+            {selectedChange && needsMyApproval(selectedChange) && (
               <div className="flex items-center gap-2">
-                <Button onClick={() => handleAccept(selectedChange.id)}>
-                  接受
+                <Button disabled={actioningId === selectedChange.id} onClick={async () => { await handleRespond(selectedChange.id, "accept"); closeDetail(); }}>
+                  {actioningId === selectedChange.id ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}接受
                 </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => handleReject(selectedChange.id)}
-                >
+                <Button variant="outline" disabled={actioningId === selectedChange.id} onClick={async () => { await handleRespond(selectedChange.id, "reject"); closeDetail(); }}>
                   拒絕
                 </Button>
               </div>
@@ -445,89 +362,38 @@ export default function RoomChanges() {
         </DialogContent>
       </Dialog>
 
-      {/* Create Change Request Modal */}
+      {/* Create Modal */}
       <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
         <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>發起變更請求</DialogTitle>
-          </DialogHeader>
-
+          <DialogHeader><DialogTitle>發起變更請求</DialogTitle></DialogHeader>
           <div className="space-y-4 py-4">
             <div>
               <Label className="mb-2 block">變更標題 *</Label>
-              <Input
-                placeholder="簡述變更內容"
-                value={newChange.title}
-                onChange={(e) =>
-                  setNewChange({ ...newChange, title: e.target.value })
-                }
-              />
+              <Input placeholder="簡述變更內容" value={newChange.title} onChange={(e) => setNewChange({ ...newChange, title: e.target.value })} />
             </div>
-
             <div>
               <Label className="mb-2 block">變更說明 *</Label>
-              <Textarea
-                placeholder="詳細說明變更原因與內容..."
-                rows={4}
-                value={newChange.description}
-                onChange={(e) =>
-                  setNewChange({ ...newChange, description: e.target.value })
-                }
-              />
+              <Textarea placeholder="詳細說明變更原因與內容..." rows={4} value={newChange.description} onChange={(e) => setNewChange({ ...newChange, description: e.target.value })} />
             </div>
-
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label className="mb-2 block">追加金額</Label>
-                <Input
-                  type="number"
-                  placeholder="0"
-                  value={newChange.additional_budget}
-                  onChange={(e) =>
-                    setNewChange({
-                      ...newChange,
-                      additional_budget: e.target.value,
-                    })
-                  }
-                />
+                <Input type="number" placeholder="0" value={newChange.additional_budget} onChange={(e) => setNewChange({ ...newChange, additional_budget: e.target.value })} />
               </div>
               <div>
                 <Label className="mb-2 block">延長天數</Label>
-                <Input
-                  type="number"
-                  placeholder="0"
-                  value={newChange.additional_days}
-                  onChange={(e) =>
-                    setNewChange({
-                      ...newChange,
-                      additional_days: e.target.value,
-                    })
-                  }
-                />
+                <Input type="number" placeholder="0" value={newChange.additional_days} onChange={(e) => setNewChange({ ...newChange, additional_days: e.target.value })} />
               </div>
             </div>
-
             <div>
               <Label className="mb-2 block">新增里程碑（選填）</Label>
-              <Input
-                placeholder="例：M3.5 購物車開發"
-                value={newChange.new_milestone}
-                onChange={(e) =>
-                  setNewChange({ ...newChange, new_milestone: e.target.value })
-                }
-              />
+              <Input placeholder="例：M3.5 購物車開發" value={newChange.new_milestone} onChange={(e) => setNewChange({ ...newChange, new_milestone: e.target.value })} />
             </div>
           </div>
-
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateModalOpen(false)}>
-              取消
-            </Button>
-            <Button
-              disabled={!newChange.title.trim() || !newChange.description.trim()}
-              onClick={() => setCreateModalOpen(false)}
-            >
-              提交請求
+            <Button variant="outline" onClick={() => setCreateModalOpen(false)}>取消</Button>
+            <Button disabled={!newChange.title.trim() || !newChange.description.trim() || submitting} onClick={handleCreate}>
+              {submitting ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" />提交中...</> : "提交請求"}
             </Button>
           </DialogFooter>
         </DialogContent>
