@@ -11,7 +11,9 @@ async def get_all_skills(supabase: Client, category: Optional[str] = None) -> li
     """查詢所有已核准的技能，可依 category 篩選"""
     query = supabase.table("skills").select("*").eq("is_verified", True)
     if category:
-        query = query.eq("category", category)
+        cats = [c.strip() for c in category.split(",")]
+        or_filter = ",".join(f"category.eq.{c}" for c in cats)
+        query = query.or_(or_filter)
     result = query.order("name").execute()
     return result.data
 
@@ -41,7 +43,13 @@ async def add_user_skill(supabase: Client, actual_id: str, skill_name: str, cate
         "user_id": actual_id,
         "skill_id": skill_id
     }).execute()
-    return {"status": "success", "data": result.data[0]}
+    record = result.data[0]
+    return {
+        "id": record["id"],
+        "user_id": actual_id,
+        "skill_id": skill_id,
+        "skills": {"name": skill_name, "category": category}
+    }
 
 
 async def delete_user_skill(supabase: Client, skill_relation_id: int) -> dict:

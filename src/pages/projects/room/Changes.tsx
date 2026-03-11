@@ -44,40 +44,8 @@ interface ChangeRequest {
   freelancer_approved: boolean;
 }
 
-const mockChangeRequests: ChangeRequest[] = [
-  {
-    id: "1",
-    code: "CR-001",
-    title: "新增購物車功能",
-    description:
-      "客戶希望在系統中加入購物車功能，以便使用者可以將多個商品加入購物車後一次結帳。",
-    status: "pending",
-    requested_by: "TechCorp",
-    requested_by_role: "client",
-    created_at: "2026-01-25T10:00:00Z",
-    additional_budget: 15000,
-    additional_days: 5,
-    new_milestone: "M3.5 購物車開發",
-    client_approved: true,
-    freelancer_approved: false,
-  },
-  {
-    id: "2",
-    code: "CR-002",
-    title: "調整報表格式",
-    description:
-      "將月報表格式從 PDF 改為可編輯的 Excel 格式，方便後續數據分析。",
-    status: "approved",
-    requested_by: "王小明",
-    requested_by_role: "freelancer",
-    created_at: "2026-01-22T14:30:00Z",
-    additional_budget: null,
-    additional_days: 2,
-    new_milestone: null,
-    client_approved: true,
-    freelancer_approved: true,
-  },
-];
+// 變更請求（未來串接後端 API）
+const EMPTY_CHANGES: ChangeRequest[] = [];
 
 const statusConfig = {
   pending: { label: "待審核", color: "bg-amber-100 text-amber-700", icon: Clock },
@@ -91,7 +59,7 @@ const statusConfig = {
 
 export default function RoomChanges() {
   const { project } = useOutletContext<{ project: Project }>();
-  const [changes, setChanges] = useState(mockChangeRequests);
+  const [changes, setChanges] = useState(EMPTY_CHANGES);
 
   // 發起新變更
   const [createModalOpen, setCreateModalOpen] = useState(false);

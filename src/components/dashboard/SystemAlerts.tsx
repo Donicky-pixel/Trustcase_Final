@@ -24,66 +24,54 @@ interface SystemAlert {
   actionHref: string;
 }
 
-// Mock system alerts
-const clientAlerts: SystemAlert[] = [
-  {
-    id: "kyc",
-    type: "kyc",
-    priority: "high",
-    title: "KYC 未完成",
-    description: "完成身份驗證以啟用完整功能",
-    actionLabel: "前往驗證",
-    actionHref: "/profile/kyc",
-  },
-  {
-    id: "payment",
-    type: "payment",
-    priority: "high",
-    title: "付款方式未設定",
-    description: "設定付款方式以開始發案",
-    actionLabel: "設定付款",
-    actionHref: "/finance/accounts",
-  },
-];
+function buildAlerts(role: UserRole, profile: Record<string, unknown> | null): SystemAlert[] {
+  const alerts: SystemAlert[] = [];
 
-const freelancerAlerts: SystemAlert[] = [
-  {
-    id: "kyc",
-    type: "kyc",
-    priority: "high",
-    title: "KYC 未完成",
-    description: "完成身份驗證以啟用完整功能",
-    actionLabel: "前往驗證",
-    actionHref: "/profile/kyc",
-  },
-  {
-    id: "receiving",
-    type: "receiving",
-    priority: "high",
-    title: "收款帳戶未設定",
-    description: "設定收款帳戶以接收款項",
-    actionLabel: "設定收款",
-    actionHref: "/finance/accounts",
-  },
-  {
-    id: "profile",
-    type: "profile",
-    priority: "medium",
-    title: "個人資料不完整",
-    description: "完善資料以提升媒合機會",
-    actionLabel: "編輯資料",
-    actionHref: "/profile/edit",
-  },
-];
+  // KYC check — applies to both roles
+  const kycStatus = profile?.kyc_status as string | undefined;
+  if (!kycStatus || kycStatus !== "approved") {
+    alerts.push({
+      id: "kyc",
+      type: "kyc",
+      priority: "high",
+      title: kycStatus === "submitted" ? "KYC 審核中" : "KYC 未完成",
+      description: kycStatus === "submitted"
+        ? "您的身份驗證正在審核中，請耐心等候"
+        : "完成身份驗證以啟用完整功能",
+      actionLabel: kycStatus === "submitted" ? "查看狀態" : "前往驗證",
+      actionHref: "/profile/kyc",
+    });
+  }
+
+  // Profile completeness — especially important for freelancers
+  if (role === "freelancer") {
+    const hasDisplayName = !!profile?.display_name;
+    const hasBio = !!profile?.bio;
+    if (!hasDisplayName || !hasBio) {
+      alerts.push({
+        id: "profile",
+        type: "profile",
+        priority: "medium",
+        title: "個人資料不完整",
+        description: "完善資料以提升媒合機會",
+        actionLabel: "編輯資料",
+        actionHref: "/profile/edit",
+      });
+    }
+  }
+
+  return alerts;
+}
 
 interface SystemAlertsProps {
   role: UserRole;
+  profile: Record<string, unknown> | null;
   dismissedIds?: string[];
   onDismiss?: (id: string) => void;
 }
 
-export function SystemAlerts({ role, dismissedIds = [], onDismiss }: SystemAlertsProps) {
-  const alerts = role === "client" ? clientAlerts : freelancerAlerts;
+export function SystemAlerts({ role, profile, dismissedIds = [], onDismiss }: SystemAlertsProps) {
+  const alerts = buildAlerts(role, profile);
   const visibleAlerts = alerts.filter((a) => !dismissedIds.includes(a.id));
 
   if (visibleAlerts.length === 0) {

@@ -4,7 +4,7 @@ from functools import lru_cache
 import logging
 
 # 取得 Supabase client (統一從 database.py)
-from core.database import get_supabase
+from core.database import get_supabase, get_supabase_admin
 from supabase import Client
 
 logger = logging.getLogger(__name__)
@@ -12,6 +12,11 @@ logger = logging.getLogger(__name__)
 
 def get_db():
     return get_supabase()
+
+
+def get_admin_db():
+    """取得 admin client（service_role key），供需要繞過 RLS 的後端寫入使用"""
+    return get_supabase_admin()
 
 
 async def resolve_user_id(user_id: str, supabase: Client) -> str:

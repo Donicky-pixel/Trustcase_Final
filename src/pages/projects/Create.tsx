@@ -1,4 +1,3 @@
-import { SKILL_OPTIONS } from "@/constants/skills";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ProjectsLayout } from "@/components/projects/ProjectsLayout";
@@ -49,6 +48,7 @@ import { useToast } from "@/hooks/use-toast";
 //// 引入 步驟四寫的
 import { postProject } from "@/hooks/useProjects";
 import { useAuth } from '@clerk/clerk-react';
+import api from "@/lib/axios";
 
 
 /**
@@ -487,9 +487,22 @@ export default function ProjectCreate() {
   const [currentStep, setCurrentStep] = useState(1);
   //// 使用 Hook
   //   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { addProject, loading: isSubmitting } = postProject();
-  const { isLoaded, userId } = useAuth(); // 加上這行  
+  const { addProject, directPublish, loading: isSubmitting } = postProject();
+  const { isLoaded, userId } = useAuth(); // 加上這行
 
+  const [skillOptions, setSkillOptions] = useState<string[]>([]);
+  useEffect(() => {
+    const fetchSkills = async () => {
+      try {
+        const resp = await api.get("/skills", { params: { category: "language,framework" } });
+        const names = (resp.data || []).map((s: any) => s.name as string);
+        setSkillOptions(names);
+      } catch {
+        setSkillOptions(["React", "Node.js", "Python", "PostgreSQL"]);
+      }
+    };
+    fetchSkills();
+  }, []);
 
   // ✅ 表單狀態（保留你的結構）
   const [formData, setFormData] = useState<CreateProjectFormData>({
@@ -734,26 +747,24 @@ React / Next.js、Node.js 或 Python、PostgreSQL
     console.log("我要送出的資料：", formData);
 
 
+    const budgetMax = Number(formData.budget_max || formData.budget_min || 0);
     const payload = {
       title: formData.title,
       description: formData.description,
-
-
-      // 💡 確保抓到數字，且優先順序要對
-      budget_amount: Number(formData.budget_min || 0),
+      budget_min: Number(formData.budget_min || 0),
+      budget_max: budgetMax,
       project_type: formData.category || "web_development",
       budget_type: "fixed",
-      // status: "DRAFT",      
       currency: "TWD",
-
-      // 💡 存草稿通常後端也想看你的里程碑結構
-      milestones: formData.milestones.map((m, idx) => ({
-        title: m.title || `M${idx + 1}`,
-        amount: Number(m.amount),
-        percentage: Number(m.percentage),
-        order_index: idx
-      }))
-
+      skills: formData.skills,
+      milestones: formData.milestones.map((m) => ({
+        title: m.title,
+        description: m.description || "",
+        percentage: m.percentage,
+        amount: m.amount || Math.round(budgetMax * (m.percentage / 100)),
+        estimated_days: m.estimated_days,
+        due_date: m.deadline_at || undefined,
+      })),
     };
 
     console.log("🚀 大哥大幫你檢查最後要送出的資料：", payload);
@@ -823,37 +834,32 @@ React / Next.js、Node.js 或 Python、PostgreSQL
     if (!validateStep()) return;
     if (!userId) return toast({ title: "請登入" });
 
-    // 1. 取得校準後的里程碑資料 (假設你在 state 裡有 milestones)
-    // 後端通常預期一個陣列
-    const milestoneData = formData.milestones?.map((m: any, index: number) => ({
-      title: m.title || `里程碑 ${index + 1}`,
-      amount: Number(m.amount),
-      status: "PENDING"
-    })) || [];
-
+    const budgetMax = Number(formData.budget_max || formData.budget_min || 0);
     const payload = {
-      // 核心資料
       title: formData.title,
       description: formData.description,
-
-      // 金額 (對齊後端 JSON 看到的欄位)
-      budget_amount: Number(formData.budget_min || 0),
+      budget_min: Number(formData.budget_min || 0),
+      budget_max: budgetMax,
       budget_type: "fixed",
       currency: "TWD",
-
-      // 分類 (給予預設值防止 null)
-      project_type: "web_development",
-      category_id: 1, // 👈 嘗試給一個預設整數，很多後端這裡必填
-
-      // 💡 關鍵：補上里程碑
-      milestones: milestoneData
+      project_type: formData.category || "web_development",
+      skills: formData.skills,
+      milestones: formData.milestones.map((m) => ({
+        title: m.title,
+        description: m.description || "",
+        percentage: m.percentage,
+        amount: m.amount || Math.round(budgetMax * (m.percentage / 100)),
+        estimated_days: m.estimated_days,
+        due_date: m.deadline_at || undefined,
+      })),
     };
 
     console.log("🚀 大哥大幫你檢查最後 Payload:", payload);
 
     try {
-      await addProject(payload);
+      await directPublish(payload);
       toast({ title: "發布成功！" });
+      navigate("/projects/mine");
     } catch (err: any) {
       // 這裡一定要展開 detail 看看到底是哪兩個欄位！
       console.log("❌ 報錯欄位詳情:", err.response?.data?.detail);
@@ -1023,7 +1029,7 @@ React / Next.js、Node.js 或 Python、PostgreSQL
               <div className="space-y-2">
                 <Label>所需技能 *</Label>
                 <div className="flex flex-wrap gap-2">
-                  {SKILL_OPTIONS.map((skill) => (
+                  {skillOptions.map((skill) => (
                     <Badge
                       key={skill}
                       variant={formData.skills.includes(skill) ? "default" : "outline"}

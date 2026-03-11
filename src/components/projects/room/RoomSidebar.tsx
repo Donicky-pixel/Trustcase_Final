@@ -33,9 +33,9 @@ function MilestoneProgressBar({
 }) {
   const count = Math.max(2, milestones.length);
 
-  // 定義完成：approved 或 paid 視為完成
+  // 定義完成：accepted / released / approved / paid 視為完成
   const completedCount = milestones.filter(
-    (m) => m.status === "approved" || m.status === "paid"
+    (m) => m.status === "accepted" || m.status === "released"
   ).length;
 
   /**
@@ -88,7 +88,7 @@ function MilestoneProgressBar({
 export function RoomSidebar({ project, milestones, members }: RoomSidebarProps) {
   // 計算數值進度
   const completedMilestones = milestones.filter(
-    (m) => m.status === "approved" || m.status === "paid"
+    (m) => m.status === "accepted" || m.status === "released"
   ).length;
   
   const progressPercent = milestones.length > 0 
@@ -97,13 +97,13 @@ export function RoomSidebar({ project, milestones, members }: RoomSidebarProps) 
 
   // 尋找當前階段
   const currentMilestone = milestones.find(
-    (m) => m.status === "in_progress" || m.status === "delivered"
+    (m) => m.status === "funded" || m.status === "in_progress" || m.status === "submitted" || m.status === "revision_requested"
   );
 
   // 金額計算
   const totalBudget = milestones.reduce((sum, m) => sum + m.amount, 0);
   const paidAmount = milestones
-    .filter((m) => m.status === "paid")
+    .filter((m) => m.status === "released")
     .reduce((sum, m) => sum + m.amount, 0);
 
   return (

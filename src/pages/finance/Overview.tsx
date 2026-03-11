@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useAuth as useClerkAuth } from "@clerk/clerk-react";
 import { FinanceLayout } from "@/components/finance/FinanceLayout";
 import { StatCard } from "@/components/finance/StatCard";
 import { EscrowStatusTable } from "@/components/finance/EscrowStatusTable";
@@ -9,114 +10,14 @@ import { DepositModal } from "@/components/finance/DepositModal";
 import { ClaimModal } from "@/components/finance/ClaimModal";
 import { WithdrawModal } from "@/components/finance/WithdrawModal";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Wallet, Send, CheckCircle, TrendingUp } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import api from "@/lib/axios";
 import type { EscrowProjectStatus, TransactionWithDetails, IncomeTrend, PaymentMethod } from "@/types/finance";
 
-// Mock data - 之後會換成真實 API
-const mockClientStats = {
-  escrowBalance: 150000,
-  pendingRelease: 21250,
-  pendingMilestones: 1,
-  monthlySpent: 42500,
-};
-
-const mockFreelancerStats = {
-  availableBalance: 42500,
-  pendingReceive: 21250,
-  pendingMilestones: 1,
-  monthlyIncome: 63750,
-  incomeTrend: "+25%",
-};
-
-const mockEscrowProjects: EscrowProjectStatus[] = [
-  {
-    projectId: "p1",
-    projectTitle: "電商後台開發",
-    totalAmount: 85000,
-    releasedAmount: 25500,
-    pendingAmount: 59500,
-    milestones: [
-      { id: "m3", title: "M3 前端開發", amount: 21250, status: "in_progress" },
-      { id: "m4", title: "M4 後端開發", amount: 21250, status: "pending" },
-      { id: "m5", title: "M5 測試", amount: 8500, status: "pending" },
-      { id: "m6", title: "M6 部署上線", amount: 8500, status: "pending" },
-    ],
-  },
-  {
-    projectId: "p2",
-    projectTitle: "Logo 設計專案",
-    totalAmount: 15000,
-    releasedAmount: 5250,
-    pendingAmount: 9750,
-    milestones: [
-      { id: "m2b", title: "M2 概念提案", amount: 5250, status: "in_progress" },
-      { id: "m3b", title: "M3 設計修改", amount: 3000, status: "pending" },
-      { id: "m4b", title: "M4 最終交付", amount: 1500, status: "pending" },
-    ],
-  },
-];
-
-const mockTransactions: TransactionWithDetails[] = [
-  {
-    id: "t1",
-    transaction_number: "TXN-2026-0128-001",
-    user_id: "u1",
-    type: "release",
-    amount: 17000,
-    fee: 0,
-    net_amount: 17000,
-    status: "completed",
-    description: "電商後台 M2「UI設計」",
-    related_project_id: "p1",
-    related_milestone_id: "m2",
-    counterparty_id: null,
-    counterparty_name: "王小明",
-    payment_method_id: null,
-    metadata: null,
-    created_at: "2026-01-28T14:30:00Z",
-    completed_at: "2026-01-28T14:35:00Z",
-  },
-  {
-    id: "t2",
-    transaction_number: "TXN-2026-0125-001",
-    user_id: "u1",
-    type: "deposit",
-    amount: 100000,
-    fee: 0,
-    net_amount: 100000,
-    status: "completed",
-    description: "信用卡儲值",
-    related_project_id: null,
-    related_milestone_id: null,
-    counterparty_id: null,
-    counterparty_name: null,
-    payment_method_id: "pm1",
-    metadata: null,
-    created_at: "2026-01-25T10:00:00Z",
-    completed_at: "2026-01-25T10:05:00Z",
-  },
-  {
-    id: "t3",
-    transaction_number: "TXN-2026-0122-001",
-    user_id: "u1",
-    type: "release",
-    amount: 8500,
-    fee: 0,
-    net_amount: 8500,
-    status: "completed",
-    description: "電商後台 M1「需求確認」",
-    related_project_id: "p1",
-    related_milestone_id: "m1",
-    counterparty_id: null,
-    counterparty_name: "王小明",
-    payment_method_id: null,
-    metadata: null,
-    created_at: "2026-01-22T16:00:00Z",
-    completed_at: "2026-01-22T16:10:00Z",
-  },
-];
-
+// Income trend 暫時還沒有後端 API，保留 mock
 const mockIncomeTrend: IncomeTrend[] = [
   { month: "Aug", amount: 15000 },
   { month: "Sep", amount: 28000 },
@@ -147,126 +48,236 @@ const mockPaymentMethods: PaymentMethod[] = [
   },
 ];
 
+interface FinanceStats {
+  escrow_balance: number;
+  pending_release: number;
+  pending_milestones: number;
+  monthly_spent: number;
+  available_balance: number;
+  pending_receive: number;
+  monthly_income: number;
+}
+
 export default function FinanceOverview() {
   const { profile } = useAuth(true);
+  const { getToken } = useClerkAuth();
+  const { toast } = useToast();
   const [depositOpen, setDepositOpen] = useState(false);
   const [claimOpen, setClaimOpen] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
 
+  // Real data states
+  const [stats, setStats] = useState<FinanceStats | null>(null);
+  const [escrowProjects, setEscrowProjects] = useState<EscrowProjectStatus[]>([]);
+  const [transactions, setTransactions] = useState<TransactionWithDetails[]>([]);
+  const [loading, setLoading] = useState(true);
+
   // 判斷用戶角色
   const isClient = profile?.role === "client";
 
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const token = await getToken();
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+        // Fetch summary + transactions in parallel
+        const [summaryResp, txResp] = await Promise.all([
+          api.get("/users/me/finance/summary", { headers }),
+          api.get("/users/me/transactions?limit=10", { headers }),
+        ]);
+
+        setStats(summaryResp.data?.stats || null);
+        setEscrowProjects(summaryResp.data?.escrow_projects || []);
+        setTransactions(txResp.data || []);
+      } catch (err) {
+        console.error("Failed to fetch finance data:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
   const handleDeposit = async (amount: number, paymentMethodId: string) => {
-    console.log("Deposit:", amount, paymentMethodId);
-    // TODO: Call API
+    try {
+      const token = await getToken();
+      const resp = await api.post(
+        `/milestones/${paymentMethodId}/fund`,
+        {},
+        { headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) } }
+      );
+      if (resp.data?.checkout_url) {
+        window.open(resp.data.checkout_url, "_blank");
+      }
+      toast({ title: "付款頁面已開啟", description: "請在新視窗完成付款" });
+      setDepositOpen(false);
+    } catch (err: any) {
+      console.error("Deposit failed:", err);
+      toast({ title: "儲值失敗", description: err?.response?.data?.detail || "請稍後再試", variant: "destructive" });
+    }
   };
 
   const handleClaim = async (milestoneIds: string[]) => {
-    console.log("Claim:", milestoneIds);
-    // TODO: Call API
+    try {
+      const token = await getToken();
+      for (const msId of milestoneIds) {
+        await api.post(
+          `/milestones/${msId}/approve`,
+          {},
+          { headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) } }
+        );
+      }
+      toast({ title: "請款成功", description: `已請款 ${milestoneIds.length} 個里程碑` });
+      setClaimOpen(false);
+    } catch (err: any) {
+      console.error("Claim failed:", err);
+      toast({ title: "請款失敗", description: err?.response?.data?.detail || "請稍後再試", variant: "destructive" });
+    }
   };
 
   const handleWithdraw = async (amount: number) => {
-    console.log("Withdraw:", amount);
-    // TODO: Call API
+    toast({ title: "提領功能開發中", description: "此功能尚未開放，敬請期待" });
+    setWithdrawOpen(false);
   };
 
   const handlePendingAction = (action: { type: "release" | "claim"; id: string }) => {
     if (action.type === "claim") {
       setClaimOpen(true);
+    } else if (action.type === "release") {
+      setClaimOpen(true);
     }
-    // TODO: Handle release for client
   };
+
+  // Build pending actions from escrow projects
+  const pendingActions = escrowProjects.flatMap((p) =>
+    p.milestones
+      .filter((m) => m.status === "submitted")
+      .map((m) => ({
+        id: m.id,
+        type: (isClient ? "release" : "claim") as "release" | "claim",
+        projectTitle: p.projectTitle,
+        milestoneTitle: m.title,
+        amount: m.amount,
+      }))
+  );
+
+  // Build claimable items from escrow projects (delivered/approved milestones)
+  const claimableItems = escrowProjects.flatMap((p) =>
+    p.milestones
+      .filter((m) => m.status === "submitted" || m.status === "approved")
+      .map((m) => ({
+        id: m.id,
+        projectTitle: p.projectTitle,
+        milestoneTitle: m.title,
+        amount: m.amount,
+        approvedAt: new Date().toISOString().slice(0, 10),
+      }))
+  );
+
+  const escrowBalance = stats?.escrow_balance ?? 0;
+  const pendingRelease = stats?.pending_release ?? 0;
+  const pendingMilestones = stats?.pending_milestones ?? 0;
+  const monthlySpent = stats?.monthly_spent ?? 0;
+  const availableBalance = stats?.available_balance ?? 0;
+  const pendingReceive = stats?.pending_receive ?? 0;
+  const monthlyIncome = stats?.monthly_income ?? 0;
 
   return (
     <FinanceLayout title="金流總覽">
       <div className="space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {isClient ? (
-            <>
-              <StatCard
-                icon={<Wallet className="w-5 h-5" />}
-                label="託管帳戶"
-                value={`NT$ ${mockClientStats.escrowBalance.toLocaleString()}`}
-                action={
-                  <Button size="sm" onClick={() => setDepositOpen(true)}>
-                    儲值
-                  </Button>
-                }
-                variant="primary"
-              />
-              <StatCard
-                icon={<Send className="w-5 h-5" />}
-                label="待放款"
-                value={`NT$ ${mockClientStats.pendingRelease.toLocaleString()}`}
-                subLabel={`${mockClientStats.pendingMilestones} 個里程碑`}
-                variant="warning"
-              />
-              <StatCard
-                icon={<CheckCircle className="w-5 h-5" />}
-                label="已支付"
-                value={`NT$ ${mockClientStats.monthlySpent.toLocaleString()}`}
-                subLabel="本月累計"
-                variant="success"
-              />
-            </>
-          ) : (
-            <>
-              <StatCard
-                icon={<Wallet className="w-5 h-5" />}
-                label="可提領餘額"
-                value={`NT$ ${mockFreelancerStats.availableBalance.toLocaleString()}`}
-                action={
-                  <Button size="sm" onClick={() => setWithdrawOpen(true)}>
-                    提領
-                  </Button>
-                }
-                variant="primary"
-              />
-              <StatCard
-                icon={<Send className="w-5 h-5" />}
-                label="待請款"
-                value={`NT$ ${mockFreelancerStats.pendingReceive.toLocaleString()}`}
-                subLabel={`${mockFreelancerStats.pendingMilestones} 個里程碑`}
-                variant="warning"
-              />
-              <StatCard
-                icon={<TrendingUp className="w-5 h-5" />}
-                label="本月收入"
-                value={`NT$ ${mockFreelancerStats.monthlyIncome.toLocaleString()}`}
-                trend={{ value: mockFreelancerStats.incomeTrend, positive: true }}
-                variant="success"
-              />
-            </>
-          )}
-        </div>
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="border rounded-lg p-6">
+                <Skeleton className="h-4 w-20 mb-3" />
+                <Skeleton className="h-8 w-32 mb-2" />
+                <Skeleton className="h-3 w-24" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {isClient ? (
+              <>
+                <StatCard
+                  icon={<Wallet className="w-5 h-5" />}
+                  label="託管帳戶"
+                  value={`NT$ ${escrowBalance.toLocaleString()}`}
+                  action={
+                    <Button size="sm" onClick={() => setDepositOpen(true)}>
+                      儲值
+                    </Button>
+                  }
+                  variant="primary"
+                />
+                <StatCard
+                  icon={<Send className="w-5 h-5" />}
+                  label="待放款"
+                  value={`NT$ ${pendingRelease.toLocaleString()}`}
+                  subLabel={`${pendingMilestones} 個里程碑`}
+                  variant="warning"
+                />
+                <StatCard
+                  icon={<CheckCircle className="w-5 h-5" />}
+                  label="已支付"
+                  value={`NT$ ${monthlySpent.toLocaleString()}`}
+                  subLabel="本月累計"
+                  variant="success"
+                />
+              </>
+            ) : (
+              <>
+                <StatCard
+                  icon={<Wallet className="w-5 h-5" />}
+                  label="可提領餘額"
+                  value={`NT$ ${availableBalance.toLocaleString()}`}
+                  action={
+                    <Button size="sm" onClick={() => setWithdrawOpen(true)}>
+                      提領
+                    </Button>
+                  }
+                  variant="primary"
+                />
+                <StatCard
+                  icon={<Send className="w-5 h-5" />}
+                  label="待請款"
+                  value={`NT$ ${pendingReceive.toLocaleString()}`}
+                  subLabel={`${pendingMilestones} 個里程碑`}
+                  variant="warning"
+                />
+                <StatCard
+                  icon={<TrendingUp className="w-5 h-5" />}
+                  label="本月收入"
+                  value={`NT$ ${monthlyIncome.toLocaleString()}`}
+                  variant="success"
+                />
+              </>
+            )}
+          </div>
+        )}
 
         {/* Escrow Status Table */}
         <EscrowStatusTable
-          projects={mockEscrowProjects}
+          projects={escrowProjects}
           role={isClient ? "client" : "freelancer"}
         />
 
         {/* Pending Actions */}
-        <PendingActionCard
-          actions={[
-            {
-              id: "a1",
-              type: isClient ? "release" : "claim",
-              projectTitle: "電商後台",
-              milestoneTitle: "M2",
-              amount: 21250,
-            },
-          ]}
-          onAction={handlePendingAction}
-        />
+        {pendingActions.length > 0 && (
+          <PendingActionCard
+            actions={pendingActions}
+            onAction={handlePendingAction}
+          />
+        )}
 
         {/* Freelancer Income Trend Chart */}
         {!isClient && <IncomeTrendChart data={mockIncomeTrend} />}
 
         {/* Recent Transactions */}
-        <RecentTransactions transactions={mockTransactions} />
+        <RecentTransactions transactions={transactions} />
       </div>
 
       {/* Modals */}
@@ -279,22 +290,14 @@ export default function FinanceOverview() {
       <ClaimModal
         open={claimOpen}
         onOpenChange={setClaimOpen}
-        claimableItems={[
-          {
-            id: "c1",
-            projectTitle: "電商後台",
-            milestoneTitle: "M2 - UI/UX 設計",
-            amount: 17000,
-            approvedAt: "2026-01-28",
-          },
-        ]}
+        claimableItems={claimableItems}
         bankAccountDisplay="台北富邦銀行 **** 7890"
         onClaim={handleClaim}
       />
       <WithdrawModal
         open={withdrawOpen}
         onOpenChange={setWithdrawOpen}
-        availableBalance={mockFreelancerStats.availableBalance}
+        availableBalance={availableBalance}
         bankAccountDisplay="台北富邦銀行 **** 7890"
         onWithdraw={handleWithdraw}
       />

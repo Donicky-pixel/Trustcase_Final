@@ -43,20 +43,8 @@ interface ProjectMember {
   email: string;
 }
 
-const mockMembers: ProjectMember[] = [
-  {
-    id: "1",
-    display_name: "TechCorp",
-    role: "owner",
-    email: "contact@techcorp.com",
-  },
-  {
-    id: "2",
-    display_name: "王小明",
-    role: "executor",
-    email: "xiaoming@example.com",
-  },
-];
+// 專案成員（未來串接後端 API）
+const EMPTY_MEMBERS: ProjectMember[] = [];
 
 const roleLabels = {
   owner: "管理者",
@@ -66,7 +54,7 @@ const roleLabels = {
 
 export default function RoomSettings() {
   const { project } = useOutletContext<{ project: Project }>();
-  const [members, setMembers] = useState(mockMembers);
+  const [members, setMembers] = useState(EMPTY_MEMBERS);
   const [notifications, setNotifications] = useState({
     milestone_status: true,
     new_message: true,

@@ -25,14 +25,14 @@ export function MilestoneCard({
   onRequestRevision,
 }: MilestoneCardProps) {
   const isOverdue = milestone.deadline_at && isPast(new Date(milestone.deadline_at));
-  const isActive = milestone.status === "in_progress" || milestone.status === "delivered";
+  const isActive = milestone.status === "in_progress" || milestone.status === "submitted";
 
   return (
     <div
       className={cn(
         "border rounded-lg p-5 bg-card",
         isActive ? "border-primary-300 ring-1 ring-primary-100" : "border-border",
-        isOverdue && milestone.status !== "approved" && milestone.status !== "paid"
+        isOverdue && milestone.status !== "accepted" && milestone.status !== "released"
           ? "border-red-300"
           : ""
       )}
@@ -68,16 +68,16 @@ export function MilestoneCard({
                 className={cn(
                   "font-medium",
                   isOverdue &&
-                    milestone.status !== "approved" &&
-                    milestone.status !== "paid"
+                    milestone.status !== "accepted" &&
+                    milestone.status !== "released"
                     ? "text-red-600"
                     : "text-gray-900"
                 )}
               >
                 {format(new Date(milestone.deadline_at), "yyyy-MM-dd")}
                 {isOverdue &&
-                  milestone.status !== "approved" &&
-                  milestone.status !== "paid" && (
+                  milestone.status !== "accepted" &&
+                  milestone.status !== "released" && (
                     <span className="text-xs ml-1">(已逾期)</span>
                   )}
               </p>
@@ -107,7 +107,7 @@ export function MilestoneCard({
                 <CheckCircle
                   className={cn(
                     "w-4 h-4 mt-0.5 flex-shrink-0",
-                    milestone.status === "approved" || milestone.status === "paid"
+                    milestone.status === "accepted" || milestone.status === "released"
                       ? "text-green-500"
                       : "text-gray-300"
                   )}
@@ -153,7 +153,7 @@ export function MilestoneCard({
               </div>
             )}
             {(milestone.status === "pending" ||
-              milestone.status === "delivered") && (
+              milestone.status === "submitted") && (
               <p className="text-sm text-gray-500 text-center">
                 {milestone.status === "pending"
                   ? "等待前一階段完成..."
@@ -166,7 +166,7 @@ export function MilestoneCard({
         {/* Client Actions */}
         {!isFreelancer && (
           <>
-            {milestone.status === "delivered" && (
+            {milestone.status === "submitted" && (
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { createProject, publishProject, directPublishProject  } from '@/components/projects/projects.api';
+import { createProject, publishProject, directPublishProject } from '@/components/projects/projects.api';
 import { getProjects, getProjectById } from '@/components/projects/projects.api';
 import api from "@/lib/axios"; // 確保是用你定義攔截器的那個 api
 
@@ -51,24 +51,51 @@ export const postProject = () => {
 
 
 // 列出專案
-// 修改 listProjects 接收 params
 export const listProjects = (params?: any) => {
-  const [projects, setProjects] = useState([]);
+  const [projects, setProjects] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<any>(null);
+  const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+
+  // 使用參數的特定欄位作為依賴，而非整串 JSON 字串，以提升效能
+  // 或者如果參數變動頻率高，可以由外部控制 page 改變來觸發
+  const paramsKey = params ? `${params.status}-${params.page}-${params.page_size}-${params.client_id}` : 'default';
 
   useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
-    // 呼叫 API 並傳入篩選參數
-    getProjects(params)
-      .then((data) => {
-        // 後端回傳的是分頁物件，取裡面的 items 陣列
-        setProjects(data.items || []);
-      })
-      .catch((err) => console.error("抓取失敗", err))
-      .finally(() => setLoading(false));
-  }, [JSON.stringify(params)]); // 當參數改變時重新抓取
+    setError(null);
 
-  return { projects, loading };
+    getProjects(params, controller.signal)
+      .then((data) => {
+        // 如果是第一頁，覆蓋資料；否則累加 (適合載入更多情境)
+        const isFirstPage = !params?.page || params.page === 1;
+        setProjects((prev) => (isFirstPage ? data.items : [...prev, ...data.items]));
+        setTotal(data.total || 0);
+        setHasMore(data.has_more || false);
+      })
+      .catch((err) => {
+        // 忽略被取消的請求錯誤
+        if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') {
+          return;
+        }
+        console.error("抓取專案失敗:", err);
+        setError(err);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      // 元件卸載或參數改變時，取消尚未完成的請求 (Axios 機制)
+      controller.abort();
+    };
+  }, [paramsKey]);
+
+  return { projects, loading, error, total, hasMore };
 };
 
 // 取得專案
@@ -80,19 +107,27 @@ export const useProjectDetail = (id: string | undefined) => {
   useEffect(() => {
     if (!id) return;
 
+    const controller = new AbortController();
     setLoading(true);
-    getProjectById(id)
+    getProjectById(id, controller.signal)
       .then((data) => {
-        // 後端取得專案詳情通常直接回傳該物件
-        setProject(data);
+        if (!controller.signal.aborted) {
+          setProject(data);
+        }
       })
       .catch((err) => {
-        console.error("獲取專案詳情失敗:", err);
-        setError(err);
+        if (!controller.signal.aborted && err?.code !== "ERR_CANCELED") {
+          console.error("獲取專案詳情失敗:", err);
+          setError(err);
+        }
       })
       .finally(() => {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       });
+
+    return () => controller.abort();
   }, [id]);
 
   return { project, loading, error };

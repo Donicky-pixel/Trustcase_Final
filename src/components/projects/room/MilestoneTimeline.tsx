@@ -12,11 +12,10 @@ export function MilestoneTimeline({ milestones, compact = false }: MilestoneTime
 
   const getStatusIcon = (status: Milestone["status"]) => {
     switch (status) {
-      case "paid":
-      case "approved":
+      case "released":
         return <Check className="w-3 h-3 text-white" />;
       case "in_progress":
-      case "delivered":
+      case "submitted":
       case "revision_requested":
         return <Loader2 className="w-3 h-3 text-white animate-spin" />;
       default:
@@ -26,11 +25,10 @@ export function MilestoneTimeline({ milestones, compact = false }: MilestoneTime
 
   const getStatusColor = (status: Milestone["status"]) => {
     switch (status) {
-      case "paid":
-      case "approved":
+      case "released":
         return "bg-green-500 border-green-500";
       case "in_progress":
-      case "delivered":
+      case "submitted":
         return "bg-primary-600 border-primary-600";
       case "revision_requested":
         return "bg-amber-500 border-amber-500";
@@ -41,12 +39,11 @@ export function MilestoneTimeline({ milestones, compact = false }: MilestoneTime
 
   const getStatusLabel = (status: Milestone["status"]) => {
     switch (status) {
-      case "paid":
-      case "approved":
+      case "released":
         return "完成";
       case "in_progress":
         return "進行中";
-      case "delivered":
+      case "submitted":
         return "待驗收";
       case "revision_requested":
         return "需修改";

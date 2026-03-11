@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     # ── Database (Supabase) ──────────────────────────────────
     SUPABASE_URL: str = ""
     SUPABASE_KEY: str = ""
+    SUPABASE_SERVICE_KEY: str = ""
     database_url: str = ""
     supabase_url: str = ""
     supabase_anon_key: str = ""

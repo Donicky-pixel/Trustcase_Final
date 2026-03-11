@@ -78,7 +78,7 @@ export function EscrowStatusTable({ projects, role }: EscrowStatusTableProps) {
               {/* Milestones */}
               <div className="pl-4 space-y-1">
                 {project.milestones
-                  .filter((m) => m.status !== "paid")
+                  .filter((m) => m.status !== "released")
                   .map((milestone) => (
                     <div
                       key={milestone.id}

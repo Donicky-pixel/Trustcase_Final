@@ -1,17 +1,17 @@
-﻿from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
 from supabase import Client
-from api.deps import get_db, resolve_user_id
+from api.deps import get_db
+from api.v1.deps import get_current_user
 from services import upload_service
 
 router = APIRouter()
 
 
-@router.post("/avatar/{user_id}")
+@router.post("/avatar")
 async def upload_avatar(
-    user_id: str,
     file: UploadFile = File(...),
     supabase: Client = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     """上傳使用者頭像"""
-    actual_id = await resolve_user_id(user_id, supabase)
-    return await upload_service.upload_avatar(supabase, actual_id, file)
+    return await upload_service.upload_avatar(supabase, current_user["id"], file)

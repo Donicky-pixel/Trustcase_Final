@@ -23,7 +23,7 @@ def clean_stores():
     """每個 test 跑前後清空所有 in-memory store"""
     yield
     # teardown
-    from services import spec, milestone, escrow, contract, audit, deliverable, file, newebpay
+    from services import spec, milestone, escrow, contract, audit, deliverable, file, newebpay, project, quote
     spec._clear()
     milestone._clear()
     escrow._clear()
@@ -32,6 +32,8 @@ def clean_stores():
     deliverable._clear()
     file._clear()
     newebpay._clear()
+    project._clear()
+    quote._clear()
 
 
 @pytest.fixture
@@ -42,6 +44,11 @@ def client_user():
 @pytest.fixture
 def freelancer_user():
     return {"id": "user_freelancer_001", "role": "freelancer"}
+
+
+@pytest.fixture
+def freelancer_user_2():
+    return {"id": "user_freelancer_002", "role": "freelancer"}
 
 
 @pytest.fixture

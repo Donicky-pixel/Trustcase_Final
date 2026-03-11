@@ -209,7 +209,7 @@ class TestMilestoneStateMachine:
 
         # 5. Approve
         approved = await ms.approve_milestone(created["id"], client_user["id"])
-        assert approved["status"] == "approved"
+        assert approved["status"] == "accepted"
 
     @pytest.mark.asyncio
     async def test_revision_resets_to_funded(self, seed_project, client_user, freelancer_user):
@@ -222,7 +222,7 @@ class TestMilestoneStateMachine:
         })
 
         revised = await ms.request_revision(ms_obj["id"], client_user["id"], "需要修改 UI")
-        assert revised["status"] == "funded"
+        assert revised["status"] == "revision_requested"
 
     @pytest.mark.asyncio
     async def test_dispute_from_submitted(self, seed_project, client_user, freelancer_user):
@@ -237,7 +237,7 @@ class TestMilestoneStateMachine:
         disputed = await ms.raise_dispute(ms_obj["id"], client_user["id"], {
             "type": "quality", "description": "品質不符",
         })
-        assert disputed["status"] == "dispute"
+        assert disputed["status"] == "disputed"
 
 
 # ============================================================

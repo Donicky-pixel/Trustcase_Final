@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import {
 
 import { useSpecGenerate } from "@/hooks/useSpecs";
 import { postProject } from "@/hooks/useProjects";
+import api from "@/lib/axios";
 
 type MilestoneDraft = {
   title: string;
@@ -33,10 +34,6 @@ type ProjectDraft = {
   spec_id?: string;
 };
 
-const SKILL_SUGGESTIONS = [
-  "React", "Next.js", "Node.js", "Python", "FastAPI", "PostgreSQL", "Docker", "AWS", "Figma",
-];
-
 function clampInt(n: number, min: number, max: number) {
   if (Number.isNaN(n)) return min;
   return Math.max(min, Math.min(max, Math.trunc(n)));
@@ -48,8 +45,22 @@ export default function CreateAI() {
   const { generate: generateSpec, loading: specLoading } = useSpecGenerate();
   const { directPublish, loading: publishLoading } = postProject();
 
+  const [skillSuggestions, setSkillSuggestions] = useState<string[]>([]);
   const [goal, setGoal] = useState("");
   const [scope, setScope] = useState("");
+
+  useEffect(() => {
+    const fetchSkills = async () => {
+      try {
+        const resp = await api.get("/skills", { params: { category: "language,framework" } });
+        const names = (resp.data || []).map((s: any) => s.name as string);
+        setSkillSuggestions(names);
+      } catch {
+        setSkillSuggestions(["React", "Node.js", "Python", "PostgreSQL"]);
+      }
+    };
+    fetchSkills();
+  }, []);
   const [stage, setStage] = useState<"input" | "review">("input");
   const [draft, setDraft] = useState<ProjectDraft | null>(null);
 
@@ -161,6 +172,7 @@ export default function CreateAI() {
   const handlePublish = async () => {
     if (!draft) return;
     try {
+      const budgetMax = draft.budget_max || draft.budget_min || 0;
       await directPublish({
         title: draft.title,
         description: draft.description,
@@ -168,6 +180,13 @@ export default function CreateAI() {
         budget_max: draft.budget_max,
         estimated_end_date: draft.deadline,
         project_type: "web_development",
+        skills: draft.skills,
+        milestones: draft.milestones.map((m, idx) => ({
+          title: m.title,
+          percentage: m.percentage,
+          amount: Math.round(budgetMax * (m.percentage / 100)),
+          estimated_days: m.estimated_days,
+        })),
       });
       toast({ title: "案件發布成功！" });
       navigate("/projects/mine");
@@ -232,7 +251,7 @@ export default function CreateAI() {
               {draft.spec_id && <Badge variant="secondary" className="ml-2">Spec ID: {draft.spec_id.slice(0, 12)}...</Badge>}
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setStage("input")}>重新生成</Button>
+              <Button variant="outline" onClick={() => setStage("input")} disabled={publishLoading}>重新生成</Button>
               <Button onClick={handlePublish} disabled={!canPublish || publishLoading} className="bg-blue-600 hover:bg-blue-700">
                 {publishLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
                 發布案件
@@ -283,7 +302,7 @@ export default function CreateAI() {
                 <div className="space-y-2">
                   <Label className="font-bold text-gray-700">需求技能 *</Label>
                   <div className="flex flex-wrap gap-2 mt-2">
-                    {SKILL_SUGGESTIONS.map((s) => (
+                    {skillSuggestions.map((s) => (
                       <Badge key={s} variant={draft.skills.includes(s) ? "default" : "outline"} className="cursor-pointer py-1.5 px-3" onClick={() => toggleSkill(s)}>{s}</Badge>
                     ))}
                   </div>
@@ -309,6 +328,12 @@ export default function CreateAI() {
                   <div className="flex justify-between items-center text-sm">
                     <span className="font-medium text-gray-500">比例總和：<span className={totalMilestonePercentage === 100 ? "text-green-600 font-bold" : "text-red-600 font-bold"}>{totalMilestonePercentage}%</span></span>
                   </div>
+                  {draft.milestones.length < 2 && (
+                    <p className="text-xs text-red-500 font-bold animate-pulse">※ 至少需要 2 個里程碑才能發布</p>
+                  )}
+                  {totalMilestonePercentage !== 100 && draft.milestones.length >= 2 && (
+                    <p className="text-xs text-red-500 font-bold">※ 比例總和必須等於 100%</p>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -325,6 +350,18 @@ export default function CreateAI() {
                   <h3 className="text-xl font-bold text-gray-900">{draft.title}</h3>
                 </div>
 
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">截止日期</Label>
+                    <p className="text-base font-bold text-gray-800 mt-1">{draft.deadline}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">需求技能</Label>
+                    <div className="flex flex-wrap gap-1.5 mt-2">{draft.skills.map(s => <Badge key={s} variant="secondary" className="bg-white border-gray-200 text-gray-600 px-2 py-0.5 text-xs font-medium">{s}</Badge>)}</div>
+                  </div>
+                </div>
+
+                {/* 案件描述預覽 */}
                 <div className="space-y-3">
                   <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">描述</Label>
                   <div className="text-base text-gray-800 bg-white p-5 rounded-xl border max-h-[400px] overflow-y-auto whitespace-pre-wrap">
@@ -332,6 +369,7 @@ export default function CreateAI() {
                   </div>
                 </div>
 
+                {/* 里程碑預覽 */}
                 <div className="space-y-4">
                   <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">里程碑</Label>
                   <div className="space-y-3 bg-white/50 p-4 rounded-xl border">
@@ -347,10 +385,23 @@ export default function CreateAI() {
                   </div>
                 </div>
 
-                <Button onClick={handlePublish} disabled={!canPublish || publishLoading} className="w-full h-16 text-xl font-black shadow-xl bg-blue-600 hover:bg-blue-700 rounded-xl">
-                  {publishLoading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : null}
-                  確認發布此案件
-                </Button>
+                <div className="pt-4">
+                  <Button onClick={handlePublish} disabled={!canPublish || publishLoading} className="w-full h-16 text-xl font-black shadow-xl bg-blue-600 hover:bg-blue-700 transition-all hover:scale-[1.02] active:scale-95 rounded-xl">
+                    {publishLoading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : null}
+                    確認發布此案件
+                  </Button>
+                  {!canPublish && !publishLoading && (
+                    <p className="text-center text-xs text-red-500 font-bold mt-3 animate-pulse">
+                      {!draft.title.trim() ? "※ 請填寫案件標題" :
+                       draft.description.trim().length < 30 ? "※ 案件描述至少 30 字" :
+                       !draft.deadline ? "※ 請選擇截止日期" :
+                       draft.skills.length === 0 ? "※ 請選擇至少一個技能" :
+                       draft.milestones.length < 2 ? "※ 至少需要 2 個里程碑" :
+                       totalMilestonePercentage !== 100 ? `※ 里程碑比例總和需為 100%（目前 ${totalMilestonePercentage}%）` :
+                       "※ 請先修正左側紅字提示部分"}
+                    </p>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </div>

@@ -1,6 +1,9 @@
 // src/types/projects.ts
 import type { Database } from "@/integrations/supabase/types";
 
+/** 
+ * 從 Supabase Database Types 直接映射的基礎 Enum 類型 
+ */
 export type ProjectCategory = Database["public"]["Enums"]["project_category"];
 export type ProjectStatus = Database["public"]["Enums"]["project_status"];
 export type ProjectType = Database["public"]["Enums"]["project_type"];
@@ -8,13 +11,20 @@ export type BudgetRange = Database["public"]["Enums"]["budget_range"];
 export type FreelancerRole = Database["public"]["Enums"]["freelancer_role"];
 export type RankTier = Database["public"]["Enums"]["rank_tier"];
 
-export type BidStatus = "pending" | "shortlisted" | "accepted" | "rejected" | "withdrawn";
-export type MilestoneStatus = "pending" | "in_progress" | "delivered" | "revision_requested" | "approved" | "paid";
+/** 
+ * 前端自定義狀態類型 
+ */
+// 採用新版 BidStatus，增加 submitted 與 viewed 以利流程追蹤
+export type BidStatus = "pending" | "submitted" | "viewed" | "shortlisted" | "accepted" | "rejected" | "withdrawn";
+export type MilestoneStatus = "pending" | "funded" | "in_progress" | "submitted" | "revision_requested" | "accepted" | "released" | "disputed" | "cancelled";
 export type DeliveryStatus = "pending" | "submitted" | "approved" | "rejected";
 export type ChangeRequestStatus = "pending" | "approved" | "rejected";
 export type DisputeStatus = "open" | "under_review" | "resolved" | "escalated";
 export type ProjectDifficulty = "easy" | "medium" | "hard" | "complex";
 
+/**
+ * 顯示標籤 (Display Labels) - 供 UI 渲染使用
+ */
 export const projectCategoryLabels: Record<ProjectCategory, string> = {
   web_development: "網站開發",
   app_development: "APP開發",
@@ -29,7 +39,10 @@ export const projectCategoryLabels: Record<ProjectCategory, string> = {
 export const projectStatusLabels: Record<ProjectStatus, string> = {
   draft: "草稿",
   matching: "配對中",
+  negotiating: "談判中",
   in_progress: "進行中",
+  active: "進行中",
+  pending_completion: "結案確認中",
   completed: "已結案",
   cancelled: "已取消",
 };
@@ -49,20 +62,25 @@ export const budgetRangeLabels: Record<BudgetRange, string> = {
 
 export const bidStatusLabels: Record<BidStatus, string> = {
   pending: "待審核",
+  submitted: "已提交",
+  viewed: "業主已讀",
   shortlisted: "入選",
   accepted: "已接受",
   rejected: "已拒絕",
   withdrawn: "已撤回",
 };
 
-// ✅ 補回導出，解決 Milestones.tsx 紅字
+// 解決 Milestones.tsx 紅字
 export const milestoneStatusLabels: Record<MilestoneStatus, string> = {
   pending: "待開始",
+  funded: "已託管",
   in_progress: "進行中",
-  delivered: "已交付",
+  submitted: "已提交",
   revision_requested: "需修改",
-  approved: "已驗收",
-  paid: "已放款",
+  accepted: "已驗收",
+  released: "已放款",
+  disputed: "爭議中",
+  cancelled: "已取消",
 };
 
 export const difficultyLabels: Record<ProjectDifficulty, string> = {
@@ -72,7 +90,7 @@ export const difficultyLabels: Record<ProjectDifficulty, string> = {
   complex: "複雜",
 };
 
-// ✅ 補回導出，解決 RoomSidebar.tsx 紅字
+// 解決 RoomSidebar.tsx 紅字
 export const freelancerRoleLabels: Record<FreelancerRole, string> = {
   frontend: "前端工程師",
   backend: "後端工程師",
@@ -82,6 +100,10 @@ export const freelancerRoleLabels: Record<FreelancerRole, string> = {
   devops: "DevOps 工程師",
   qa: "QA 工程師",
 };
+
+/**
+ * 主要資料模型 (Data Models)
+ */
 
 export interface Project {
   id: string;
@@ -93,15 +115,20 @@ export interface Project {
   client_id: string;
   budget_min: number | null;
   budget_max: number | null;
-  budget_range: BudgetRange | null; // ✅ 改為必填，修復 Detail.tsx
+  budget_range: BudgetRange | null; // 必填，以解決 Detail.tsx 邏輯判斷
   duration_weeks: number | null;
   deadline_at: string | null;
   skills: string[] | null;
   is_anonymous: boolean;
-  is_ai_generated?: boolean; 
+  freelancer_id?: string | null;
+  total_amount?: number | null;
+  escrowed_amount?: number | null;
+  released_amount?: number | null;
+  is_ai_generated?: boolean;
   difficulty?: ProjectDifficulty;
   created_at: string;
   updated_at: string;
+  // Join 關聯資料
   client?: {
     display_name: string | null;
     avatar_url: string | null;
@@ -110,7 +137,6 @@ export interface Project {
   is_favorited?: boolean;
 }
 
-// ✅ 補回 Bid 完整定義與欄位，修復 Mine.tsx 紅字
 export interface Bid {
   id: string;
   project_id: string;
@@ -123,6 +149,7 @@ export interface Bid {
   viewed_at: string | null;
   created_at: string;
   updated_at: string;
+  // Join 關聯資料 (解決 Mine.tsx 紅字)
   freelancer?: {
     display_name: string | null;
     avatar_url: string | null;
@@ -149,7 +176,13 @@ export interface Milestone {
   paid_at: string | null;
   created_at: string;
   updated_at: string;
-  deliverables?: { id: string; name: string; url: string; size: string; }[];
+  // 交付物附件
+  deliverables?: {
+    id: string;
+    name: string;
+    url: string;
+    size: string;
+  }[];
 }
 
 export interface AcceptanceCriteria {
@@ -182,7 +215,13 @@ export interface ProjectQA {
   created_at: string;
 }
 
+/**
+ * 表單與過濾器相關類型
+ */
+
+// 專案創建精靈表單資料結構 (Wizard Form Data)
 export interface CreateProjectFormData {
+  // Step 1: 基本資訊
   title: string;
   category: ProjectCategory;
   description: string;
@@ -192,15 +231,26 @@ export interface CreateProjectFormData {
   duration_weeks: number;
   skills: string[];
   difficulty: ProjectDifficulty;
+
+  // Step 2: 驗收標準
   acceptance_criteria: string[];
+
+  // Step 3: 招募類型與團隊設定
   project_type: ProjectType;
   team_roles: Omit<ProjectTeamRole, "id" | "project_id" | "created_at">[];
+
+  // Step 4: 里程碑規劃
   milestones: Omit<Milestone, "id" | "project_id" | "status" | "created_at" | "updated_at" | "delivered_at" | "approved_at" | "paid_at">[];
+
+  // Step 5: 託管確認
   escrow_confirmed: boolean;
+
+  // Step 6: POC 要求 (選填)
   has_poc: boolean;
   poc_description?: string;
 }
 
+// 專案列表過濾器
 export interface ProjectFilters {
   category?: ProjectCategory;
   budget_range?: BudgetRange;

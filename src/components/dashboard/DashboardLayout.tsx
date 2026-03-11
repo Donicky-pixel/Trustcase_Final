@@ -25,6 +25,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   // 🛠️ 修正邏輯：優先使用資料庫中的 display_name
   const nameToShow = profile?.display_name || user?.fullName || user?.emailAddresses?.[0]?.emailAddress?.split("@")[0] || "載入中...";
+  const avatarUrl = profile?.avatar_url || user?.imageUrl || undefined;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -35,7 +36,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           onSignOut={signOut}
           displayName={nameToShow}
           userRole={profile?.role}
-          avatarUrl={profile?.avatar_url}
+          avatarUrl={avatarUrl}
         />
       </div>
 

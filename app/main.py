@@ -102,6 +102,7 @@ async def api_error_handler(request: Request, exc: ApiError):
 @app.exception_handler(Exception)
 async def general_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled: {type(exc).__name__}: {exc}")
+    origin = request.headers.get("origin", "*")
     return JSONResponse(
         status_code=500,
         content={
@@ -110,6 +111,10 @@ async def general_exception_handler(request: Request, exc: Exception):
                 "code": "internal_server_error",
                 "message": "Internal server error",
             }
+        },
+        headers={
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Credentials": "true",
         },
     )
 

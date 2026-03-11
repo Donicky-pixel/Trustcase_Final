@@ -19,68 +19,11 @@ interface Message {
   is_me: boolean;
 }
 
-// Mock messages
-const mockMessages: Message[] = [
-  {
-    id: "1",
-    sender_id: "client-1",
-    sender_name: "TechCorp",
-    content: "大家好，專案已經正式開始了，請大家按照里程碑時程進行。",
-    created_at: "2026-01-15T10:00:00Z",
-    is_me: false,
-  },
-  {
-    id: "2",
-    sender_id: "me",
-    sender_name: "Alice Chen",
-    content: "收到！我已經開始進行 M1 的需求確認，預計明天會整理好需求文件。",
-    created_at: "2026-01-15T10:05:00Z",
-    is_me: true,
-  },
-  {
-    id: "3",
-    sender_id: "user-2",
-    sender_name: "Bob Wang",
-    content: "好的，後端架構我也會同步規劃，有問題隨時在這邊討論。",
-    created_at: "2026-01-15T10:10:00Z",
-    is_me: false,
-  },
-  {
-    id: "4",
-    sender_id: "client-1",
-    sender_name: "TechCorp",
-    content: "太好了！有任何技術問題或需求不清楚的地方，請隨時提出。",
-    created_at: "2026-01-15T10:15:00Z",
-    is_me: false,
-  },
-  {
-    id: "5",
-    sender_id: "me",
-    sender_name: "Alice Chen",
-    content: "請問商品管理的多語系需求，是要支援哪些語言？只有中英文嗎？",
-    created_at: "2026-01-16T09:00:00Z",
-    is_me: true,
-  },
-  {
-    id: "6",
-    sender_id: "client-1",
-    sender_name: "TechCorp",
-    content: "目前先支援繁體中文和英文就好，之後可能會加日文，但第一階段不需要。",
-    created_at: "2026-01-16T09:30:00Z",
-    is_me: false,
-  },
-  {
-    id: "7",
-    sender_id: "me",
-    sender_name: "Alice Chen",
-    content: "了解，那我會先用 i18n 的架構來設計，之後擴充會比較容易。",
-    created_at: "2026-01-16T09:35:00Z",
-    is_me: true,
-  },
-];
+// 討論訊息（未來串接 Stream Chat 或後端 API）
+const EMPTY_MESSAGES: Message[] = [];
 
 export default function RoomMessages() {
-  const [messages, setMessages] = useState(mockMessages);
+  const [messages, setMessages] = useState(EMPTY_MESSAGES);
   const [newMessage, setNewMessage] = useState("");
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 

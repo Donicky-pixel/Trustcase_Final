@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Body, Depends
 from supabase import Client
 from api.deps import get_db, resolve_user_id
+from api.v1.deps import get_current_user
 from services import user_service
 from core.database import supabase
 from core.auth import verify_clerk_token
@@ -10,7 +11,7 @@ api_router_users = APIRouter()
 
 
 @api_router_users.get("/{user_id}")
-async def get_user_by_id(user_id: str, supabase: Client = Depends(get_db)):
+async def get_user_by_id(user_id: str, supabase: Client = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """獲取特定使用者資料"""
     try:
         actual_id = await resolve_user_id(user_id, supabase)
@@ -30,9 +31,12 @@ async def update_user_profile(
     location: str = Body(None),
     timezone: str = Body(None),
     supabase: Client = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     """更新使用者個人檔案資料"""
     actual_id = await resolve_user_id(user_id, supabase)
+    if actual_id != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Cannot modify another user's profile")
     update_data = {
         "display_name": display_name,
         "bio": bio,
@@ -51,9 +55,12 @@ async def update_user_professional_role(
     user_id: str,
     payload: dict = Body(...),
     supabase: Client = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     """更新使用者職業角色"""
     actual_id = await resolve_user_id(user_id, supabase)
+    if actual_id != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Cannot modify another user's role")
     role_name = payload.get("role")
     new_skill_id = payload.get("skill_id")
     try:

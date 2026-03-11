@@ -17,7 +17,18 @@ import {
 } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { ProjectFilters, ProjectCategory, BudgetRange, ProjectType } from "@/types/projects";
-import { projectCategoryLabels, budgetRangeLabels, projectTypeLabels } from "@/types/projects";
+import { budgetRangeLabels } from "@/types/projects";
+
+/** 對齊後端 project_type enum 的案件類型選項 */
+const categoryFilterLabels: Record<string, string> = {
+  web_development: "網站開發",
+  app_development: "APP 開發",
+  ui_ux_design: "UI/UX 設計",
+  sql_design: "資料庫設計",
+  devops: "DevOps",
+  ai_ml: "AI/ML",
+  other: "其他",
+};
 import { cn } from "@/lib/utils";
 
 interface ProjectFilterBarProps {
@@ -89,7 +100,6 @@ export function ProjectFilterBar({
     filters.category ||
     filters.budget_range ||
     (filters.skills && filters.skills.length > 0) ||
-    filters.project_type ||
     filters.deadline_days ||
     filters.search
   );
@@ -106,7 +116,7 @@ export function ProjectFilterBar({
             <SelectValue placeholder="案件類型" />
           </SelectTrigger>
           <SelectContent>
-            {Object.entries(projectCategoryLabels).map(([value, label]) => (
+            {Object.entries(categoryFilterLabels).map(([value, label]) => (
               <SelectItem key={value} value={value}>{label}</SelectItem>
             ))}
           </SelectContent>
@@ -124,6 +134,7 @@ export function ProjectFilterBar({
             {Object.entries(budgetRangeLabels).map(([value, label]) => (
               <SelectItem key={value} value={value}>{label}</SelectItem>
             ))}
+            <SelectItem value="negotiable">待議</SelectItem>
           </SelectContent>
         </Select>
 
@@ -138,8 +149,8 @@ export function ProjectFilterBar({
               <ChevronDown className="w-4 h-4 ml-2" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-64 p-3" align="start">
-            <div className="grid grid-cols-2 gap-2">
+          <PopoverContent className="w-[50vw] max-w-[600px] p-4" align="start">
+            <div className="grid grid-cols-4 gap-2 max-h-[300px] overflow-y-auto">
               {availableSkills.map((skill) => {
                 const isChecked = !!filters.skills?.includes(skill);
                 const skillId = `skill-${skill}`;
@@ -163,22 +174,7 @@ export function ProjectFilterBar({
           </PopoverContent>
         </Popover>
 
-        {/* 4. 案件性質 */}
-        <Select
-          value={filters.project_type || ""}
-          onValueChange={(val) => val ? updateFilter("project_type", val as ProjectType) : clearFilter("project_type")}
-        >
-          <SelectTrigger className="w-[110px]">
-            <SelectValue placeholder="案件性質" />
-          </SelectTrigger>
-          <SelectContent>
-            {Object.entries(projectTypeLabels).map(([value, label]) => (
-              <SelectItem key={value} value={value}>{label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {/* 5. 排序 */}
+        {/* 4. 排序 */}
         <Select
           value={filters.sort_by || "recommended"}
           onValueChange={(val) => updateFilter("sort_by", val as ProjectFilters["sort_by"])}
@@ -216,14 +212,14 @@ export function ProjectFilterBar({
 
           {filters.category && (
             <Badge variant="secondary" className="bg-primary-50 text-primary-700 border-primary-100 gap-1 pr-1.5">
-              {projectCategoryLabels[filters.category]}
+              {categoryFilterLabels[filters.category] || filters.category}
               <X className="w-3.5 h-3.5 cursor-pointer opacity-60 hover:opacity-100" onClick={() => clearFilter("category")} />
             </Badge>
           )}
 
           {filters.budget_range && (
             <Badge variant="secondary" className="bg-primary-50 text-primary-700 border-primary-100 gap-1 pr-1.5">
-              預算 {budgetRangeLabels[filters.budget_range]}
+              預算 {filters.budget_range === "negotiable" as any ? "待議" : budgetRangeLabels[filters.budget_range]}
               <X className="w-3.5 h-3.5 cursor-pointer opacity-60 hover:opacity-100" onClick={() => clearFilter("budget_range")} />
             </Badge>
           )}
@@ -234,13 +230,6 @@ export function ProjectFilterBar({
               <X className="w-3.5 h-3.5 cursor-pointer opacity-60 hover:opacity-100" onClick={() => handleSkillToggle(skill)} />
             </Badge>
           ))}
-
-          {filters.project_type && (
-            <Badge variant="secondary" className="bg-primary-50 text-primary-700 border-primary-100 gap-1 pr-1.5">
-              {projectTypeLabels[filters.project_type]}
-              <X className="w-3.5 h-3.5 cursor-pointer opacity-60 hover:opacity-100" onClick={() => clearFilter("project_type")} />
-            </Badge>
-          )}
 
           {filters.search && (
             <Badge variant="secondary" className="bg-primary-50 text-primary-700 border-primary-100 gap-1 pr-1.5">

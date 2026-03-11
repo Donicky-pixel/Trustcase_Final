@@ -7,6 +7,7 @@ class ProjectStatus(str, Enum):
     PUBLISHED = "published"
     NEGOTIATING = "negotiating"
     ACTIVE = "active"
+    PENDING_COMPLETION = "pending_completion"
     COMPLETED = "completed"
     CANCELLED = "cancelled"
     DISPUTED = "disputed"
@@ -26,9 +27,14 @@ TRANSITION_MAP: Dict[ProjectStatus, List[ProjectStatus]] = {
         ProjectStatus.PUBLISHED,
     ],
     ProjectStatus.ACTIVE: [
+        ProjectStatus.PENDING_COMPLETION,
         ProjectStatus.COMPLETED,
         ProjectStatus.DISPUTED,
         ProjectStatus.CANCELLED,
+    ],
+    ProjectStatus.PENDING_COMPLETION: [
+        ProjectStatus.COMPLETED,
+        ProjectStatus.ACTIVE,  # 接案者拒絕結案時可退回
     ],
     ProjectStatus.COMPLETED: [],  # 終止狀態
     ProjectStatus.CANCELLED: [],  # 終止狀態
