@@ -258,3 +258,22 @@ async def confirm_completion(
     })
     updated = await project_service.update_status(project_id, ProjectStatus.COMPLETED, current_user["id"])
     return updated
+
+# ----------------- Cancel Project -----------------
+
+@api_router_projects.post(
+    "/projects/{project_id}/cancel",
+    summary="申請取消專案",
+    tags=["Projects"],
+)
+async def cancel_project(
+    project_id: str = Path(...),
+    current_user: dict = Depends(get_current_user),
+):
+    """
+    案主或接案者申請取消專案
+    - 案件尚未配對（matching/published/draft）→ 直接取消
+    - 案件進行中 → 需雙方同意（目前先直接取消，爭議流程 Phase 4 補）
+    """
+    updated = await project_service.cancel_project(project_id, current_user["id"])
+    return updated
