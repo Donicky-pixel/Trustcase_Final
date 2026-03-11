@@ -56,11 +56,32 @@ export function useDashboard() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api
-      .get("/users/me/dashboard")
-      .then((res) => setData(res.data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    let retryCount = 0;
+
+    const fetchDashboard = () => {
+      api
+        .get("/users/me/dashboard")
+        .then((res) => {
+          if (!cancelled) setData(res.data);
+        })
+        .catch((err) => {
+          // Clerk token 可能還沒準備好 → 401，等一下重試
+          if (err.response?.status === 401 && retryCount < 3) {
+            retryCount++;
+            setTimeout(fetchDashboard, 800 * retryCount);
+            return;
+          }
+          if (!cancelled) setError(err.message);
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    };
+
+    // 延遲 300ms 讓 Clerk session 有時間初始化
+    const timer = setTimeout(fetchDashboard, 300);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, []);
 
   return { data, loading, error };
