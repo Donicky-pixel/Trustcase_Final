@@ -1,9 +1,5 @@
 from typing import List, Optional, Literal, Any
-<<<<<<< HEAD
 from pydantic import BaseModel, Field, model_validator
-=======
-from pydantic import BaseModel, Field
->>>>>>> origin/trustcase_dev_v2
 from datetime import date, datetime
 import uuid
 
@@ -19,11 +15,7 @@ ProjectType = Literal[
 ]
 BudgetType = Literal["fixed", "hourly"]
 ProjectStatusLiteral = Literal[
-<<<<<<< HEAD
     "draft", "published", "negotiating", "active", "pending_completion", "completed", "cancelled", "disputed"
-=======
-    "draft", "published", "negotiating", "active", "completed", "cancelled", "disputed"
->>>>>>> origin/trustcase_dev_v2
 ]
 
 # --- Request Schemas ---
@@ -38,11 +30,7 @@ class ProjectCreateRequest(BaseModel):
     title: str = Field(..., min_length=1, description="專案標題為必填")
     description: Optional[str] = None
     project_type: Optional[ProjectType] = None
-<<<<<<< HEAD
     status: Literal["draft"] = "draft"
-=======
-    status: Optional[ProjectStatusLiteral] = "draft"
->>>>>>> origin/trustcase_dev_v2
 
     budget_type: Optional[BudgetType] = "fixed"
     budget_min: Optional[float] = Field(default=None, ge=0)
@@ -61,7 +49,6 @@ class ProjectCreateRequest(BaseModel):
     start_date: Optional[date] = None
     estimated_end_date: Optional[date] = None
 
-<<<<<<< HEAD
     skills: Optional[List[str]] = Field(default=None, description="技能名稱列表")
     milestones: Optional[List[dict]] = Field(default=None, description="里程碑列表")
 
@@ -72,8 +59,6 @@ class ProjectCreateRequest(BaseModel):
                 raise ValueError("budget_min 不可大於 budget_max")
         return self
 
-=======
->>>>>>> origin/trustcase_dev_v2
 
 class ProjectUpdateRequest(BaseModel):
     # 用於繼續編輯草稿或更新專案（所有欄位皆可選）
@@ -104,7 +89,6 @@ class ProjectUpdateRequest(BaseModel):
     start_date: Optional[date] = None
     estimated_end_date: Optional[date] = None
 
-<<<<<<< HEAD
     @model_validator(mode="after")
     def validate_budget(self):
         if self.budget_min is not None and self.budget_max is not None:
@@ -112,8 +96,6 @@ class ProjectUpdateRequest(BaseModel):
                 raise ValueError("budget_min 不可大於 budget_max")
         return self
 
-=======
->>>>>>> origin/trustcase_dev_v2
 
 class BidCreateRequest(BaseModel):
     """投標請求模型"""
@@ -137,14 +119,11 @@ class ProjectCompleteRequest(BaseModel):
 # --- Response Schemas ---
 
 
-<<<<<<< HEAD
 class ClientBrief(BaseModel):
     display_name: Optional[str] = None
     avatar_url: Optional[str] = None
 
 
-=======
->>>>>>> origin/trustcase_dev_v2
 class ProjectResponse(BaseModel):
     id: str
     client_id: str
@@ -185,13 +164,10 @@ class ProjectResponse(BaseModel):
     updated_at: datetime
     deleted_at: Optional[datetime]
 
-<<<<<<< HEAD
     skills: Optional[List[str]] = None
     client: Optional[ClientBrief] = None
     bid_count: Optional[int] = None
 
-=======
->>>>>>> origin/trustcase_dev_v2
 
 class PaginatedProjectResponse(BaseModel):
     items: List[ProjectResponse]

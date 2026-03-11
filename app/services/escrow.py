@@ -38,7 +38,6 @@ def _db() -> bool:
     return is_connected()
 
 
-<<<<<<< HEAD
 async def _resolve_project_id(milestone_id: str) -> str:
     """從 milestone_id 查出 project_id"""
     if _db():
@@ -61,15 +60,6 @@ async def create_checkout(milestone_id: str, user_id: str, amount: float) -> dic
     int_amount = round(amount)
     platform_fee = round(int_amount * PLATFORM_FEE_RATE)
     freelancer_payout = int_amount - platform_fee
-=======
-# ── 入金 (Fund) ──────────────────────────────────────────────
-
-async def create_checkout(milestone_id: str, user_id: str, amount: float) -> dict:
-    session_id = f"cs_mock_{uuid.uuid4().hex[:8]}"
-    int_amount = int(amount)
-    platform_fee = round(int_amount * PLATFORM_FEE_RATE, 2)
-    freelancer_payout = round(int_amount - platform_fee, 2)
->>>>>>> origin/trustcase_dev_v2
 
     if _db():
         row = {
@@ -145,12 +135,8 @@ async def confirm_funded(escrow_id: str, provider_intent_id: str = "") -> dict:
             .eq("id", escrow_id).execute()
         txn = resp.data[0] if resp.data else {**txn, **update_data}
 
-<<<<<<< HEAD
         project_id = await _resolve_project_id(txn["milestone_id"])
         await audit.log_action(project_id, "system", "escrow.funded", {
-=======
-        await audit.log_action("system", "system", "escrow.funded", {
->>>>>>> origin/trustcase_dev_v2
             "escrow_id": escrow_id,
             "milestone_id": txn["milestone_id"],
             "amount": txn["amount"],
@@ -192,12 +178,8 @@ async def release(escrow_id: str, user_id: str) -> dict:
             .eq("id", escrow_id).execute()
         txn = resp.data[0] if resp.data else {**txn, **update_data}
 
-<<<<<<< HEAD
         project_id = await _resolve_project_id(txn["milestone_id"])
         await audit.log_action(project_id, user_id, "escrow.released", {
-=======
-        await audit.log_action("system", user_id, "escrow.released", {
->>>>>>> origin/trustcase_dev_v2
             "escrow_id": escrow_id,
             "milestone_id": txn["milestone_id"],
             "amount": txn["amount"],
@@ -217,12 +199,8 @@ async def release(escrow_id: str, user_id: str) -> dict:
         record["status"] = "released"
         record["released_at"] = _now()
 
-<<<<<<< HEAD
         project_id = await _resolve_project_id(record["milestone_id"])
         await audit.log_action(project_id, user_id, "escrow.released", {
-=======
-        await audit.log_action("system", user_id, "escrow.released", {
->>>>>>> origin/trustcase_dev_v2
             "escrow_id": escrow_id, "milestone_id": record["milestone_id"],
             "amount": record["amount"], "transfer_id": transfer_id,
         })
@@ -255,12 +233,8 @@ async def refund(escrow_id: str, user_id: str, reason: str = "") -> dict:
         supabase.table("escrow_transactions").update(update_data) \
             .eq("id", escrow_id).execute()
 
-<<<<<<< HEAD
         project_id = await _resolve_project_id(txn["milestone_id"])
         await audit.log_action(project_id, user_id, "escrow.refunded", {
-=======
-        await audit.log_action("system", user_id, "escrow.refunded", {
->>>>>>> origin/trustcase_dev_v2
             "escrow_id": escrow_id, "milestone_id": txn["milestone_id"],
             "amount": txn["amount"], "reason": reason,
         })
@@ -276,12 +250,8 @@ async def refund(escrow_id: str, user_id: str, reason: str = "") -> dict:
         record["status"] = "refunded"
         record["refunded_at"] = _now()
 
-<<<<<<< HEAD
         project_id = await _resolve_project_id(record["milestone_id"])
         await audit.log_action(project_id, user_id, "escrow.refunded", {
-=======
-        await audit.log_action("system", user_id, "escrow.refunded", {
->>>>>>> origin/trustcase_dev_v2
             "escrow_id": escrow_id, "milestone_id": record["milestone_id"],
             "amount": record["amount"], "reason": reason,
         })

@@ -407,11 +407,7 @@ async def analyze(user_id: str, data: dict) -> dict:
 
     # Audit log (intake 階段尚無 project，使用 intake_id 做追蹤)
     await audit.log_action(
-<<<<<<< HEAD
         intake_id,
-=======
-        "system",
->>>>>>> origin/trustcase_dev_v2
         user_id,
         "intake.analyze",
         {

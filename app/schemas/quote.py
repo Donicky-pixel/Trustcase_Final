@@ -28,10 +28,7 @@ class QuoteResponse(BaseModel):
     
     status: Optional[str]
     freelancer: Optional[dict] = None
-<<<<<<< HEAD
     project: Optional[dict] = None
-=======
->>>>>>> origin/trustcase_dev_v2
     
     # 其他可能包含的反饋欄位
     client_feedback: Optional[str]

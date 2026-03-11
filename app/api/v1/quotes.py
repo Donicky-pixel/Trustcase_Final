@@ -1,16 +1,9 @@
 from fastapi import APIRouter, HTTPException, Depends, Path
-<<<<<<< HEAD
 from typing import List, Optional
 from schemas.quote import QuoteCreateRequest, QuoteResponse, QuoteUpdateStatusRequest
 from services.quote_service import quote_service
 from api.v1.deps import get_current_user, require_client, require_freelancer
 from models.user import IdentityType
-=======
-from typing import List
-from schemas.quote import QuoteCreateRequest, QuoteResponse, QuoteUpdateStatusRequest
-from services.quote_service import quote_service
-from api.v1.deps import get_current_user, require_client, require_freelancer
->>>>>>> origin/trustcase_dev_v2
 from models.quote_state import QuoteStatus
 from models.project_state import ProjectStatus
 from services.project_service import project_service
@@ -37,7 +30,6 @@ async def get_quotes(
     current_user: dict = Depends(require_client)
 ):
     """案主取得專案底下的所有報價 (P1)"""
-<<<<<<< HEAD
     project = await project_service.get_project(project_id)
     if project["client_id"] != current_user["id"]:
         raise HTTPException(status_code=403, detail="Only the project owner can view quotes")
@@ -73,12 +65,6 @@ async def get_my_quote(
     quote = await quote_service.get_my_quote(project_id, freelancer_id)
     return quote
 
-=======
-    # 這裡可以額外檢查 project_id 是否為該 client 的專案，為了簡單先省略
-    quotes = await quote_service.get_project_quotes(project_id)
-    return quotes
-
->>>>>>> origin/trustcase_dev_v2
 @api_router_quotes.patch("/projects/{project_id}/quotes/{quote_id}/status", response_model=QuoteResponse)
 async def update_quote_status(
     data: QuoteUpdateStatusRequest,
@@ -89,7 +75,6 @@ async def update_quote_status(
     """
     案主更新報價狀態 (Shortlist, Reject, Accept, 等)
     """
-<<<<<<< HEAD
     project = await project_service.get_project(project_id)
     if project["client_id"] != current_user["id"]:
         raise HTTPException(status_code=403, detail="Only the project owner can update quote status")
@@ -139,16 +124,3 @@ async def withdraw_quote(
         
     withdrawn_quote = await quote_service.withdraw_quote(quote_id, freelancer_id)
     return withdrawn_quote
-=======
-    updated_quote = await quote_service.update_quote_status(quote_id, data.status, data.feedback)
-    
-    if data.status == QuoteStatus.SHORTLISTED:
-        await project_service.update_status(project_id, ProjectStatus.NEGOTIATING)
-    elif data.status == QuoteStatus.ACCEPTED:
-        # 紀錄接受的報價於 project
-        await project_service.update_project(project_id, {"accepted_quote_id": quote_id})
-        # 狀態推進到 ACTIVE
-        await project_service.update_status(project_id, ProjectStatus.ACTIVE)
-        
-    return updated_quote
->>>>>>> origin/trustcase_dev_v2

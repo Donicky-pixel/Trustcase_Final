@@ -32,11 +32,8 @@ from .escrow import router as escrow_router
 from .deliverables import router as deliverables_router
 from .files import router as files_router
 from .webhooks_payment import router as webhooks_payment_router
-<<<<<<< HEAD
 from .finance import router as finance_router
 from .dashboard import router as dashboard_router
-=======
->>>>>>> origin/trustcase_dev_v2
 
 # ── Hub ──────────────────────────────────────────────────────
 
@@ -69,8 +66,5 @@ router.include_router(escrow_router, tags=["資金託管"])
 router.include_router(deliverables_router, tags=["交付物"])
 router.include_router(files_router, tags=["檔案管理"])
 router.include_router(webhooks_payment_router, tags=["藍新金流 Webhook"])
-<<<<<<< HEAD
 router.include_router(finance_router, tags=["金流總覽"])
 router.include_router(dashboard_router, tags=["Dashboard"])
-=======
->>>>>>> origin/trustcase_dev_v2

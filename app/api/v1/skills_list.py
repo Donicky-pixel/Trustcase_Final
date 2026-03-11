@@ -13,7 +13,6 @@ async def get_all_skills(
     try:
         query = supabase.table("skills").select("id, name, category").eq("is_verified", True)
         if category:
-<<<<<<< HEAD
             cats = [c.strip() for c in category.split(",")]
             if len(cats) > 1:
                 or_filter = ",".join(f"category.eq.{c}" for c in cats)
@@ -25,10 +24,4 @@ async def get_all_skills(
     except Exception as e:
         import traceback
         traceback.print_exc()
-=======
-            query = query.eq("category", category)
-        result = query.order("name").execute()
-        return result.data
-    except Exception as e:
->>>>>>> origin/trustcase_dev_v2
         raise HTTPException(status_code=400, detail=str(e))

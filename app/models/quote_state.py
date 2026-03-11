@@ -15,11 +15,7 @@ TRANSITION_MAP: Dict[QuoteStatus, List[QuoteStatus]] = {
     QuoteStatus.DRAFT: [QuoteStatus.SUBMITTED, QuoteStatus.WITHDRAWN],
     QuoteStatus.SUBMITTED: [QuoteStatus.VIEWED, QuoteStatus.SHORTLISTED, QuoteStatus.ACCEPTED, QuoteStatus.REJECTED, QuoteStatus.WITHDRAWN],
     QuoteStatus.VIEWED: [QuoteStatus.SHORTLISTED, QuoteStatus.ACCEPTED, QuoteStatus.REJECTED, QuoteStatus.WITHDRAWN],
-<<<<<<< HEAD
     QuoteStatus.SHORTLISTED: [QuoteStatus.VIEWED, QuoteStatus.ACCEPTED, QuoteStatus.REJECTED, QuoteStatus.WITHDRAWN],
-=======
-    QuoteStatus.SHORTLISTED: [QuoteStatus.ACCEPTED, QuoteStatus.REJECTED, QuoteStatus.WITHDRAWN],
->>>>>>> origin/trustcase_dev_v2
     QuoteStatus.ACCEPTED: [],  # 終止狀態，一旦進入 accepted 通常代表專案進入 active
     QuoteStatus.REJECTED: [],  # 終止狀態
     QuoteStatus.WITHDRAWN: [], # 終止狀態

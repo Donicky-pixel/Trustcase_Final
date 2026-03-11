@@ -11,7 +11,6 @@ import logging
 from dotenv import load_dotenv
 
 logger = logging.getLogger(__name__)
-<<<<<<< HEAD
 
 _TESTING = os.environ.get("TESTING") or os.environ.get("PYTEST_CURRENT_TEST")
 
@@ -21,13 +20,6 @@ if not _TESTING:
 _url: str = os.environ.get("SUPABASE_URL", "")
 _key: str = os.environ.get("SUPABASE_KEY", "")
 _service_key: str = os.environ.get("SUPABASE_SERVICE_KEY", "")
-=======
-load_dotenv()
-
-_url: str = os.environ.get("SUPABASE_URL", "")
-_key: str = os.environ.get("SUPABASE_KEY", "")
-_TESTING = os.environ.get("TESTING") or os.environ.get("PYTEST_CURRENT_TEST")
->>>>>>> origin/trustcase_dev_v2
 
 supabase = None
 supabase_admin = None
@@ -75,7 +67,6 @@ def get_supabase():
     if supabase is None:
         raise RuntimeError("❌ Supabase 未連線，請檢查 SUPABASE_URL 和 SUPABASE_KEY")
     return supabase
-<<<<<<< HEAD
 
 
 def get_supabase_admin():
@@ -97,5 +88,3 @@ def refresh_supabase():
     except Exception as e:
         logger.error(f"❌ Supabase refresh failed: {e}")
     return supabase
-=======
->>>>>>> origin/trustcase_dev_v2

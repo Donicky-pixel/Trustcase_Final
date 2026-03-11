@@ -9,7 +9,6 @@ from fastapi import HTTPException
 
 class MilestoneStatus(str, Enum):
     pending = "pending"
-<<<<<<< HEAD
     funded = "funded"
     in_progress = "in_progress"
     submitted = "submitted"
@@ -18,17 +17,10 @@ class MilestoneStatus(str, Enum):
     released = "released"
     disputed = "disputed"
     cancelled = "cancelled"
-=======
-    in_progress = "in_progress"
-    submitted = "submitted"
-    accepted = "accepted"
-    released = "released"
->>>>>>> origin/trustcase_dev_v2
 
 
 # Valid transition map: current_status -> list of allowed next statuses
 ALLOWED_TRANSITIONS: dict[MilestoneStatus, list[MilestoneStatus]] = {
-<<<<<<< HEAD
     MilestoneStatus.pending:            [MilestoneStatus.funded, MilestoneStatus.cancelled],
     MilestoneStatus.funded:             [MilestoneStatus.in_progress, MilestoneStatus.submitted, MilestoneStatus.disputed, MilestoneStatus.cancelled],
     MilestoneStatus.in_progress:        [MilestoneStatus.submitted, MilestoneStatus.disputed],
@@ -37,12 +29,6 @@ ALLOWED_TRANSITIONS: dict[MilestoneStatus, list[MilestoneStatus]] = {
     MilestoneStatus.accepted:           [MilestoneStatus.released],
     MilestoneStatus.disputed:           [],
     MilestoneStatus.cancelled:          [],
-=======
-    MilestoneStatus.pending:     [MilestoneStatus.in_progress],
-    MilestoneStatus.in_progress: [MilestoneStatus.submitted],
-    MilestoneStatus.submitted:   [MilestoneStatus.accepted],
-    MilestoneStatus.accepted:    [MilestoneStatus.released],
->>>>>>> origin/trustcase_dev_v2
 }
 
 
