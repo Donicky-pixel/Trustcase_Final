@@ -39,6 +39,10 @@ ALLOWED_TYPES = {
 }
 MAX_FILE_SIZE = 50 * 1024 * 1024
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> origin/trustcase_dev_v2
 def _gen_id(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:12]}"
 
@@ -49,6 +53,7 @@ def _db() -> bool:
     return is_connected()
 
 
+<<<<<<< HEAD
 async def _resolve_project_id(milestone_id: str) -> str:
     """從 milestone_id 查出 project_id"""
     if _db():
@@ -59,6 +64,8 @@ async def _resolve_project_id(milestone_id: str) -> str:
     return "unknown"
 
 
+=======
+>>>>>>> origin/trustcase_dev_v2
 async def submit(
     milestone_id: str,
     user_id: str,
@@ -68,6 +75,7 @@ async def submit(
     file_name: str = "",
     mime_type: str = "",
 ) -> dict:
+<<<<<<< HEAD
     """
     Submit a deliverable.
     - attachment_id 模式：先上傳到 file service 再用 attachment_id 建立 deliverable
@@ -117,10 +125,47 @@ async def submit(
             att_resp = supabase.table("attachments").insert(att_row).execute()
             attachment_id = att_resp.data[0]["id"] if att_resp.data else None
 
+=======
+    if len(file_content) > MAX_FILE_SIZE:
+        raise ApiError(400, "validation_error", "file_too_large",
+                       f"檔案大小超過上限 50MB")
+
+    if mime_type not in ALLOWED_TYPES:
+        raise ApiError(400, "validation_error", "invalid_file_type",
+                       f"不支援的檔案類型: {mime_type}")
+
+    # SHA-256 (64-char hex, no prefix — EVA schema constraint)
+    sha256_hash = hashlib.sha256(file_content).hexdigest()
+    storage_path = f"deliverables/{milestone_id}/{uuid.uuid4().hex[:8]}_{file_name}"
+
+    if _db():
+        # 1. Create attachment record
+        attachment_row = {
+            "attachable_type": "deliverable",
+            "attachable_id": milestone_id,
+            "uploaded_by": user_id,
+            "filename": file_name,
+            "original_filename": file_name,
+            "file_size": len(file_content),
+            "mime_type": mime_type,
+            "storage_path": storage_path,
+            "storage_provider": "s3",
+            "sha256": sha256_hash,
+            "virus_scanned": False,
+        }
+        att_resp = supabase.table("attachments").insert(attachment_row).execute()
+        attachment_id = att_resp.data[0]["id"] if att_resp.data else None
+
+        # 2. Get next version
+>>>>>>> origin/trustcase_dev_v2
         existing = supabase.table("deliverables").select("version") \
             .eq("milestone_id", milestone_id).execute()
         next_version = max([d["version"] for d in (existing.data or [])], default=0) + 1
 
+<<<<<<< HEAD
+=======
+        # 3. Create deliverable record (is_latest set by trigger)
+>>>>>>> origin/trustcase_dev_v2
         dlv_row = {
             "milestone_id": milestone_id,
             "submitted_by": user_id,
@@ -128,7 +173,11 @@ async def submit(
             "type": mime_type,
             "url": storage_path,
             "filename": file_name,
+<<<<<<< HEAD
             "file_size": file_size,
+=======
+            "file_size": len(file_content),
+>>>>>>> origin/trustcase_dev_v2
             "description": description,
             "attachment_id": attachment_id,
         }
@@ -154,12 +203,20 @@ async def submit(
         }
         _store[delivery_id] = record
 
+<<<<<<< HEAD
     project_id = await _resolve_project_id(milestone_id)
     await audit.log_action(project_id, user_id, "delivery_submitted", {
         "delivery_id": delivery_id,
         "milestone_id": milestone_id,
         "file_name": file_name,
         "file_size": file_size,
+=======
+    await audit.log_action("system", user_id, "delivery_submitted", {
+        "delivery_id": delivery_id,
+        "milestone_id": milestone_id,
+        "file_name": file_name,
+        "file_size": len(file_content),
+>>>>>>> origin/trustcase_dev_v2
         "sha256": sha256_hash,
         "mime_type": mime_type,
     })
@@ -172,7 +229,11 @@ async def submit(
         "delivery": {
             "storage_path": storage_path,
             "file_name": file_name,
+<<<<<<< HEAD
             "file_size": file_size,
+=======
+            "file_size": len(file_content),
+>>>>>>> origin/trustcase_dev_v2
             "sha256": sha256_hash,
         },
         "submitted_at": _now(),
@@ -180,6 +241,7 @@ async def submit(
 
 
 async def verify_hash(delivery_id: str) -> dict:
+<<<<<<< HEAD
     """
     驗證交付物 hash 是否與提交時一致
     從 attachments.sha256 取 stored hash，從 S3 重新下載重算比對
@@ -236,13 +298,46 @@ async def verify_hash(delivery_id: str) -> dict:
                 "calculated_hash": stored_sha256,
                 "note": "s3_unavailable_trusted_db",
             }
+=======
+    if _db():
+        # Use EVA's RPC or join deliverables + attachments
+        resp = supabase.table("deliverables").select("*, attachments(sha256)") \
+            .eq("id", delivery_id).execute()
+        if not resp.data:
+            raise NotFoundError("Deliverable")
+
+        dlv = resp.data[0]
+        stored_hash = None
+        if dlv.get("attachments"):
+            att = dlv["attachments"]
+            if isinstance(att, list) and att:
+                stored_hash = att[0].get("sha256")
+            elif isinstance(att, dict):
+                stored_hash = att.get("sha256")
+
+        return {
+            "delivery_id": delivery_id,
+            "sha256": stored_hash or "unknown",
+            "has_hash": stored_hash is not None,
+            "verified_at": _now(),
+        }
+>>>>>>> origin/trustcase_dev_v2
     else:
         record = _store.get(delivery_id)
         if not record:
             raise NotFoundError("Deliverable")
+<<<<<<< HEAD
         return {"delivery_id": delivery_id, "valid": True,
                 "stored_hash": record.get("sha256", ""),
                 "calculated_hash": record.get("sha256", "")}
+=======
+        return {
+            "delivery_id": delivery_id,
+            "sha256": record.get("sha256", "unknown"),
+            "has_hash": bool(record.get("sha256")),
+            "verified_at": _now(),
+        }
+>>>>>>> origin/trustcase_dev_v2
 
 
 async def get_by_id(delivery_id: str) -> Optional[dict]:

@@ -109,6 +109,7 @@ async def approve_milestone(
 ):
     """業主驗收通過 → 藍新請款 (Capture)"""
     return await ms_svc.approve_milestone(milestone_id, current_user["id"])
+<<<<<<< HEAD
 
 
 # ── 手動撥款 ─────────────────────────────────────────────────
@@ -120,6 +121,8 @@ async def release_milestone(
 ):
     """業主手動撥款：accepted + escrow funded → released"""
     return await ms_svc.release_milestone(milestone_id, current_user["id"])
+=======
+>>>>>>> origin/trustcase_dev_v2
 
 
 # ── 要求修改 ─────────────────────────────────────────────────

@@ -2195,9 +2195,12 @@ export type Database = {
         | "draft"
         | "matching"
         | "in_progress"
+<<<<<<< HEAD
         | "negotiating"
         | "active"
         | "pending_completion"
+=======
+>>>>>>> origin/trustcase_dev_v2
         | "completed"
         | "cancelled"
       project_type: "solo" | "team"
@@ -2470,9 +2473,12 @@ export const Constants = {
         "draft",
         "matching",
         "in_progress",
+<<<<<<< HEAD
         "negotiating",
         "active",
         "pending_completion",
+=======
+>>>>>>> origin/trustcase_dev_v2
         "completed",
         "cancelled",
       ],

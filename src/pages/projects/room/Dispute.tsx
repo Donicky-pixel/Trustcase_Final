@@ -1,6 +1,11 @@
+<<<<<<< HEAD
 import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useAuth as useClerkAuth } from "@clerk/clerk-react";
+=======
+import { useState } from "react";
+import { useOutletContext } from "react-router-dom";
+>>>>>>> origin/trustcase_dev_v2
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,20 +31,32 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/components/ui/alert";
+<<<<<<< HEAD
 import {
   AlertTriangle,
   MessageSquare,
   FileText,
   Scale,
   Gavel,
+=======
+import { 
+  AlertTriangle, 
+  MessageSquare, 
+  FileText, 
+  Scale, 
+  Gavel, 
+>>>>>>> origin/trustcase_dev_v2
   CheckCircle,
   Clock,
   Upload
 } from "lucide-react";
 import type { Project } from "@/types/projects";
 import { cn } from "@/lib/utils";
+<<<<<<< HEAD
 import { useToast } from "@/hooks/use-toast";
 import api from "@/lib/axios";
+=======
+>>>>>>> origin/trustcase_dev_v2
 
 interface Dispute {
   id: string;
@@ -64,17 +81,23 @@ const disputeSteps = [
 
 export default function RoomDispute() {
   const { project } = useOutletContext<{ project: Project }>();
+<<<<<<< HEAD
   const { getToken } = useClerkAuth();
   const { toast } = useToast();
   const [dispute, setDispute] = useState<Dispute | null>(mockDispute);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+=======
+  const [dispute, setDispute] = useState<Dispute | null>(mockDispute);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+>>>>>>> origin/trustcase_dev_v2
   const [newDispute, setNewDispute] = useState({
     title: "",
     description: "",
     milestone_id: "",
     demand: "",
   });
+<<<<<<< HEAD
   const [milestones, setMilestones] = useState<{ id: string; title: string }[]>([]);
 
   useEffect(() => {
@@ -128,6 +151,8 @@ export default function RoomDispute() {
       setIsSubmitting(false);
     }
   };
+=======
+>>>>>>> origin/trustcase_dev_v2
 
   const currentStepIndex = dispute
     ? disputeSteps.findIndex((s) => s.key === dispute.status)
@@ -327,12 +352,18 @@ export default function RoomDispute() {
                   <SelectValue placeholder="選擇相關里程碑" />
                 </SelectTrigger>
                 <SelectContent>
+<<<<<<< HEAD
                   {milestones.map((m) => (
                     <SelectItem key={m.id} value={m.id}>{m.title}</SelectItem>
                   ))}
                   {milestones.length === 0 && (
                     <SelectItem value="" disabled>無可用里程碑</SelectItem>
                   )}
+=======
+                  <SelectItem value="m3">M3 前端開發</SelectItem>
+                  <SelectItem value="m2">M2 UI設計</SelectItem>
+                  <SelectItem value="general">整體專案</SelectItem>
+>>>>>>> origin/trustcase_dev_v2
                 </SelectContent>
               </Select>
             </div>
@@ -361,8 +392,13 @@ export default function RoomDispute() {
             </Button>
             <Button
               variant="destructive"
+<<<<<<< HEAD
               disabled={!newDispute.title.trim() || !newDispute.description.trim() || !newDispute.demand.trim() || !newDispute.milestone_id || isSubmitting}
               onClick={handleSubmitDispute}
+=======
+              disabled={!newDispute.title.trim() || !newDispute.description.trim() || !newDispute.demand.trim()}
+              onClick={() => setCreateModalOpen(false)}
+>>>>>>> origin/trustcase_dev_v2
             >
               確認發起爭議
             </Button>

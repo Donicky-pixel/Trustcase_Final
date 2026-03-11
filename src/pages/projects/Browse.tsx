@@ -1,10 +1,15 @@
+<<<<<<< HEAD
 import { useState, useMemo, useEffect } from "react";
+=======
+import { useState, useMemo } from "react";
+>>>>>>> origin/trustcase_dev_v2
 import { ProjectsLayout } from "@/components/projects/ProjectsLayout";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { ProjectFilterBar } from "@/components/projects/ProjectFilterBar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
+<<<<<<< HEAD
 import type { Project, ProjectFilters, BudgetRange } from "@/types/projects";
 
 // 導入 Hook
@@ -75,11 +80,42 @@ export default function ProjectsBrowse() {
       if (filters.category && (p as any).project_type !== filters.category) return false;
       if (filters.budget_range && !matchBudgetRange(p, filters.budget_range)) return false;
 
+=======
+import type { Project, ProjectFilters } from "@/types/projects";
+
+// 導入你寫好的 Hook
+import { listProjects } from "@/hooks/useProjects";
+
+export default function ProjectsBrowse() {
+  const [filters, setFilters] = useState<ProjectFilters>({});
+
+  // 1. 呼叫 API Hook 取得後端資料
+  // 我們將 loading 重命名為 isLoading 以維持頁面變數一致
+  const { projects, loading: isLoading } = listProjects();
+
+  // 2. 處理收藏邏輯 (串接 API 後，此處通常會改為呼叫收藏 API)
+  const handleFavorite = (projectId: string) => {
+    console.log("收藏專案 ID:", projectId);
+    // 實作建議：這裡應串接收藏 API，成功後重新 fetch 或更新 local state
+  };
+
+  // 3. 前端篩選邏輯 (使用 useMemo 優化效能)
+  const filteredProjects = useMemo(() => {
+    if (!projects) return [];
+
+    return projects.filter((p: Project) => {
+      if (filters.category && p.category !== filters.category) return false;
+      if (filters.project_type && p.project_type !== filters.project_type) return false;
+      if (filters.budget_range && p.budget_range !== filters.budget_range) return false;
+>>>>>>> origin/trustcase_dev_v2
       if (filters.skills && filters.skills.length > 0) {
         const hasSkill = filters.skills.some((s) => p.skills?.includes(s));
         if (!hasSkill) return false;
       }
+<<<<<<< HEAD
 
+=======
+>>>>>>> origin/trustcase_dev_v2
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
         return (
@@ -91,7 +127,11 @@ export default function ProjectsBrowse() {
     });
   }, [projects, filters]);
 
+<<<<<<< HEAD
   // 為你推薦 (取篩選後的前三筆作為範例)
+=======
+  // 為你推薦 (取前三筆作為範例)
+>>>>>>> origin/trustcase_dev_v2
   const recommendedProjects = useMemo(() => filteredProjects.slice(0, 3), [filteredProjects]);
 
   return (
@@ -104,7 +144,10 @@ export default function ProjectsBrowse() {
         <ProjectFilterBar
           filters={filters}
           onFiltersChange={setFilters}
+<<<<<<< HEAD
           availableSkills={skillOptions}
+=======
+>>>>>>> origin/trustcase_dev_v2
         />
       </div>
 
@@ -120,6 +163,7 @@ export default function ProjectsBrowse() {
             {recommendedProjects.map((project) => (
               <ProjectCard
                 key={project.id}
+<<<<<<< HEAD
                 id={project.id}
                 title={project.title}
                 description={project.description}
@@ -134,6 +178,10 @@ export default function ProjectsBrowse() {
                 isFavorited={project.is_favorited}
                 isAiGenerated={project.is_ai_generated}
                 onFavoriteClick={() => handleFavorite(project.id)}
+=======
+                project={project}
+                onFavorite={handleFavorite}
+>>>>>>> origin/trustcase_dev_v2
               />
             ))}
           </div>
@@ -154,7 +202,11 @@ export default function ProjectsBrowse() {
         </div>
 
         {isLoading ? (
+<<<<<<< HEAD
           // 載入中的骨架屏
+=======
+          // 載入中的骨架屏 (Skeleton)
+>>>>>>> origin/trustcase_dev_v2
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="border border-border rounded-xl p-5">
@@ -181,6 +233,7 @@ export default function ProjectsBrowse() {
             {filteredProjects.map((project) => (
               <ProjectCard
                 key={project.id}
+<<<<<<< HEAD
                 id={project.id}
                 title={project.title}
                 description={project.description}
@@ -195,20 +248,32 @@ export default function ProjectsBrowse() {
                 isFavorited={project.is_favorited}
                 isAiGenerated={project.is_ai_generated}
                 onFavoriteClick={() => handleFavorite(project.id)}
+=======
+                project={project}
+                onFavorite={handleFavorite}
+>>>>>>> origin/trustcase_dev_v2
               />
             ))}
           </div>
         )}
       </div>
 
+<<<<<<< HEAD
       {/* 分頁按鈕 */}
       {!isLoading && hasMore && (
         <div className="flex justify-center mt-8">
           <Button variant="outline" onClick={loadMore}>
+=======
+      {/* 分頁按鈕暫存區 */}
+      {!isLoading && filteredProjects.length > 0 && (
+        <div className="flex justify-center mt-8">
+          <Button variant="outline" disabled>
+>>>>>>> origin/trustcase_dev_v2
             載入更多案件
           </Button>
         </div>
       )}
+<<<<<<< HEAD
 
       {/* 載入中且非第一頁時的提示 */}
       {isLoading && page > 1 && (
@@ -219,3 +284,8 @@ export default function ProjectsBrowse() {
     </ProjectsLayout>
   );
 }
+=======
+    </ProjectsLayout>
+  );
+}
+>>>>>>> origin/trustcase_dev_v2

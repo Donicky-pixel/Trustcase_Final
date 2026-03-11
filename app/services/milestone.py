@@ -89,26 +89,44 @@ def _assert_participant(project: dict, user_id: str):
 async def create(project_id: str, user_id: str, data: dict) -> dict:
     if not data.get("title"):
         raise MissingParameterError("title")
+<<<<<<< HEAD
 
     if data.get("amount") is not None and data["amount"] < 0:
         raise ValidationError("Milestone amount must be >= 0", "amount")
+=======
+    if not data.get("amount") or data["amount"] <= 0:
+        raise ValidationError("Amount must be positive", "amount")
+>>>>>>> origin/trustcase_dev_v2
 
     project = await _get_project(project_id)
     _assert_participant(project, user_id)
 
     if _db():
+<<<<<<< HEAD
         existing = supabase.table("milestones").select("seq") \
             .eq("project_id", project_id).order("seq", desc=True).limit(1).execute()
         max_seq = existing.data[0]["seq"] if existing.data else 0
         next_seq = max_seq + 1
+=======
+        existing = supabase.table("milestones").select("id") \
+            .eq("project_id", project_id).execute()
+        next_seq = (len(existing.data) if existing.data else 0) + 1
+>>>>>>> origin/trustcase_dev_v2
 
         checklist_items = [{"item": item, "checked": False} for item in data.get("checklist", [])]
         row = {
             "project_id": project_id,
+<<<<<<< HEAD
             "seq": next_seq,
             "title": data["title"],
             "description": data.get("description", ""),
             "amount": float(data.get("amount", 0)),
+=======
+            "seq": data.get("sequence", next_seq),
+            "title": data["title"],
+            "description": data.get("description", ""),
+            "amount": float(data["amount"]),
+>>>>>>> origin/trustcase_dev_v2
             "weight": data.get("weight", data.get("percentage", 0)),
             "status": "pending",
             "due_date": data.get("due_date"),
@@ -173,6 +191,7 @@ async def list_by_project(project_id: str) -> list[dict]:
     return items
 
 
+<<<<<<< HEAD
 async def update(milestone_id: str, user_id: str, data: dict) -> dict:
     """編輯里程碑基本欄位（僅 pending 狀態可編輯）"""
     ms = await _get_milestone(milestone_id)
@@ -187,10 +206,31 @@ async def update(milestone_id: str, user_id: str, data: dict) -> dict:
 
     if not update_data:
         return ms
+=======
+async def _update_status(milestone_id: str, new_status: str, extra: dict = None) -> dict:
+    if _db():
+        update_data = {"status": new_status}
+        if extra:
+            update_data.update(extra)
+        resp = supabase.table("milestones").update(update_data) \
+            .eq("id", milestone_id).execute()
+        if not resp.data:
+            raise NotFoundError("Milestone")
+        return resp.data[0]
+    ms = _milestones.get(milestone_id)
+    if not ms:
+        raise NotFoundError("Milestone")
+    ms["status"] = new_status
+    ms["updated_at"] = _now()
+    if extra:
+        ms.update(extra)
+    return ms
+>>>>>>> origin/trustcase_dev_v2
 
     if "amount" in update_data:
         update_data["amount"] = float(update_data["amount"])
 
+<<<<<<< HEAD
     if _db():
         resp = supabase.table("milestones").update(update_data) \
             .eq("id", milestone_id).execute()
@@ -263,6 +303,8 @@ async def _update_status(milestone_id: str, new_status: str, extra: dict = None)
     return ms
 
 
+=======
+>>>>>>> origin/trustcase_dev_v2
 # ── 入金 (Fund) ──────────────────────────────────────────────
 
 async def fund_milestone(milestone_id: str, user_id: str) -> dict:
@@ -282,7 +324,13 @@ async def fund_milestone(milestone_id: str, user_id: str) -> dict:
         description=f"TrustCase 里程碑入金 - {ms['title']}",
     )
 
+<<<<<<< HEAD
     is_real = payment.get("form_data") is not None
+=======
+    if not _db():
+        ms["payment_id"] = payment["payment_id"]
+        ms["updated_at"] = _now()
+>>>>>>> origin/trustcase_dev_v2
 
     if is_real:
         # 真實模式：等藍新 callback 再更新狀態
@@ -406,7 +454,13 @@ async def update_checklist(milestone_id: str, user_id: str, item_index: int, che
     if ms["status"] != "submitted":
         raise StateConflictError(f"Cannot update checklist in '{ms['status']}' status")
 
+<<<<<<< HEAD
     checklist = ms.get("checklist") or []
+=======
+    # Note: acceptance_criteria table exists in EVA schema for DB mode
+    # For now, checklist is in-memory (Phase 2: migrate to acceptance_criteria)
+    checklist = ms.get("checklist", [])
+>>>>>>> origin/trustcase_dev_v2
     if item_index < 0 or item_index >= len(checklist):
         raise ValidationError(f"Invalid checklist index: {item_index}", "item_index")
 
@@ -456,6 +510,7 @@ async def approve_milestone(milestone_id: str, user_id: str) -> dict:
 
     # DB enum: "accepted" (not "approved")
     ms = await _update_status(milestone_id, "accepted", {"accepted_at": _now()} if _db() else None)
+<<<<<<< HEAD
 
     # 連動 escrow release
     from services import escrow
@@ -464,6 +519,8 @@ async def approve_milestone(milestone_id: str, user_id: str) -> dict:
         await escrow.release(escrow_record["id"], user_id)
         # escrow 放款成功，milestone 連動更新為 released
         ms = await _update_status(milestone_id, "released")
+=======
+>>>>>>> origin/trustcase_dev_v2
 
     await audit.log_action(ms["project_id"], user_id, "milestone_approved", {
         "milestone_id": milestone_id,
@@ -473,6 +530,7 @@ async def approve_milestone(milestone_id: str, user_id: str) -> dict:
     return ms
 
 
+<<<<<<< HEAD
 # ── 手動撥款 (Release) ────────────────────────────────────────
 
 async def release_milestone(milestone_id: str, user_id: str) -> dict:
@@ -508,6 +566,8 @@ async def release_milestone(milestone_id: str, user_id: str) -> dict:
     return ms
 
 
+=======
+>>>>>>> origin/trustcase_dev_v2
 # ── 要求修改 (revision_requested in DB) ─────────────────────
 
 async def request_revision(milestone_id: str, user_id: str, reason: str) -> dict:
@@ -520,6 +580,7 @@ async def request_revision(milestone_id: str, user_id: str, reason: str) -> dict
         raise StateConflictError(f"Cannot request revision in '{ms['status']}' status")
 
     extra = {"submitted_at": None}
+<<<<<<< HEAD
     # Reset checklist in both modes
     checklist = ms.get("checklist") or []
     for item in checklist:
@@ -528,6 +589,10 @@ async def request_revision(milestone_id: str, user_id: str, reason: str) -> dict
     if _db():
         extra["revision_count"] = (ms.get("revision_count", 0) or 0) + 1
         extra["checklist"] = checklist
+=======
+    if _db():
+        extra["revision_count"] = (ms.get("revision_count", 0) or 0) + 1
+>>>>>>> origin/trustcase_dev_v2
 
     # DB enum: "revision_requested"
     ms = await _update_status(milestone_id, "revision_requested", extra)
@@ -535,6 +600,11 @@ async def request_revision(milestone_id: str, user_id: str, reason: str) -> dict
     if not _db():
         ms["delivery"] = None
         ms["revision_count"] = ms.get("revision_count", 0) + 1
+<<<<<<< HEAD
+=======
+        for item in ms.get("checklist", []):
+            item["checked"] = False
+>>>>>>> origin/trustcase_dev_v2
 
     await audit.log_action(ms["project_id"], user_id, "milestone_revision_requested", {
         "milestone_id": milestone_id,

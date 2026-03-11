@@ -8,8 +8,11 @@
 #   file_size(bigint), mime_type(NOT NULL), storage_path(NOT NULL),
 #   storage_provider, metadata(jsonb), is_public, virus_scanned,
 #   sha256(hex64), created_at, deleted_at
+<<<<<<< HEAD
 #
 # Storage: AWS S3 + Supabase Storage
+=======
+>>>>>>> origin/trustcase_dev_v2
 # ============================================================
 
 import uuid
@@ -52,6 +55,7 @@ def _now() -> str:
 def _db() -> bool:
     return is_connected()
 
+<<<<<<< HEAD
 
 async def _resolve_project_id(attachable_type: str, attachable_id: str) -> str:
     """嘗試從 attachable_type/attachable_id 推導 project_id"""
@@ -86,6 +90,8 @@ def _get_s3_client():
         region_name=s.AWS_REGION,
     )
 
+=======
+>>>>>>> origin/trustcase_dev_v2
 def _has_storage() -> bool:
     if not _db():
         return False
@@ -115,6 +121,7 @@ async def upload(
     sha256_hash = hashlib.sha256(file_content).hexdigest()
 
     settings = get_settings()
+<<<<<<< HEAD
     storage_path = f"{attachable_type}/{uuid.uuid4().hex[:8]}_{file_name}"
     file_url = None
 
@@ -134,6 +141,14 @@ async def upload(
 
     # ── S3 失敗時嘗試 Supabase Storage ───────────────────────
     if not file_url and _has_storage():
+=======
+    bucket = settings.supabase_storage_bucket
+    storage_path = f"{attachable_type}/{uuid.uuid4().hex[:8]}_{file_name}"
+    file_url = None
+
+    # Try Supabase Storage upload
+    if _has_storage():
+>>>>>>> origin/trustcase_dev_v2
         try:
             bucket = settings.supabase_storage_bucket
             supabase.storage.from_(bucket).upload(
@@ -142,14 +157,22 @@ async def upload(
                 file_options={"content-type": mime_type},
             )
             file_url = supabase.storage.from_(bucket).get_public_url(storage_path)
-            logger.info(f"[File] ✅ Uploaded to Supabase Storage: {storage_path}")
+            logger.info(f"[File] ✅ Uploaded to Storage: {storage_path}")
         except Exception as e:
+<<<<<<< HEAD
             logger.warning(f"[File] ⚠️ Supabase Storage upload failed: {e}")
+=======
+            logger.warning(f"[File] ⚠️ Storage upload failed: {e}")
+>>>>>>> origin/trustcase_dev_v2
 
     if not file_url:
         file_url = f"https://storage.trustcase.io/{storage_path}"
 
+<<<<<<< HEAD
     # ── 寫入 attachments 表 or in-memory ─────────────────────
+=======
+    # Write to attachments table
+>>>>>>> origin/trustcase_dev_v2
     if _db():
         row = {
             "attachable_type": attachable_type,
@@ -193,7 +216,11 @@ async def upload(
             "sha256": sha256_hash,
             "attachable_type": attachable_type,
             "attachable_id": attachable_id,
+<<<<<<< HEAD
             "created_at": uploaded_at,
+=======
+            "created_at": _now(),
+>>>>>>> origin/trustcase_dev_v2
         }
         _store[file_id] = record
 
@@ -280,6 +307,7 @@ async def delete(file_id: str, user_id: str) -> dict:
     if not record:
         raise NotFoundError("File")
 
+<<<<<<< HEAD
     # 嘗試刪除 S3
     if record.get("storage_path"):
         try:
@@ -290,6 +318,8 @@ async def delete(file_id: str, user_id: str) -> dict:
             logger.warning(f"[File] S3 delete failed: {e}")
 
     # 嘗試刪除 Supabase Storage
+=======
+>>>>>>> origin/trustcase_dev_v2
     if _has_storage() and record.get("storage_path"):
         try:
             bucket = get_settings().supabase_storage_bucket
@@ -297,9 +327,15 @@ async def delete(file_id: str, user_id: str) -> dict:
         except Exception as e:
             logger.warning(f"[File] Supabase Storage delete failed: {e}")
 
+<<<<<<< HEAD
     # 軟刪除 DB 記錄
     if _db():
         try:
+=======
+    if _db():
+        try:
+            # soft delete via deleted_at
+>>>>>>> origin/trustcase_dev_v2
             supabase.table("attachments").update({"deleted_at": _now()}) \
                 .eq("id", file_id).execute()
         except Exception as e:

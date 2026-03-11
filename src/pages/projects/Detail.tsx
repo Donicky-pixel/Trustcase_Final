@@ -1,8 +1,16 @@
+<<<<<<< HEAD
 // src/pages/projects/Detail.tsx
+=======
+// 這頁是 deail_2 版本
+>>>>>>> origin/trustcase_dev_v2
 import { useState, useEffect } from "react";
 import { useParams, Link, useSearchParams, useLocation } from "react-router-dom";
 import { ProjectsLayout } from "@/components/projects/ProjectsLayout";
 import { ProjectStatusBadge } from "@/components/projects/ProjectStatusBadge";
+<<<<<<< HEAD
+=======
+import { MilestoneCard } from "@/components/projects/MilestoneCard";
+>>>>>>> origin/trustcase_dev_v2
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -29,13 +37,20 @@ import {
   Calendar,
   Users,
   CheckCircle,
+<<<<<<< HEAD
   Shield,
   Briefcase,
   TrendingUp,
+=======
+  MessageSquare,
+  Shield,
+  Star,
+>>>>>>> origin/trustcase_dev_v2
 } from "lucide-react";
 import { format } from "date-fns";
 import { zhTW } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+<<<<<<< HEAD
 import { projectTypeLabels, projectCategoryLabels } from "@/types/projects";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth as useClerkAuth } from "@clerk/clerk-react";
@@ -108,19 +123,55 @@ function BidderCard({ quote }: { quote: any }) {
 }
 
 // ─── 主頁面元件 ─────────────────────────────────────────────────
+=======
+import type { Milestone, AcceptanceCriteria, ProjectQA } from "@/types/projects";
+import { projectTypeLabels, projectCategoryLabels, difficultyLabels } from "@/types/projects";
+import { useToast } from "@/hooks/use-toast";
+
+// 1. 導入串接 API 的 Hook
+import { useProjectDetail } from "@/hooks/useProjects";
+
+// --- 保留原有的假資料 (用於下方區塊呈現) ---
+const mockMilestones: Milestone[] = [
+  { id: "m1", project_id: "1", title: "M1: 需求確認", description: "確認所有功能需求與技術規格", percentage: 10, amount: 10000, estimated_days: 5, order_index: 0, status: "pending", deadline_at: null, delivered_at: null, approved_at: null, paid_at: null, created_at: "2026-01-28T10:00:00Z", updated_at: "2026-01-28T10:00:00Z" },
+  { id: "m2", project_id: "1", title: "M2: UI/UX 設計", description: "完成所有頁面的 UI 設計稿", percentage: 20, amount: 20000, estimated_days: 10, order_index: 1, status: "pending", deadline_at: null, delivered_at: null, approved_at: null, paid_at: null, created_at: "2026-01-28T10:00:00Z", updated_at: "2026-01-28T10:00:00Z" },
+  { id: "m3", project_id: "1", title: "M3: 前端開發", description: "完成所有前端頁面開發", percentage: 25, amount: 25000, estimated_days: 14, order_index: 2, status: "pending", deadline_at: null, delivered_at: null, approved_at: null, paid_at: null, created_at: "2026-01-28T10:00:00Z", updated_at: "2026-01-28T10:00:00Z" },
+  { id: "m4", project_id: "1", title: "M4: 後端開發", description: "完成所有 API 開發與資料庫設計", percentage: 30, amount: 30000, estimated_days: 14, order_index: 3, status: "pending", deadline_at: null, delivered_at: null, approved_at: null, paid_at: null, created_at: "2026-01-28T10:00:00Z", updated_at: "2026-01-28T10:00:00Z" },
+  { id: "m5", project_id: "1", title: "M5: 測試與上線", description: "完成整合測試與部署上線", percentage: 15, amount: 15000, estimated_days: 7, order_index: 4, status: "pending", deadline_at: null, delivered_at: null, approved_at: null, paid_at: null, created_at: "2026-01-28T10:00:00Z", updated_at: "2026-01-28T10:00:00Z" },
+];
+
+const mockCriteria: AcceptanceCriteria[] = [
+  { id: "c1", project_id: "1", description: "使用者可透過後台新增、編輯、刪除商品", is_ai_generated: true, order_index: 0, created_at: "" },
+  { id: "c2", project_id: "1", description: "使用者可查看訂單列表，並更新訂單狀態", is_ai_generated: true, order_index: 1, created_at: "" },
+  { id: "c3", project_id: "1", description: "系統支援商品庫存管理，庫存不足時自動提醒", is_ai_generated: true, order_index: 2, created_at: "" },
+  { id: "c4", project_id: "1", description: "支援匯出訂單報表為 CSV 格式", is_ai_generated: true, order_index: 3, created_at: "" },
+  { id: "c5", project_id: "1", description: "RWD 適配，支援桌機與平板瀏覽", is_ai_generated: true, order_index: 4, created_at: "" },
+];
+
+const mockQA: ProjectQA[] = [
+  { id: "q1", project_id: "1", asked_by: "user-1", question: "請問這個專案是否需要支援行動版？", answer: "需要支援平板，但手機版暫時不需要。後台系統主要在桌機上使用。", answered_by: "client-1", answered_at: "2026-01-29T10:00:00Z", created_at: "2026-01-29T08:00:00Z" },
+];
+
+>>>>>>> origin/trustcase_dev_v2
 export default function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const { toast } = useToast();
+<<<<<<< HEAD
   const { getToken } = useClerkAuth();
 
   // 真實專案資料
+=======
+
+  // 2. 使用 Hook 取得真實資料 (圖 1 紅框處)
+>>>>>>> origin/trustcase_dev_v2
   const { project, loading: isLoading, error } = useProjectDetail(id);
 
   const [isFavorited, setIsFavorited] = useState(false);
   const [showBidModal, setShowBidModal] = useState(false);
 
+<<<<<<< HEAD
   // 投標清單（案主用）
   const [quotes, setQuotes] = useState<any[]>([]);
   const [quotesLoading, setQuotesLoading] = useState(false);
@@ -149,6 +200,8 @@ export default function ProjectDetail() {
     setIsSubmitting(false);
   }, [id]);
 
+=======
+>>>>>>> origin/trustcase_dev_v2
   useEffect(() => {
     if (project) {
       document.title = `${project.title} - TrustCase`;
@@ -156,6 +209,7 @@ export default function ProjectDetail() {
     }
   }, [project]);
 
+<<<<<<< HEAD
   // 當專案狀態為 matching 或 published，以案主身分拉取投標清單
   useEffect(() => {
     if (!project?.id) return;
@@ -187,10 +241,22 @@ export default function ProjectDetail() {
   }, [project?.id, getToken]);
 
   // 返回連結
+=======
+  // 返回連結處理
+>>>>>>> origin/trustcase_dev_v2
   const fromParam = searchParams.get("from") || location.state?.from;
   const backLink = fromParam === "mine" ? "/projects/mine" : fromParam === "bids" ? "/projects/mine" : "/projects/browse";
   const backLabel = fromParam === "mine" ? "返回我的案件" : fromParam === "bids" ? "返回我的投標" : "返回案件大廳";
 
+<<<<<<< HEAD
+=======
+  // 投標狀態
+  const [bidAmount, setBidAmount] = useState("");
+  const [bidDuration, setBidDuration] = useState("");
+  const [bidSummary, setBidSummary] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+>>>>>>> origin/trustcase_dev_v2
   const handleFavorite = () => {
     setIsFavorited(!isFavorited);
     toast({ title: isFavorited ? "已取消收藏" : "已加入收藏" });
@@ -210,6 +276,7 @@ export default function ProjectDetail() {
       toast({ title: "請填寫所有必填欄位", variant: "destructive" });
       return;
     }
+<<<<<<< HEAD
     if (Number(bidAmount) <= 0) {
       toast({ title: "報價金額必須大於 0", variant: "destructive" });
       return;
@@ -263,6 +330,15 @@ export default function ProjectDetail() {
   };
 
   // ── Loading ─────────────────────────────────────────────────
+=======
+    setIsSubmitting(true);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    setIsSubmitting(false);
+    setShowBidModal(false);
+    toast({ title: "投標成功！等待案主審核中" });
+  };
+
+>>>>>>> origin/trustcase_dev_v2
   if (isLoading) {
     return (
       <ProjectsLayout>
@@ -295,12 +371,18 @@ export default function ProjectDetail() {
     );
   }
 
+<<<<<<< HEAD
   // 是否顯示投標清單（案主視角，專案處於配對中）
   const showBidsSection = project.status === "matching" || project.status === "published" || project.status === "negotiating";
 
   return (
     <ProjectsLayout>
       {/* Back */}
+=======
+  return (
+    <ProjectsLayout>
+      {/* Back Button */}
+>>>>>>> origin/trustcase_dev_v2
       <div className="mb-4">
         <Button variant="ghost" size="sm" asChild className="gap-1 text-gray-500 hover:text-gray-900 -ml-2">
           <Link to={backLink}>
@@ -311,7 +393,11 @@ export default function ProjectDetail() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<<<<<<< HEAD
         {/* ── Main Content ──────────────────────────────────── */}
+=======
+        {/* Main Content (圖 1 紅色框框處連動後端資料) */}
+>>>>>>> origin/trustcase_dev_v2
         <div className="lg:col-span-2 space-y-6">
           {/* Header */}
           <div>
@@ -323,11 +409,17 @@ export default function ProjectDetail() {
                   {projectTypeLabels[project.project_type]}
                 </Badge>
               )}
+<<<<<<< HEAD
               {project.category && (
                 <Badge variant="outline">
                   {projectCategoryLabels[project.category] || "其他"}
                 </Badge>
               )}
+=======
+              <Badge variant="outline">
+                {projectCategoryLabels[project.category] || "其他"}
+              </Badge>
+>>>>>>> origin/trustcase_dev_v2
             </div>
             <h1 className="text-2xl font-bold text-gray-900 mb-2">{project.title}</h1>
             <p className="text-sm text-gray-500">
@@ -340,12 +432,17 @@ export default function ProjectDetail() {
           {/* Description */}
           <div className="prose prose-gray max-w-none">
             <div className="whitespace-pre-wrap text-gray-700 leading-relaxed">
+<<<<<<< HEAD
               {project.description || "（暫無描述）"}
+=======
+              {project.description}
+>>>>>>> origin/trustcase_dev_v2
             </div>
           </div>
 
           <Separator />
 
+<<<<<<< HEAD
           {/* ── 投標清單（案主視角）── */}
           {showBidsSection && (
             <Card>
@@ -393,6 +490,69 @@ export default function ProjectDetail() {
         </div>
 
         {/* ── Sidebar ───────────────────────────────────────── */}
+=======
+          {/* Acceptance Criteria - 保留原始假資料呈現 */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <CheckCircle className="w-5 h-5 text-primary-600" />
+                交付標準
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {mockCriteria.map((c) => (
+                  <div key={c.id} className="flex items-start gap-2">
+                    <CheckCircle className="w-4 h-4 text-gray-300 mt-0.5 flex-shrink-0" />
+                    <span className="text-gray-700">{c.description}</span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Milestones - 保留原始假資料呈現 */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">里程碑規劃</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {mockMilestones.map((m) => (
+                  <MilestoneCard key={m.id} milestone={m} />
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Q&A */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <MessageSquare className="w-5 h-5 text-primary-600" />
+                Q&A 問答區
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {mockQA.map((qa) => (
+                  <div key={qa.id} className="border-b border-border pb-4 last:border-0">
+                    <p className="font-medium text-gray-900 mb-2">Q: {qa.question}</p>
+                    {qa.answer ? (
+                      <p className="text-gray-600 pl-4 border-l-2 border-primary-200">A: {qa.answer}</p>
+                    ) : (
+                      <p className="text-gray-400 text-sm pl-4">等待案主回覆中...</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <Button variant="outline" className="mt-4 w-full">提出問題</Button>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Sidebar */}
+>>>>>>> origin/trustcase_dev_v2
         <div className="space-y-6">
           {/* Client Info */}
           <Card>
@@ -409,7 +569,11 @@ export default function ProjectDetail() {
                 </Avatar>
                 <div>
                   <p className="font-medium text-gray-900">
+<<<<<<< HEAD
                     {project.is_anonymous ? "匿名案主" : (project.client?.display_name || "—")}
+=======
+                    {project.is_anonymous ? "匿名案主" : (project.client?.display_name || "TechCorp")}
+>>>>>>> origin/trustcase_dev_v2
                   </p>
                   <div className="flex items-center gap-1 text-xs text-gray-500">
                     <Shield className="w-3 h-3 text-green-500" />
@@ -426,6 +590,7 @@ export default function ProjectDetail() {
               <CardTitle className="text-lg">預算與工期</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+<<<<<<< HEAD
               {(project.budget_min != null || project.budget_max != null) && (
                 <div className="flex items-center gap-3">
                   <DollarSign className="w-5 h-5 text-primary-600" />
@@ -450,6 +615,24 @@ export default function ProjectDetail() {
                   </div>
                 </div>
               )}
+=======
+              <div className="flex items-center gap-3">
+                <DollarSign className="w-5 h-5 text-primary-600" />
+                <div>
+                  <p className="text-sm text-gray-500">預算範圍</p>
+                  <p className="font-semibold text-gray-900">
+                    NT$ {project.budget_min?.toLocaleString()} - {project.budget_max?.toLocaleString()}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Clock className="w-5 h-5 text-primary-600" />
+                <div>
+                  <p className="text-sm text-gray-500">預計工期</p>
+                  <p className="font-semibold text-gray-900">{project.duration_weeks} 週</p>
+                </div>
+              </div>
+>>>>>>> origin/trustcase_dev_v2
               {project.deadline_at && (
                 <div className="flex items-center gap-3">
                   <Calendar className="w-5 h-5 text-primary-600" />
@@ -465,7 +648,11 @@ export default function ProjectDetail() {
           </Card>
 
           {/* Skills */}
+<<<<<<< HEAD
           {project.skills && project.skills.length > 0 && (
+=======
+          {project.skills && (
+>>>>>>> origin/trustcase_dev_v2
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">所需技能</CardTitle>
@@ -480,6 +667,7 @@ export default function ProjectDetail() {
             </Card>
           )}
 
+<<<<<<< HEAD
           {/* CTA */}
           <div className="space-y-3">
             {!hasSubmitted ? (
@@ -497,6 +685,13 @@ export default function ProjectDetail() {
                 </Button>
               </>
             )}
+=======
+          {/* CTA Buttons */}
+          <div className="space-y-3">
+            <Button className="w-full" size="lg" onClick={() => setShowBidModal(true)}>
+              立即投標
+            </Button>
+>>>>>>> origin/trustcase_dev_v2
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={handleFavorite}>
                 <Heart className={cn("w-4 h-4 mr-2", isFavorited && "fill-red-500 text-red-500")} />
@@ -511,6 +706,7 @@ export default function ProjectDetail() {
         </div>
       </div>
 
+<<<<<<< HEAD
       {/* ── 投標彈窗 ──────────────────────────────────────────── */}
       <Dialog open={showBidModal} onOpenChange={setShowBidModal}>
         <DialogContent className="sm:max-w-[500px]">
@@ -602,6 +798,11 @@ export default function ProjectDetail() {
             </Button>
           </DialogFooter>
         </DialogContent>
+=======
+      {/* Bid Modal ... */}
+      <Dialog open={showBidModal} onOpenChange={setShowBidModal}>
+        {/* ... Dialog 內容保持不變 ... */}
+>>>>>>> origin/trustcase_dev_v2
       </Dialog>
     </ProjectsLayout>
   );

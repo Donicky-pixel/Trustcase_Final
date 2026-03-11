@@ -64,10 +64,13 @@ async def generate(project_id: str, user_id: str, terms: Optional[dict] = None) 
             .eq("project_id", project_id).eq("status", "active").execute()
         if existing.data:
             raise StateConflictError("An active contract already exists for this project")
+<<<<<<< HEAD
     else:
         for c in _contracts.values():
             if c["project_id"] == project_id and c["status"] == "active":
                 raise StateConflictError("An active contract already exists for this project")
+=======
+>>>>>>> origin/trustcase_dev_v2
 
     contract_terms = terms or {
         "scope": "As defined in the project specification",
@@ -79,12 +82,19 @@ async def generate(project_id: str, user_id: str, terms: Optional[dict] = None) 
     content_md = json.dumps(contract_terms, sort_keys=True, ensure_ascii=False, indent=2)
 
     if _db():
+<<<<<<< HEAD
         content_hash = f"sha256:{hashlib.sha256(content_md.encode()).hexdigest()}"
+=======
+        # final_doc_hash is auto-computed by trigger trg_contracts_auto_hash
+>>>>>>> origin/trustcase_dev_v2
         row = {
             "project_id": project_id,
             "title": f"TrustCase 專案合約 - {project.get('title', project_id)}",
             "content_md": content_md,
+<<<<<<< HEAD
             "final_doc_hash": content_hash,
+=======
+>>>>>>> origin/trustcase_dev_v2
             "version": 1,
             "status": "draft",
         }
@@ -246,10 +256,15 @@ async def get_by_project(project_id: str) -> Optional[dict]:
     if _db():
         resp = supabase.table("contracts").select("*") \
             .eq("project_id", project_id).order("created_at", desc=True).limit(1).execute()
+<<<<<<< HEAD
         contract = resp.data[0] if resp.data else None
     else:
         contract = next((c for c in _contracts.values() if c["project_id"] == project_id), None)
     return await _attach_signatures(contract) if contract else None
+=======
+        return resp.data[0] if resp.data else None
+    return next((c for c in _contracts.values() if c["project_id"] == project_id), None)
+>>>>>>> origin/trustcase_dev_v2
 
 
 async def list_by_user(user_id: str, status: Optional[str] = None, limit: int = 20, cursor: Optional[str] = None) -> dict:
@@ -273,8 +288,12 @@ async def list_by_user(user_id: str, status: Optional[str] = None, limit: int = 
         has_more = len(items) > limit
         if has_more:
             items = items[:limit]
+<<<<<<< HEAD
         enriched = [await _attach_signatures(c) for c in items]
         return {"data": enriched, "has_more": has_more,
+=======
+        return {"data": items, "has_more": has_more,
+>>>>>>> origin/trustcase_dev_v2
                 "next_cursor": items[-1]["created_at"] if has_more and items else None}
     else:
         user_pids = [p["id"] for p in _projects.values()
@@ -284,8 +303,12 @@ async def list_by_user(user_id: str, status: Optional[str] = None, limit: int = 
             items = [c for c in items if c["status"] == status]
         items.sort(key=lambda x: x["created_at"], reverse=True)
         page = items[:limit]
+<<<<<<< HEAD
         enriched = [await _attach_signatures(c) for c in page]
         return {"data": enriched, "has_more": len(items) > limit, "next_cursor": None}
+=======
+        return {"data": page, "has_more": len(items) > limit, "next_cursor": None}
+>>>>>>> origin/trustcase_dev_v2
 
 
 def _seed_project(proj: dict):

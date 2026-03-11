@@ -24,7 +24,10 @@ export function AuthenticatedLayout({
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const displayName = profile?.display_name || user?.fullName || user?.emailAddresses?.[0]?.emailAddress?.split("@")[0] || null;
+<<<<<<< HEAD
   const avatarUrl = profile?.avatar_url || user?.imageUrl || undefined;
+=======
+>>>>>>> origin/trustcase_dev_v2
 
   if (isLoading) {
     return (
@@ -47,7 +50,11 @@ export function AuthenticatedLayout({
           onSignOut={signOut}
           displayName={displayName}
           userRole={profile?.role}
+<<<<<<< HEAD
           avatarUrl={avatarUrl}
+=======
+          avatarUrl={profile?.avatar_url}
+>>>>>>> origin/trustcase_dev_v2
         />
       </div>
 

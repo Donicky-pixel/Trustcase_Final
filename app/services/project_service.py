@@ -1,4 +1,7 @@
+<<<<<<< HEAD
 import logging
+=======
+>>>>>>> origin/trustcase_dev_v2
 import uuid
 from datetime import datetime, timezone
 from typing import Dict, Optional, List, Any, Tuple
@@ -6,11 +9,16 @@ from fastapi import HTTPException
 from models.project_state import ProjectStatus, is_valid_transition, TRANSITION_MAP
 from core.event_bus import event_bus
 from core.database import supabase
+<<<<<<< HEAD
 from services import audit
 import postgrest
 
 logger = logging.getLogger(__name__)
 
+=======
+import postgrest
+
+>>>>>>> origin/trustcase_dev_v2
 
 class ProjectService:
     def __init__(self):
@@ -83,6 +91,7 @@ class ProjectService:
     async def create_and_publish_project(self, project_data: dict) -> Dict:
         """建立草稿並立刻發布"""
         project = await self.create_project(project_data)
+<<<<<<< HEAD
         user_id = project.get("client_id", "system")
         updated_project = await self.update_status(
             project["id"], ProjectStatus.PUBLISHED, user_id
@@ -169,6 +178,13 @@ class ProjectService:
 
         return projects
 
+=======
+        updated_project = await self.update_status(
+            project["id"], ProjectStatus.PUBLISHED
+        )
+        return updated_project
+
+>>>>>>> origin/trustcase_dev_v2
     async def get_projects(
         self,
         skip: int = 0,
@@ -189,19 +205,27 @@ class ProjectService:
             query.order("created_at", desc=True).range(skip, skip + limit - 1).execute()
         )
 
+<<<<<<< HEAD
         items = await self._attach_skills(response.data)
         items = await self._attach_clients(items)
         items = await self._attach_bid_counts(items)
         return items, response.count or 0
+=======
+        return response.data, response.count or 0
+>>>>>>> origin/trustcase_dev_v2
 
     async def get_project(self, project_id: str) -> Dict:
         """取得單一專案詳情"""
         response = supabase.table("projects").select("*").eq("id", project_id).execute()
         if not response.data:
             raise HTTPException(status_code=404, detail="Project not found")
+<<<<<<< HEAD
         items = await self._attach_skills(response.data)
         items = await self._attach_clients(items)
         return items[0]
+=======
+        return response.data[0]
+>>>>>>> origin/trustcase_dev_v2
 
     async def update_project(self, project_id: str, update_data: dict) -> Dict:
         """繼續編輯草稿或是部分更新"""
@@ -240,7 +264,11 @@ class ProjectService:
         supabase.table("projects").delete().eq("id", project_id).execute()
         return True
 
+<<<<<<< HEAD
     async def update_status(self, project_id: str, new_status: ProjectStatus, user_id: str = "system") -> Dict:
+=======
+    async def update_status(self, project_id: str, new_status: ProjectStatus) -> Dict:
+>>>>>>> origin/trustcase_dev_v2
         """變更狀態的核心邏輯"""
         existing = await self.get_project(project_id)
         current_status = existing["status"]
@@ -256,9 +284,15 @@ class ProjectService:
         if not is_valid_transition(current_enum, new_status):
             allowed = TRANSITION_MAP.get(current_enum, [])
             allowed_values = [s.value for s in allowed]
+<<<<<<< HEAD
             from core.errors import StateConflictError
             raise StateConflictError(
                 f"Invalid transition from {current_status} to {new_status.value}. Allowed: {allowed_values}"
+=======
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid transition from {current_status} to {new_status.value}. Allowed: {allowed_values}",
+>>>>>>> origin/trustcase_dev_v2
             )
 
         response = (
@@ -274,12 +308,15 @@ class ProjectService:
 
         updated = response.data[0]
 
+<<<<<<< HEAD
         # 寫入 audit log
         await audit.log_action(project_id, user_id, "project_status_changed", {
             "old_status": current_status,
             "new_status": new_status.value,
         })
 
+=======
+>>>>>>> origin/trustcase_dev_v2
         # 廣播事件
         await event_bus.emit(
             "project_status_changed",
@@ -289,7 +326,11 @@ class ProjectService:
         )
         return updated
 
+<<<<<<< HEAD
     async def shortlist_quote(self, project_id: str, quote_id: str, user_id: str = "system") -> Dict:
+=======
+    async def shortlist_quote(self, project_id: str, quote_id: str) -> Dict:
+>>>>>>> origin/trustcase_dev_v2
         """將報價設為 shortlisted，並將專案狀態自動改為 negotiating"""
         # 1. 更新 quotes 資料表狀態
         quote_response = (
@@ -306,6 +347,7 @@ class ProjectService:
 
         # 2. 更新專案狀態
         updated_project = await self.update_status(
+<<<<<<< HEAD
             project_id, ProjectStatus.NEGOTIATING, user_id
         )
         return updated_project
@@ -332,6 +374,13 @@ class ProjectService:
             logger.warning(f"[ProjectService] save_project_skills failed: {e}")
 
     async def complete_project(self, project_id: str, completion_score: int, user_id: str = "system") -> Dict:
+=======
+            project_id, ProjectStatus.NEGOTIATING
+        )
+        return updated_project
+
+    async def complete_project(self, project_id: str, completion_score: int) -> Dict:
+>>>>>>> origin/trustcase_dev_v2
         """完成專案並處理評分與撥款觸發"""
         # 1. Update completion score and actual end date
         update_data = {
@@ -341,7 +390,11 @@ class ProjectService:
         await self.update_project(project_id, update_data)
 
         # 2. Update status to COMPLETED (Which emits project_status_changed event)
+<<<<<<< HEAD
         updated_project = await self.update_status(project_id, ProjectStatus.COMPLETED, user_id)
+=======
+        updated_project = await self.update_status(project_id, ProjectStatus.COMPLETED)
+>>>>>>> origin/trustcase_dev_v2
         return updated_project
 
 

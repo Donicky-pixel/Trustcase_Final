@@ -20,6 +20,7 @@ class QuoteService:
 
     async def submit_quote(self, project_id: str, freelancer_id: str, data_dict: Dict[str, Any]) -> Dict[str, Any]:
         """提交報價"""
+<<<<<<< HEAD
         # 0. 檢查專案狀態
         project = supabase.table("projects").select("status").eq("id", project_id).execute()
         if not project.data or project.data[0]["status"] not in ("published", "negotiating"):
@@ -30,6 +31,8 @@ class QuoteService:
         if existing_quote and existing_quote.get("status") not in [QuoteStatus.REJECTED.value, QuoteStatus.WITHDRAWN.value]:
             raise HTTPException(status_code=400, detail="You have already submitted an active quote for this project.")
 
+=======
+>>>>>>> origin/trustcase_dev_v2
         # 計算天數
         duration_weeks = data_dict.get("duration_weeks", 0)
         duration_days = duration_weeks * 7
@@ -107,6 +110,7 @@ class QuoteService:
                 raise e
             self._handle_supabase_error(e, "update_quote_status")
 
+<<<<<<< HEAD
     async def get_my_quotes(self, freelancer_id: str) -> List[Dict[str, Any]]:
         """取得接案者所有的投標/報價紀錄 (包含專案資訊)"""
         try:
@@ -161,4 +165,6 @@ class QuoteService:
                 raise e
             self._handle_supabase_error(e, "withdraw_quote")
 
+=======
+>>>>>>> origin/trustcase_dev_v2
 quote_service = QuoteService()

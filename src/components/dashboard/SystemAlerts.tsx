@@ -24,6 +24,7 @@ interface SystemAlert {
   actionHref: string;
 }
 
+<<<<<<< HEAD
 function buildAlerts(role: UserRole, profile: Record<string, unknown> | null): SystemAlert[] {
   const alerts: SystemAlert[] = [];
 
@@ -66,12 +67,73 @@ function buildAlerts(role: UserRole, profile: Record<string, unknown> | null): S
 interface SystemAlertsProps {
   role: UserRole;
   profile: Record<string, unknown> | null;
+=======
+// Mock system alerts
+const clientAlerts: SystemAlert[] = [
+  {
+    id: "kyc",
+    type: "kyc",
+    priority: "high",
+    title: "KYC 未完成",
+    description: "完成身份驗證以啟用完整功能",
+    actionLabel: "前往驗證",
+    actionHref: "/profile/kyc",
+  },
+  {
+    id: "payment",
+    type: "payment",
+    priority: "high",
+    title: "付款方式未設定",
+    description: "設定付款方式以開始發案",
+    actionLabel: "設定付款",
+    actionHref: "/finance/accounts",
+  },
+];
+
+const freelancerAlerts: SystemAlert[] = [
+  {
+    id: "kyc",
+    type: "kyc",
+    priority: "high",
+    title: "KYC 未完成",
+    description: "完成身份驗證以啟用完整功能",
+    actionLabel: "前往驗證",
+    actionHref: "/profile/kyc",
+  },
+  {
+    id: "receiving",
+    type: "receiving",
+    priority: "high",
+    title: "收款帳戶未設定",
+    description: "設定收款帳戶以接收款項",
+    actionLabel: "設定收款",
+    actionHref: "/finance/accounts",
+  },
+  {
+    id: "profile",
+    type: "profile",
+    priority: "medium",
+    title: "個人資料不完整",
+    description: "完善資料以提升媒合機會",
+    actionLabel: "編輯資料",
+    actionHref: "/profile/edit",
+  },
+];
+
+interface SystemAlertsProps {
+  role: UserRole;
+>>>>>>> origin/trustcase_dev_v2
   dismissedIds?: string[];
   onDismiss?: (id: string) => void;
 }
 
+<<<<<<< HEAD
 export function SystemAlerts({ role, profile, dismissedIds = [], onDismiss }: SystemAlertsProps) {
   const alerts = buildAlerts(role, profile);
+=======
+export function SystemAlerts({ role, dismissedIds = [], onDismiss }: SystemAlertsProps) {
+  const alerts = role === "client" ? clientAlerts : freelancerAlerts;
+>>>>>>> origin/trustcase_dev_v2
   const visibleAlerts = alerts.filter((a) => !dismissedIds.includes(a.id));
 
   if (visibleAlerts.length === 0) {

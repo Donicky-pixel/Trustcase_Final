@@ -1,9 +1,16 @@
+<<<<<<< HEAD
 import { useEffect, useState } from "react";
 import { MessagesLayoutAuth } from "@/components/messages/MessagesLayoutAuth";
 import { NotificationSettingsForm } from "@/components/messages/NotificationSettingsForm";
 import { NotificationSettings } from "@/types/messages";
 import { settingsApi } from "@/api/settings.api";
 import { useToast } from "@/hooks/use-toast";
+=======
+import { useEffect } from "react";
+import { MessagesLayoutAuth } from "@/components/messages/MessagesLayoutAuth";
+import { NotificationSettingsForm } from "@/components/messages/NotificationSettingsForm";
+import { NotificationSettings } from "@/types/messages";
+>>>>>>> origin/trustcase_dev_v2
 
 const defaultSettings: NotificationSettings = {
   emailNewMessage: true,
@@ -16,6 +23,7 @@ const defaultSettings: NotificationSettings = {
 };
 
 export default function MessagesSettings() {
+<<<<<<< HEAD
   const { toast } = useToast();
   const [initialSettings, setInitialSettings] = useState<NotificationSettings>(defaultSettings);
 
@@ -42,13 +50,27 @@ export default function MessagesSettings() {
       console.error("Save notification settings failed:", err);
       toast({ title: "儲存失敗", description: err?.message || "請稍後再試", variant: "destructive" });
     }
+=======
+  useEffect(() => {
+    document.title = "通知設定 - TrustCase";
+  }, []);
+
+  const handleSave = async (settings: NotificationSettings) => {
+    // In real app, save to database
+    console.log("Saving settings:", settings);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+>>>>>>> origin/trustcase_dev_v2
   };
 
   return (
     <MessagesLayoutAuth>
       <div className="border border-gray-200 rounded-lg bg-background">
         <NotificationSettingsForm
+<<<<<<< HEAD
           initialSettings={initialSettings}
+=======
+          initialSettings={defaultSettings}
+>>>>>>> origin/trustcase_dev_v2
           onSave={handleSave}
         />
       </div>

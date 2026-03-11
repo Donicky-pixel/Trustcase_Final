@@ -49,9 +49,12 @@ async def newebpay_return(request: Request):
 @router.post("/webhooks/newebpay/test")
 async def newebpay_test_webhook(body: dict):
     """測試用 webhook — 模擬藍新 callback（僅限開發環境）"""
+<<<<<<< HEAD
     from fastapi import HTTPException
     if not (os.environ.get("DEBUG") == "true" or os.environ.get("TESTING")):
         raise HTTPException(status_code=403, detail="Test endpoint disabled in production")
+=======
+>>>>>>> origin/trustcase_dev_v2
     result = await newebpay.handle_notify(body)
 
     if result.get("payment_status") == "authorized" and result.get("milestone_id"):

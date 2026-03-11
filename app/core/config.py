@@ -26,7 +26,10 @@ class Settings(BaseSettings):
     # ── Database (Supabase) ──────────────────────────────────
     SUPABASE_URL: str = ""
     SUPABASE_KEY: str = ""
+<<<<<<< HEAD
     SUPABASE_SERVICE_KEY: str = ""
+=======
+>>>>>>> origin/trustcase_dev_v2
     database_url: str = ""
     supabase_url: str = ""
     supabase_anon_key: str = ""
