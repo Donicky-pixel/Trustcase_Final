@@ -7,11 +7,7 @@ import { componentTagger } from "lovable-tagger";
 export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
-<<<<<<< HEAD
     port: 4567,
-=======
-    port: 8080,
->>>>>>> origin/trustcase_dev_v2
     hmr: {
       overlay: false,
     },
