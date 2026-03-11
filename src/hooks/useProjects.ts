@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { createProject, publishProject, directPublishProject } from '@/components/projects/projects.api';
+import { createProject, publishProject, directPublishProject, updateProjectAPI } from '@/components/projects/projects.api';
 import { getProjects, getProjectById } from '@/components/projects/projects.api';
 import api from "@/lib/axios"; // 確保是用你定義攔截器的那個 api
 
@@ -18,6 +18,19 @@ export const postProject = () => {
     } catch (err: any) {
       console.error("Hook 層報錯:", err.response?.data || err.message);
       throw err; // 拋出錯誤讓 UI 層的 toast 能顯示詳細原因
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const editProject = async (id: string | number, payload: any) => {
+    setLoading(true);
+    try {
+      const data = await updateProjectAPI(id, payload);
+      return data;
+    } catch (err: any) {
+      console.error("更新草稿失敗:", err);
+      throw err;
     } finally {
       setLoading(false);
     }
@@ -46,7 +59,7 @@ export const postProject = () => {
     }
   };
 
-  return { addProject, publish, directPublish, loading };
+  return { addProject, editProject, publish, directPublish, loading };
 };
 
 

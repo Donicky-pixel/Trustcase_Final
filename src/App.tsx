@@ -56,6 +56,7 @@ import ProjectsMine from "./pages/projects/Mine";
 import ProjectCreate from "./pages/projects/Create";
 import ProjectCreateMode from "./pages/projects/CreateMode";
 import ProjectCreateAI from "./pages/projects/CreateAI";
+import ProjectEdit from "./pages/projects/Edit";
 import ProjectBids from "./pages/projects/Bids";
 import ProjectRoom from "./pages/projects/Room";
 import RoomOverview from "./pages/projects/room/Overview";
@@ -154,6 +155,7 @@ const App = () => (
             <Route path="/projects/create" element={<ProjectCreateMode />} />
             <Route path="/projects/create/manual" element={<ProjectCreate />} />
             <Route path="/projects/create/ai" element={<ProjectCreateAI />} />
+            <Route path="/projects/edit/:id" element={<ProjectEdit />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="/projects/:id/bids" element={<ProjectBids />} />
             

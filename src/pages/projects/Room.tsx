@@ -116,7 +116,7 @@ export default function ProjectRoom() {
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" asChild>
-              <Link to={`/projects/create?edit=${id}`}>編輯案件</Link>
+              <Link to={`/projects/edit/${id}`}>編輯案件</Link>
             </Button>
             <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={async () => {
               try {
