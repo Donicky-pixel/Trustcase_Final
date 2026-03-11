@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
-import { useUser } from "@clerk/clerk-react"; // 使用 Clerk 獲取當前使用者
+import { useUser } from "@clerk/clerk-react";
+import { useAuth } from "@/hooks/useAuth";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -20,6 +21,7 @@ interface MediaFile {
 export default function MediaLibrary() {
   const { project } = useOutletContext<{ project: Project }>();
   const { user } = useUser();
+  const { profile } = useAuth();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -27,8 +29,8 @@ export default function MediaLibrary() {
   // 媒體檔案（未來串接 Supabase Storage）
   const [files, setFiles] = useState<MediaFile[]>([]);
 
-  // --- 關鍵核心：判斷當前使用者身分 ---
-  const isClient = user?.id === project.client_id;
+  // --- 關鍵核心：用 Supabase UUID 判斷身分（不是 Clerk ID）---
+  const isClient = !!(profile?.id && project.client_id && profile.id === project.client_id);
   const userRoleLabel = isClient ? "業主" : "接案者";
 
   // 處理上傳按鈕點擊
