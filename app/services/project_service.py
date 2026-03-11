@@ -201,7 +201,30 @@ class ProjectService:
             raise HTTPException(status_code=404, detail="Project not found")
         items = await self._attach_skills(response.data)
         items = await self._attach_clients(items)
+        items = await self._attach_freelancers(items)
         return items[0]
+
+    async def _attach_freelancers(self, projects: List[Dict]) -> List[Dict]:
+        """批次查詢 users 表，將接案者資訊附加到每筆 project"""
+        if not projects:
+            return projects
+        freelancer_ids = list({p["freelancer_id"] for p in projects if p.get("freelancer_id")})
+        if not freelancer_ids:
+            return projects
+        resp = (
+            supabase.table("users")
+            .select("id, display_name, avatar_url")
+            .in_("id", freelancer_ids)
+            .execute()
+        )
+        freelancer_map = {u["id"]: u for u in (resp.data or [])}
+        for p in projects:
+            user = freelancer_map.get(p.get("freelancer_id"))
+            p["freelancer"] = {
+                "display_name": user.get("display_name") if user else None,
+                "avatar_url": user.get("avatar_url") if user else None,
+            } if user else None
+        return projects
 
     async def update_project(self, project_id: str, update_data: dict) -> Dict:
         """繼續編輯草稿或是部分更新"""

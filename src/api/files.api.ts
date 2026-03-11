@@ -19,6 +19,8 @@ export interface DeliverableItem {
   description: string | null;
   created_at: string;
   attachment_id: string | null;
+  version: number;
+  is_latest: boolean;
 }
 
 export interface VerifyResult {
@@ -43,6 +45,29 @@ export const filesApi = {
 
   getDownloadUrl: (fileId: string): Promise<{ file_id: string; download_url: string; expires_in: number | null }> =>
     axiosInstance.get(`/files/${fileId}/download`).then((res) => res.data),
+
+  uploadProjectFile: (file: File, projectId: string): Promise<UploadedFileResponse> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("related_id", projectId);
+    formData.append("context", "project");
+    return axiosInstance.post("/files/upload", formData).then((res) => res.data);
+  },
+};
+
+export interface ProjectMediaItem {
+  id: string;
+  filename: string | null;
+  original_filename: string | null;
+  file_size: number | null;
+  mime_type: string | null;
+  uploaded_by: string;
+  created_at: string;
+}
+
+export const mediaApi = {
+  listProjectMedia: (projectId: string): Promise<ProjectMediaItem[]> =>
+    axiosInstance.get(`/projects/${projectId}/media`).then((res) => res.data),
 };
 
 export interface SubmitResult {

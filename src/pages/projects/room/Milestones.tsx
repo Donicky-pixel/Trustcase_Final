@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   FileText, Download, Calendar, DollarSign, Upload, Loader2,
-  Pencil, Trash2, Check, X, Plus, GripVertical, CheckCircle, AlertTriangle,
+  Pencil, Trash2, Check, X, Plus, GripVertical, CheckCircle, AlertTriangle, ChevronDown, ChevronUp,
 } from "lucide-react";
 import type { Project, Milestone } from "@/types/projects";
 import { milestoneStatusLabels } from "@/types/projects";
@@ -94,6 +94,9 @@ export default function RoomMilestones() {
   const [uploadedFiles, setUploadedFiles] = useState<Record<string, UploadedFileResponse[]>>({});
   const [dbDeliverables, setDbDeliverables] = useState<Record<string, DeliverableItem[]>>({});
   const [attachmentHashes, setAttachmentHashes] = useState<Record<string, string>>({});
+  const [expandedDeliverables, setExpandedDeliverables] = useState<Record<string, boolean>>({});
+  const [expandedStaged, setExpandedStaged] = useState<Record<string, boolean>>({});
+  const COLLAPSE_THRESHOLD = 3;
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -537,21 +540,42 @@ export default function RoomMilestones() {
 
                             {allDeliverables.length > 0 ? (
                               <div className="grid grid-cols-1 gap-2">
-                                {allDeliverables.map((file) => (
-                                  <div key={file.id} className="flex items-center justify-between p-3 border border-gray-100 rounded-xl bg-white group hover:border-blue-300 transition-all">
+                                {(expandedDeliverables[m.id] ? allDeliverables : allDeliverables.slice(0, COLLAPSE_THRESHOLD)).map((file) => {
+                                  const isOld = file.is_latest === false;
+                                  return (
+                                  <div key={file.id} className={`flex items-center justify-between p-3 border rounded-xl group transition-all ${isOld ? "border-red-200 bg-red-50/60" : "border-gray-100 bg-white hover:border-blue-300"}`}>
                                     <div className="flex items-center gap-3">
-                                      <FileText className="w-5 h-5 text-gray-400 group-hover:text-blue-500" />
+                                      <FileText className={`w-5 h-5 ${isOld ? "text-red-400" : "text-gray-400 group-hover:text-blue-500"}`} />
                                       <div>
-                                        <p className="text-sm font-bold text-gray-700">{file.filename ?? "未命名"}</p>
+                                        <div className="flex items-center gap-2">
+                                          <p className="text-sm font-bold text-gray-700">{file.filename ?? "未命名"}</p>
+                                          {isOld && (
+                                            <span className="text-[10px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-medium">已被要求修改</span>
+                                          )}
+                                          {!isOld && file.version > 1 && (
+                                            <span className="text-[10px] bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded font-medium">最新版 v{file.version}</span>
+                                          )}
+                                        </div>
                                         <p className="text-[10px] text-gray-400 font-mono">
                                           {file.file_size ? formatFileSize(file.file_size) : ""}
                                           {attachmentHashes[file.id] ? " · SHA256: " + attachmentHashes[file.id].slice(0, 16) + "..." : ""}
                                         </p>
                                       </div>
                                     </div>
-                                    <Button variant="ghost" size="icon" onClick={() => handleVerifiedDownload(file)} className="h-8 w-8 text-gray-400 hover:text-blue-600"><Download className="w-4 h-4" /></Button>
+                                    <Button variant="ghost" size="icon" onClick={() => handleVerifiedDownload(file)} className={`h-8 w-8 ${isOld ? "text-red-300 hover:text-red-500" : "text-gray-400 hover:text-blue-600"}`}><Download className="w-4 h-4" /></Button>
                                   </div>
-                                ))}
+                                  );
+                                })}
+                                {allDeliverables.length > COLLAPSE_THRESHOLD && (
+                                  <button
+                                    onClick={() => setExpandedDeliverables(prev => ({ ...prev, [m.id]: !prev[m.id] }))}
+                                    className="flex items-center justify-center gap-1 text-xs text-gray-400 hover:text-gray-600 py-1 transition-colors"
+                                  >
+                                    {expandedDeliverables[m.id]
+                                      ? <><ChevronUp className="w-3 h-3" />收合</>
+                                      : <><ChevronDown className="w-3 h-3" />展開其餘 {allDeliverables.length - COLLAPSE_THRESHOLD} 個檔案</>}
+                                  </button>
+                                )}
                               </div>
                             ) : newFiles.length === 0 ? (
                               <div className="text-center py-8 border-2 border-dashed border-gray-100 rounded-xl bg-gray-50/50 text-gray-400 text-xs">目前尚未交付檔案</div>
@@ -561,7 +585,7 @@ export default function RoomMilestones() {
                               <div className="space-y-2">
                                 <p className="text-xs font-bold text-amber-600">待提交檔案（尚未正式提交）</p>
                                 <div className="grid grid-cols-1 gap-2">
-                                  {newFiles.map((f) => (
+                                  {(expandedStaged[m.id] ? newFiles : newFiles.slice(0, COLLAPSE_THRESHOLD)).map((f) => (
                                     <div key={f.id} className="flex items-center justify-between p-3 border border-amber-200 rounded-xl bg-amber-50/50">
                                       <div className="flex items-center gap-3">
                                         <FileText className="w-5 h-5 text-amber-500" />
@@ -573,6 +597,16 @@ export default function RoomMilestones() {
                                       <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-red-500" onClick={() => handleRemoveStagedFile(m.id, f.id)}><Trash2 className="w-4 h-4" /></Button>
                                     </div>
                                   ))}
+                                  {newFiles.length > COLLAPSE_THRESHOLD && (
+                                    <button
+                                      onClick={() => setExpandedStaged(prev => ({ ...prev, [m.id]: !prev[m.id] }))}
+                                      className="flex items-center justify-center gap-1 text-xs text-amber-500 hover:text-amber-700 py-1 transition-colors"
+                                    >
+                                      {expandedStaged[m.id]
+                                        ? <><ChevronUp className="w-3 h-3" />收合</>
+                                        : <><ChevronDown className="w-3 h-3" />展開其餘 {newFiles.length - COLLAPSE_THRESHOLD} 個待提交檔案</>}
+                                    </button>
+                                  )}
                                 </div>
                                 <Button className="w-full bg-green-600 hover:bg-green-700 text-white font-bold" onClick={() => handleSubmitDeliverables(m.id)} disabled={submittingId === m.id}>
                                   {submittingId === m.id ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />提交中...</> : <><CheckCircle className="w-4 h-4 mr-2" />正式提交交付物（{newFiles.length} 個檔案）</>}

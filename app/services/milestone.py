@@ -357,9 +357,12 @@ async def submit_delivery(milestone_id: str, user_id: str, data: dict) -> dict:
 
     if _db():
         # Write to deliverables table (EVA schema)
-        existing_dlv = supabase.table("deliverables").select("version") \
-            .eq("milestone_id", milestone_id).execute()
-        next_version = max([d["version"] for d in (existing_dlv.data or [])], default=0) + 1
+        # 版本號以「提交輪次」為單位：同一輪提交的所有檔案共用同一版本號
+        # 舊版（is_latest=False）的最大版本 + 1 = 本輪版本號
+        old_dlv = supabase.table("deliverables").select("version") \
+            .eq("milestone_id", milestone_id).eq("is_latest", False).execute()
+        old_max = max([d["version"] for d in (old_dlv.data or [])], default=0)
+        next_version = old_max + 1
 
         dlv_row = {
             "milestone_id": milestone_id,
@@ -372,8 +375,17 @@ async def submit_delivery(milestone_id: str, user_id: str, data: dict) -> dict:
             "description": data.get("description", ""),
             "attachment_id": data.get("attachment_id"),
         }
-        supabase.table("deliverables").insert(dlv_row).execute()
+        try:
+            dlv_resp = supabase.table("deliverables").insert(dlv_row).execute()
+        except Exception as e:
+            logger.error(f"[Milestone] deliverables insert exception: {e}")
+            raise StateConflictError(f"交付物寫入失敗: {e}")
 
+        if not dlv_resp.data:
+            logger.error(f"[Milestone] deliverables insert returned no data. row={dlv_row}, resp={dlv_resp}")
+            raise StateConflictError("交付物寫入失敗，請重試")
+
+        logger.info(f"[Milestone] deliverable {dlv_resp.data[0]['id']} created for milestone {milestone_id}")
         ms = await _update_status(milestone_id, "submitted", {"submitted_at": _now()})
     else:
         ms["delivery"] = {
@@ -529,6 +541,9 @@ async def request_revision(milestone_id: str, user_id: str, reason: str) -> dict
     if _db():
         extra["revision_count"] = (ms.get("revision_count", 0) or 0) + 1
         extra["checklist"] = checklist
+        # 將此 milestone 所有舊交付物標記為非最新版
+        supabase.table("deliverables").update({"is_latest": False}) \
+            .eq("milestone_id", milestone_id).execute()
 
     # DB enum: "revision_requested"
     ms = await _update_status(milestone_id, "revision_requested", extra)
