@@ -20,7 +20,6 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { RankBadge } from "@/components/leaderboard/RankBadge";
-<<<<<<< HEAD
 import { Clock, CheckCircle, Star, MessageSquare, Eye, UserCheck, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Project, Bid, RankTier } from "@/types/projects";
@@ -38,6 +37,7 @@ export default function RoomCandidates() {
   const [selectedBid, setSelectedBid] = useState<any | null>(null);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [acceptModalOpen, setAcceptModalOpen] = useState(false);
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
   const { updateStatus, isUpdating } = useQuoteMutation(project.id);
   const { getToken } = useClerkAuth();
   const { toast } = useToast();
@@ -70,98 +70,10 @@ export default function RoomCandidates() {
   });
 
   const handleSelectBid = (bid: any) => {
-=======
-import { Clock, CheckCircle, Star, MessageSquare, Eye, UserCheck } from "lucide-react";
-import { cn } from "@/lib/utils";
-import type { Project, Bid, RankTier } from "@/types/projects";
-
-// Mock bids data
-const mockBids: (Bid & { freelancer: NonNullable<Bid["freelancer"]> })[] = [
-  {
-    id: "1",
-    project_id: "1",
-    freelancer_id: "f1",
-    proposed_amount: 85000,
-    proposed_duration_weeks: 6,
-    proposal_summary: "我有 3 年電商後台開發經驗，熟悉 React、Node.js 技術棧。曾為知名電商平台開發後台系統，能確保專案品質與時程。",
-    portfolio_links: ["https://github.com/example"],
-    status: "pending",
-    viewed_at: null,
-    created_at: "2026-01-20T10:00:00Z",
-    updated_at: "2026-01-20T10:00:00Z",
-    freelancer: {
-      display_name: "王小明",
-      avatar_url: undefined,
-      rank_tier: "diamond" as RankTier,
-      on_time_rate: 97,
-      completed_projects: 45,
-    },
-  },
-  {
-    id: "2",
-    project_id: "1",
-    freelancer_id: "f2",
-    proposed_amount: 120000,
-    proposed_duration_weeks: 5,
-    proposal_summary: "我們是專業的全端開發團隊，擁有豐富的電商系統開發經驗。團隊配置完整，能快速交付高品質成果。",
-    portfolio_links: [],
-    status: "pending",
-    viewed_at: "2026-01-21T09:00:00Z",
-    created_at: "2026-01-20T14:00:00Z",
-    updated_at: "2026-01-20T14:00:00Z",
-    freelancer: {
-      display_name: "數位工坊",
-      avatar_url: undefined,
-      rank_tier: "diamond" as RankTier,
-      on_time_rate: 98,
-      completed_projects: 128,
-    },
-  },
-  {
-    id: "3",
-    project_id: "1",
-    freelancer_id: "f3",
-    proposed_amount: 78000,
-    proposed_duration_weeks: 7,
-    proposal_summary: "具備 5 年前端開發經驗，專注於使用者體驗優化。雖然報價較低，但保證品質不打折。",
-    portfolio_links: [],
-    status: "pending",
-    viewed_at: null,
-    created_at: "2026-01-21T08:00:00Z",
-    updated_at: "2026-01-21T08:00:00Z",
-    freelancer: {
-      display_name: "李小華",
-      avatar_url: undefined,
-      rank_tier: "platinum" as RankTier,
-      on_time_rate: 94,
-      completed_projects: 23,
-    },
-  },
-];
-
-export default function RoomCandidates() {
-  const { project } = useOutletContext<{ project: Project }>();
-  const [bids] = useState(mockBids);
-  const [filterType, setFilterType] = useState<"all" | "solo" | "team">("all");
-  const [sortBy, setSortBy] = useState("recommended");
-  const [selectedBid, setSelectedBid] = useState<typeof mockBids[0] | null>(null);
-  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
-
-  // Filter bids
-  const filteredBids = bids.filter((bid) => {
-    if (filterType === "all") return true;
-    // For demo, assume team if completed_projects > 50
-    const isTeam = (bid.freelancer.completed_projects || 0) > 50;
-    return filterType === "team" ? isTeam : !isTeam;
-  });
-
-  const handleSelectBid = (bid: typeof mockBids[0]) => {
->>>>>>> origin/trustcase_dev_v2
     setSelectedBid(bid);
     setConfirmModalOpen(true);
   };
 
-<<<<<<< HEAD
   const handleRejectBid = async (bid: any) => {
     const success = await updateStatus(bid.id, 'rejected');
     if (success) {
@@ -208,10 +120,10 @@ export default function RoomCandidates() {
       }
     }
     // TO DO: show details modal
+    setSelectedBid(bid);
+    setDetailModalOpen(true);
   };
 
-=======
->>>>>>> origin/trustcase_dev_v2
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -251,57 +163,32 @@ export default function RoomCandidates() {
                 {/* Freelancer Info */}
                 <div className="flex items-start gap-3 flex-1">
                   <Avatar className="h-12 w-12">
-<<<<<<< HEAD
                     <AvatarImage src={bid.freelancer?.avatar_url} />
                     <AvatarFallback className="bg-primary-100 text-primary-600">
                       {bid.freelancer?.display_name?.[0] || "?"}
-=======
-                    <AvatarImage src={bid.freelancer.avatar_url} />
-                    <AvatarFallback className="bg-primary-100 text-primary-600">
-                      {bid.freelancer.display_name?.[0]}
->>>>>>> origin/trustcase_dev_v2
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-medium text-gray-900">
-<<<<<<< HEAD
                         {bid.freelancer?.display_name || "未知接案者"}
                       </span>
                       <RankBadge rank={bid.freelancer?.rank_tier || "iron"} />
                       {(bid.freelancer?.completed_projects || 0) > 50 && (
-=======
-                        {bid.freelancer.display_name}
-                      </span>
-                      <RankBadge rank={bid.freelancer.rank_tier || "iron"} />
-                      {(bid.freelancer.completed_projects || 0) > 50 && (
->>>>>>> origin/trustcase_dev_v2
                         <Badge variant="outline" className="text-xs">Team</Badge>
                       )}
                     </div>
                     <p className="text-sm text-gray-600 mt-1 line-clamp-2">
-<<<<<<< HEAD
                       {bid.cover_letter}
-=======
-                      {bid.proposal_summary}
->>>>>>> origin/trustcase_dev_v2
                     </p>
                     <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
                       <span className="flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
-<<<<<<< HEAD
                         準時率 {bid.freelancer?.on_time_rate || 100}%
                       </span>
                       <span className="flex items-center gap-1">
                         <CheckCircle className="w-3.5 h-3.5" />
                         完成專案 {bid.freelancer?.completed_projects || 0}
-=======
-                        準時率 {bid.freelancer.on_time_rate}%
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <CheckCircle className="w-3.5 h-3.5" />
-                        完成專案 {bid.freelancer.completed_projects}
->>>>>>> origin/trustcase_dev_v2
                       </span>
                     </div>
                   </div>
@@ -311,7 +198,6 @@ export default function RoomCandidates() {
                 <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3 lg:w-48">
                   <div className="text-right">
                     <p className="text-lg font-semibold text-primary-600">
-<<<<<<< HEAD
                       NT$ {bid.full_project_amount?.toLocaleString() || 0}
                     </p>
                     <p className="text-sm text-gray-500">
@@ -320,16 +206,6 @@ export default function RoomCandidates() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Button variant="outline" size="sm" onClick={() => handleViewDetails(bid)}>
-=======
-                      NT$ {bid.proposed_amount.toLocaleString()}
-                    </p>
-                    <p className="text-sm text-gray-500">
-                      工期 {bid.proposed_duration_weeks} 週
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm">
->>>>>>> origin/trustcase_dev_v2
                       <Eye className="w-4 h-4 mr-1" />
                       詳情
                     </Button>
@@ -337,7 +213,6 @@ export default function RoomCandidates() {
                       <MessageSquare className="w-4 h-4 mr-1" />
                       訊息
                     </Button>
-<<<<<<< HEAD
 
                     {bid.status !== 'rejected' && bid.status !== 'shortlisted' && bid.status !== 'accepted' && bid.status !== 'withdrawn' && (
                       <Button
@@ -380,12 +255,6 @@ export default function RoomCandidates() {
                     {bid.status === 'withdrawn' && (
                       <Badge variant="secondary" className="bg-gray-100 text-gray-500 hover:bg-gray-100">已撤回</Badge>
                     )}
-=======
-                    <Button size="sm" onClick={() => handleSelectBid(bid)}>
-                      <UserCheck className="w-4 h-4 mr-1" />
-                      選定
-                    </Button>
->>>>>>> origin/trustcase_dev_v2
                   </div>
                 </div>
               </div>
@@ -407,11 +276,7 @@ export default function RoomCandidates() {
                   <th className="text-left py-2 px-3 font-medium text-gray-500"></th>
                   {filteredBids.slice(0, 3).map((bid) => (
                     <th key={bid.id} className="text-center py-2 px-3 font-medium text-gray-900">
-<<<<<<< HEAD
                       {bid.freelancer?.display_name || "未知"}
-=======
-                      {bid.freelancer.display_name}
->>>>>>> origin/trustcase_dev_v2
                     </th>
                   ))}
                 </tr>
@@ -421,11 +286,7 @@ export default function RoomCandidates() {
                   <td className="py-2 px-3 text-gray-500">報價</td>
                   {filteredBids.slice(0, 3).map((bid) => (
                     <td key={bid.id} className="text-center py-2 px-3 font-medium">
-<<<<<<< HEAD
                       ${bid.full_project_amount?.toLocaleString() || 0}
-=======
-                      ${bid.proposed_amount.toLocaleString()}
->>>>>>> origin/trustcase_dev_v2
                     </td>
                   ))}
                 </tr>
@@ -433,11 +294,7 @@ export default function RoomCandidates() {
                   <td className="py-2 px-3 text-gray-500">工期</td>
                   {filteredBids.slice(0, 3).map((bid) => (
                     <td key={bid.id} className="text-center py-2 px-3">
-<<<<<<< HEAD
                       {Math.ceil((bid.full_project_duration_days || 0) / 7)} 週
-=======
-                      {bid.proposed_duration_weeks} 週
->>>>>>> origin/trustcase_dev_v2
                     </td>
                   ))}
                 </tr>
@@ -445,11 +302,7 @@ export default function RoomCandidates() {
                   <td className="py-2 px-3 text-gray-500">牌位</td>
                   {filteredBids.slice(0, 3).map((bid) => (
                     <td key={bid.id} className="text-center py-2 px-3">
-<<<<<<< HEAD
                       <RankBadge rank={bid.freelancer?.rank_tier || "iron"} size="sm" />
-=======
-                      <RankBadge rank={bid.freelancer.rank_tier || "iron"} size="sm" />
->>>>>>> origin/trustcase_dev_v2
                     </td>
                   ))}
                 </tr>
@@ -457,11 +310,7 @@ export default function RoomCandidates() {
                   <td className="py-2 px-3 text-gray-500">準時率</td>
                   {filteredBids.slice(0, 3).map((bid) => (
                     <td key={bid.id} className="text-center py-2 px-3">
-<<<<<<< HEAD
                       {bid.freelancer?.on_time_rate || 100}%
-=======
-                      {bid.freelancer.on_time_rate}%
->>>>>>> origin/trustcase_dev_v2
                     </td>
                   ))}
                 </tr>
@@ -469,11 +318,7 @@ export default function RoomCandidates() {
                   <td className="py-2 px-3 text-gray-500">完成專案</td>
                   {filteredBids.slice(0, 3).map((bid) => (
                     <td key={bid.id} className="text-center py-2 px-3">
-<<<<<<< HEAD
                       {bid.freelancer?.completed_projects || 0}
-=======
-                      {bid.freelancer.completed_projects}
->>>>>>> origin/trustcase_dev_v2
                     </td>
                   ))}
                 </tr>
@@ -494,7 +339,6 @@ export default function RoomCandidates() {
               <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
                 <Avatar className="h-10 w-10">
                   <AvatarFallback className="bg-primary-100 text-primary-600">
-<<<<<<< HEAD
                     {selectedBid.freelancer?.display_name?.[0] || "?"}
                   </AvatarFallback>
                 </Avatar>
@@ -502,15 +346,6 @@ export default function RoomCandidates() {
                   <p className="font-medium">{selectedBid.freelancer?.display_name || "未知"}</p>
                   <p className="text-sm text-gray-500">
                     NT$ {selectedBid.full_project_amount?.toLocaleString()} / {Math.ceil((selectedBid.full_project_duration_days || 0) / 7)} 週
-=======
-                    {selectedBid.freelancer.display_name?.[0]}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <p className="font-medium">{selectedBid.freelancer.display_name}</p>
-                  <p className="text-sm text-gray-500">
-                    NT$ {selectedBid.proposed_amount.toLocaleString()} / {selectedBid.proposed_duration_weeks} 週
->>>>>>> origin/trustcase_dev_v2
                   </p>
                 </div>
               </div>
@@ -520,7 +355,6 @@ export default function RoomCandidates() {
             </div>
           )}
           <DialogFooter>
-<<<<<<< HEAD
             <Button variant="outline" onClick={() => setConfirmModalOpen(false)} disabled={isUpdating}>
               取消
             </Button>
@@ -563,14 +397,58 @@ export default function RoomCandidates() {
             </Button>
             <Button className="bg-green-600 hover:bg-green-700 text-white" onClick={handleConfirmAccept} disabled={isUpdating}>
               {isUpdating ? "處理中..." : "確認接受"}
-=======
-            <Button variant="outline" onClick={() => setConfirmModalOpen(false)}>
-              取消
             </Button>
-            <Button onClick={() => setConfirmModalOpen(false)}>
-              確認選定
->>>>>>> origin/trustcase_dev_v2
-            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bid Detail Modal */}
+      <Dialog open={detailModalOpen} onOpenChange={setDetailModalOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>投標詳情</DialogTitle>
+          </DialogHeader>
+          {selectedBid && (
+            <div className="space-y-4 py-2">
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <p className="text-gray-500">投標者</p>
+                  <p className="font-medium">{selectedBid.freelancer_name || selectedBid.user?.display_name || "匿名"}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">狀態</p>
+                  <p className="font-medium">{selectedBid.status}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">報價金額</p>
+                  <p className="font-medium text-primary-600">NT$ {selectedBid.amount?.toLocaleString() || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">預計工期</p>
+                  <p className="font-medium">{selectedBid.duration_weeks ? `${selectedBid.duration_weeks} 週` : selectedBid.estimated_days ? `${selectedBid.estimated_days} 天` : "-"}</p>
+                </div>
+              </div>
+              {selectedBid.cover_letter && (
+                <div>
+                  <p className="text-gray-500 text-sm mb-1">自我介紹 / 提案說明</p>
+                  <div className="p-3 bg-gray-50 rounded-lg text-sm whitespace-pre-wrap max-h-48 overflow-y-auto">
+                    {selectedBid.cover_letter}
+                  </div>
+                </div>
+              )}
+              {selectedBid.summary && (
+                <div>
+                  <p className="text-gray-500 text-sm mb-1">摘要</p>
+                  <div className="p-3 bg-gray-50 rounded-lg text-sm whitespace-pre-wrap">
+                    {selectedBid.summary}
+                  </div>
+                </div>
+              )}
+              <p className="text-xs text-gray-400">投標時間：{selectedBid.created_at ? new Date(selectedBid.created_at).toLocaleString("zh-TW") : "-"}</p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDetailModalOpen(false)}>關閉</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
