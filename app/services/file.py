@@ -79,11 +79,14 @@ async def _resolve_project_id(attachable_type: str, attachable_id: str) -> str:
 
 def _get_s3_client():
     s = get_settings()
+    from botocore.config import Config
     return boto3.client(
         "s3",
         aws_access_key_id=s.AWS_ACCESS_KEY_ID,
         aws_secret_access_key=s.AWS_SECRET_ACCESS_KEY,
         region_name=s.AWS_REGION,
+        endpoint_url=f"https://s3.{s.AWS_REGION}.amazonaws.com",
+        config=Config(signature_version="s3v4"),
     )
 
 def _has_storage() -> bool:
@@ -221,19 +224,42 @@ async def get_download_url(file_id: str, expires_in: int = 3600) -> dict:
     if not record:
         raise NotFoundError("File")
 
-    if _has_storage() and record.get("storage_path"):
+    storage_path = record.get("storage_path", "")
+
+    # ── 嘗試 S3 presigned URL ─────────────────────────────────
+    if storage_path and boto3:
+        try:
+            s3 = _get_s3_client()
+            from urllib.parse import quote
+            filename = record.get("filename") or record.get("original_filename") or "download"
+            encoded_filename = quote(filename, safe="")
+            content_disposition = f"attachment; filename*=UTF-8''{encoded_filename}"
+            presigned = s3.generate_presigned_url(
+                "get_object",
+                Params={
+                    "Bucket": get_settings().S3_BUCKET_NAME,
+                    "Key": storage_path,
+                    "ResponseContentDisposition": content_disposition,
+                },
+                ExpiresIn=expires_in,
+            )
+            return {"file_id": file_id, "download_url": presigned, "expires_in": expires_in}
+        except Exception as e:
+            logger.warning(f"[File] S3 presigned URL failed: {e}")
+
+    # ── 嘗試 Supabase Storage signed URL ─────────────────────
+    if _has_storage() and storage_path:
         try:
             bucket = get_settings().supabase_storage_bucket
-            signed = supabase.storage.from_(bucket).create_signed_url(
-                record["storage_path"], expires_in)
+            signed = supabase.storage.from_(bucket).create_signed_url(storage_path, expires_in)
             return {"file_id": file_id,
                     "download_url": signed.get("signedURL", ""),
                     "expires_in": expires_in}
         except Exception as e:
-            logger.warning(f"[File] Signed URL failed: {e}")
+            logger.warning(f"[File] Supabase signed URL failed: {e}")
 
     return {"file_id": file_id,
-            "download_url": f"https://storage.trustcase.io/{record.get('storage_path', '')}",
+            "download_url": record.get("file_url", f"https://storage.trustcase.io/{storage_path}"),
             "expires_in": None}
 
 

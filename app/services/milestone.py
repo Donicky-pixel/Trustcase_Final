@@ -370,6 +370,7 @@ async def submit_delivery(milestone_id: str, user_id: str, data: dict) -> dict:
             "filename": data.get("file_name", ""),
             "file_size": data.get("file_size", 0),
             "description": data.get("description", ""),
+            "attachment_id": data.get("attachment_id"),
         }
         supabase.table("deliverables").insert(dlv_row).execute()
 

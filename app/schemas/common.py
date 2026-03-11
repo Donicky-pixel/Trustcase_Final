@@ -147,6 +147,7 @@ class DeliverySubmit(BaseModel):
     file_name: str = Field(min_length=1)
     file_size: int = Field(gt=0)
     content_hash: str = Field(min_length=1)
+    attachment_id: Optional[str] = None
     description: str = ""
 
 

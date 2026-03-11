@@ -40,6 +40,9 @@ export const filesApi = {
 
   getFile: (fileId: string): Promise<UploadedFileResponse> =>
     axiosInstance.get(`/files/${fileId}`).then((res) => res.data),
+
+  getDownloadUrl: (fileId: string): Promise<{ file_id: string; download_url: string; expires_in: number | null }> =>
+    axiosInstance.get(`/files/${fileId}/download`).then((res) => res.data),
 };
 
 export interface SubmitResult {
@@ -63,6 +66,7 @@ export const deliverablesApi = {
       file_name: file.file_name || (file as any).filename,
       file_size: file.file_size,
       content_hash: file.sha256,
+      attachment_id: file.id,
       description,
     }).then((res) => res.data);
   },

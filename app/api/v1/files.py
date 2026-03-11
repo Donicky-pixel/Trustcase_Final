@@ -42,3 +42,9 @@ async def get_file(file_id: str, current_user: dict = Depends(get_current_user))
     if not result:
         raise NotFoundError("File")
     return result
+
+
+@router.get("/files/{file_id}/download")
+async def get_download_url(file_id: str, current_user: dict = Depends(get_current_user)):
+    """產生帶時效的下載 URL（S3 presigned 或 Supabase signed）"""
+    return await file_svc.get_download_url(file_id)

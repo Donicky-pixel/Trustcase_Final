@@ -260,10 +260,19 @@ export default function RoomMilestones() {
     } catch {
       toast({ title: "檔案驗證有誤，下載失敗", variant: "destructive" }); return;
     }
-    const fresh = await deliverablesApi.getById(file.id).catch(() => file);
-    const link = document.createElement("a");
-    link.href = fresh.url; link.download = fresh.filename ?? "download";
-    document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    try {
+      const fresh = await deliverablesApi.getById(file.id).catch(() => file);
+      let downloadUrl = fresh.url;
+      if (fresh.attachment_id) {
+        const result = await filesApi.getDownloadUrl(fresh.attachment_id);
+        if (result.download_url) downloadUrl = result.download_url;
+      }
+      const link = document.createElement("a");
+      link.href = downloadUrl; link.download = fresh.filename ?? "download";
+      document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    } catch {
+      toast({ title: "下載失敗，請重試", variant: "destructive" });
+    }
   };
 
   const handleDownloadAll = (files: DeliverableItem[], title: string) => {
@@ -441,7 +450,7 @@ export default function RoomMilestones() {
                             </button>
                           )}
                           <span className="font-bold text-lg text-gray-800">M{m.order_index}: {m.title}</span>
-                          <Badge variant="secondary" className={m.status === "paid" ? "bg-green-100 text-green-700 border-none" : ""}>
+                          <Badge variant="secondary" className={m.status === "released" ? "bg-green-100 text-green-700 border-none" : ""}>
                             {milestoneStatusLabels[m.status] || m.status}
                           </Badge>
                         </div>
