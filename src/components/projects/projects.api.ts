@@ -33,3 +33,11 @@ export const directPublishProject = async (payload: any) => {
   const response = await api.post('/projects/direct-publish', payload);
   return response.data;
 };
+
+// 取消專案
+export const cancelProjectAPI = async (id: string, token: string | null) => {
+  const response = await api.post(`/projects/${id}/cancel`, {}, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  return response.data;
+};
