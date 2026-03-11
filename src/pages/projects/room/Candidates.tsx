@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -40,6 +40,7 @@ export default function RoomCandidates() {
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const { updateStatus, isUpdating } = useQuoteMutation(project.id);
   const { getToken } = useClerkAuth();
+  const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
@@ -209,7 +210,7 @@ export default function RoomCandidates() {
                       <Eye className="w-4 h-4 mr-1" />
                       詳情
                     </Button>
-                    <Button variant="outline" size="sm">
+                    <Button variant="outline" size="sm" onClick={() => navigate(`/projects/${project.id}/room/messages`)}>
                       <MessageSquare className="w-4 h-4 mr-1" />
                       訊息
                     </Button>
@@ -413,7 +414,7 @@ export default function RoomCandidates() {
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <p className="text-gray-500">投標者</p>
-                  <p className="font-medium">{selectedBid.freelancer_name || selectedBid.user?.display_name || "匿名"}</p>
+                  <p className="font-medium">{selectedBid.freelancer?.display_name || selectedBid.freelancer_name || "匿名"}</p>
                 </div>
                 <div>
                   <p className="text-gray-500">狀態</p>
@@ -421,11 +422,11 @@ export default function RoomCandidates() {
                 </div>
                 <div>
                   <p className="text-gray-500">報價金額</p>
-                  <p className="font-medium text-primary-600">NT$ {selectedBid.amount?.toLocaleString() || "-"}</p>
+                  <p className="font-medium text-primary-600">NT$ {selectedBid.full_project_amount?.toLocaleString() || "-"}</p>
                 </div>
                 <div>
                   <p className="text-gray-500">預計工期</p>
-                  <p className="font-medium">{selectedBid.duration_weeks ? `${selectedBid.duration_weeks} 週` : selectedBid.estimated_days ? `${selectedBid.estimated_days} 天` : "-"}</p>
+                  <p className="font-medium">{selectedBid.full_project_duration_days ? `${Math.ceil(selectedBid.full_project_duration_days / 7)} 週` : "-"}</p>
                 </div>
               </div>
               {selectedBid.cover_letter && (
