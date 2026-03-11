@@ -159,9 +159,9 @@ export default function ProjectDetail() {
     }
   }, [project]);
 
-  // 當專案狀態為 matching 或 published，以案主身分拉取投標清單
+  // 當專案狀態為 matching 或 published，以案主身分拉取投標清單（只有 isOwner 才呼叫）
   useEffect(() => {
-    if (!project?.id) return;
+    if (!project?.id || !isOwner) return;
     const showBids = project.status === "matching" || project.status === "published" || project.status === "negotiating";
     if (!showBids) return;
 
@@ -172,7 +172,7 @@ export default function ProjectDetail() {
         .catch((err) => console.error("取得投標清單失敗", err))
         .finally(() => setQuotesLoading(false))
     );
-  }, [project?.id, project?.status, getToken]);
+  }, [project?.id, project?.status, isOwner, getToken]);
 
   // 檢查接案者是否已對此專案投標
   useEffect(() => {
