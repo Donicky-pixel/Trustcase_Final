@@ -1,8 +1,5 @@
 import * as React from "react";
-<<<<<<< HEAD
 import apiClient from "@/lib/api-client";
-=======
->>>>>>> origin/trustcase_dev_v2
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -31,10 +28,6 @@ import {
 import type { UserSkill, ExperienceLevel } from "@/types/profile";
 import { experienceLevelLabels } from "@/types/profile";
 
-<<<<<<< HEAD
-=======
-const BACKEND_URL = "/api/v1";
->>>>>>> origin/trustcase_dev_v2
 
 interface SkillOption {
   id: number;
@@ -236,7 +229,6 @@ export function SkillsTab({
   React.useEffect(() => {
     const fetchSkillOptions = async () => {
       try {
-<<<<<<< HEAD
         const [langData, fwData, domData] = await Promise.all([
           apiClient<SkillOption[]>("/skills?category=language"),
           apiClient<SkillOption[]>("/skills?category=framework"),
@@ -245,26 +237,6 @@ export function SkillsTab({
         setLanguageOptions(langData.map((s) => s.name.trim()));
         setFrameworkOptions(fwData.map((s) => s.name.trim()));
         setDomainOptions(domData.map((s) => s.name.trim()));
-=======
-        const [langRes, fwRes, domRes] = await Promise.all([
-          fetch(`${BACKEND_URL}/skills?category=language`),
-          fetch(`${BACKEND_URL}/skills?category=framework`),
-          fetch(`${BACKEND_URL}/skills?category=domain`),
-        ]);
-
-        if (langRes.ok) {
-          const data: SkillOption[] = await langRes.json();
-          setLanguageOptions(data.map((s) => s.name.trim()));
-        }
-        if (fwRes.ok) {
-          const data: SkillOption[] = await fwRes.json();
-          setFrameworkOptions(data.map((s) => s.name.trim()));
-        }
-        if (domRes.ok) {
-          const data: SkillOption[] = await domRes.json();
-          setDomainOptions(data.map((s) => s.name.trim()));
-        }
->>>>>>> origin/trustcase_dev_v2
       } catch (err) {
         console.error("抓取技能清單失敗:", err);
       }

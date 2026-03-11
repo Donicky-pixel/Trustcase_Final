@@ -19,20 +19,13 @@ export function UserMenu() {
 
     const displayName = profile?.display_name || user.fullName || user.primaryEmailAddress?.emailAddress?.split("@")[0] || "U";
     const initial = displayName.charAt(0).toUpperCase();
-<<<<<<< HEAD
     const avatarUrl = profile?.avatar_url || user?.imageUrl || undefined;
-=======
->>>>>>> origin/trustcase_dev_v2
 
     return (
         <DropdownMenu>
             <DropdownMenuTrigger className="focus:outline-none">
                 <Avatar className="w-9 h-9 border border-gray-200 hover:ring-2 hover:ring-primary-500 hover:ring-offset-2 transition-all">
-<<<<<<< HEAD
                     <AvatarImage src={avatarUrl} className="object-cover" />
-=======
-                    <AvatarImage src={profile?.avatar_url || undefined} className="object-cover" />
->>>>>>> origin/trustcase_dev_v2
                     <AvatarFallback className="bg-primary-100 text-primary-600 font-semibold">
                         {initial}
                     </AvatarFallback>

@@ -83,11 +83,7 @@ export default function ProfileKyc() {
         .from("kyc_verifications")
         .select("*")
         .eq("user_id", profile.id)
-<<<<<<< HEAD
         .maybeSingle();
-=======
-        .single();
->>>>>>> origin/trustcase_dev_v2
 
       if (data) {
         setKyc(data as unknown as KycVerification);

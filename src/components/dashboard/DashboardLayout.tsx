@@ -25,10 +25,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
   // 🛠️ 修正邏輯：優先使用資料庫中的 display_name
   const nameToShow = profile?.display_name || user?.fullName || user?.emailAddresses?.[0]?.emailAddress?.split("@")[0] || "載入中...";
-<<<<<<< HEAD
   const avatarUrl = profile?.avatar_url || user?.imageUrl || undefined;
-=======
->>>>>>> origin/trustcase_dev_v2
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -39,11 +36,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           onSignOut={signOut}
           displayName={nameToShow}
           userRole={profile?.role}
-<<<<<<< HEAD
           avatarUrl={avatarUrl}
-=======
-          avatarUrl={profile?.avatar_url}
->>>>>>> origin/trustcase_dev_v2
         />
       </div>
 

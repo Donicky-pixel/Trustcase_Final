@@ -10,7 +10,6 @@ export const apiClient = async <T = any>(
 ): Promise<T> => {
     const { data, headers: customHeaders, ...customConfig } = options;
 
-<<<<<<< HEAD
     // 從 Clerk 取得 JWT token（與 axios.ts 攔截器相同做法）
     let token: string | null | undefined;
     try {
@@ -19,16 +18,11 @@ export const apiClient = async <T = any>(
         // Clerk 尚未初始化，繼續不帶 token
     }
 
-=======
->>>>>>> origin/trustcase_dev_v2
     const config: RequestInit = {
         ...customConfig,
         headers: {
             "Content-Type": "application/json",
-<<<<<<< HEAD
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
-=======
->>>>>>> origin/trustcase_dev_v2
             ...customHeaders,
         },
     };

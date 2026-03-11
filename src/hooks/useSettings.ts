@@ -38,11 +38,7 @@ export function useSettings(userId: string | undefined) {
 
         try {
             // 1. Fetch Notification Settings
-<<<<<<< HEAD
             const notifData = await settingsApi.getNotificationSettings().catch(() => null);
-=======
-            const notifData = await settingsApi.getNotificationSettings(userId).catch(() => null);
->>>>>>> origin/trustcase_dev_v2
             if (notifData && Object.keys(notifData).length > 0) {
                 setEmailNewMessage(notifData.email_new_message ?? true);
                 setEmailNewBid(notifData.email_new_bid ?? true);
@@ -53,11 +49,7 @@ export function useSettings(userId: string | undefined) {
             }
 
             // 2. Fetch Privacy Settings
-<<<<<<< HEAD
             const privacyData = await settingsApi.getPrivacySettings().catch(() => null);
-=======
-            const privacyData = await settingsApi.getPrivacySettings(userId).catch(() => null);
->>>>>>> origin/trustcase_dev_v2
             if (privacyData && Object.keys(privacyData).length > 0) {
                 setProfileVisibility((privacyData.profile_visibility as ProfileVisibility) || "public");
                 setContactVisibility((privacyData.contact_visibility as ContactVisibility) || "clients_only");
@@ -78,11 +70,7 @@ export function useSettings(userId: string | undefined) {
         if (!userId) return;
         setIsSaving(true);
         try {
-<<<<<<< HEAD
             await settingsApi.updateNotificationSettings({
-=======
-            await settingsApi.updateNotificationSettings(userId, {
->>>>>>> origin/trustcase_dev_v2
                 email_new_message: emailNewMessage,
                 email_new_bid: emailNewBid,
                 email_payment: emailPayment,
@@ -103,11 +91,7 @@ export function useSettings(userId: string | undefined) {
         if (!userId) return;
         setIsSaving(true);
         try {
-<<<<<<< HEAD
             await settingsApi.updatePrivacySettings({
-=======
-            await settingsApi.updatePrivacySettings(userId, {
->>>>>>> origin/trustcase_dev_v2
                 profile_visibility: profileVisibility,
                 contact_visibility: contactVisibility,
                 allow_search_indexing: allowSearchIndexing,

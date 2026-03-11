@@ -3,10 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-<<<<<<< HEAD
 import apiClient from "@/lib/api-client";
-=======
->>>>>>> origin/trustcase_dev_v2
 import {
   Select,
   SelectContent,
@@ -18,10 +15,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Upload, Loader2 } from "lucide-react";
 import type { ExtendedProfile, FreelancerRole } from "@/types/profile";
 
-<<<<<<< HEAD
-=======
-const BACKEND_URL = "/api/v1";
->>>>>>> origin/trustcase_dev_v2
 
 interface RoleOption {
   id: number;
@@ -59,16 +52,8 @@ export function BasicInfoTab({ profile, freelancerRole, isFreelancer, onSave, is
   useEffect(() => {
     const fetchRoleOptions = async () => {
       try {
-<<<<<<< HEAD
         const data = await apiClient<RoleOption[]>("/skills?category=professional_role");
         setRoleOptions(data.map((s) => ({ id: s.id, name: s.name.trim() })));
-=======
-        const res = await fetch(`${BACKEND_URL}/skills?category=professional_role`);
-        if (res.ok) {
-          const data: RoleOption[] = await res.json();
-          setRoleOptions(data.map((s) => ({ id: s.id, name: s.name.trim() })));
-        }
->>>>>>> origin/trustcase_dev_v2
       } catch (err) {
         console.error("抓取專業角色失敗:", err);
       }
@@ -104,15 +89,10 @@ export function BasicInfoTab({ profile, freelancerRole, isFreelancer, onSave, is
       const formData = new FormData();
       formData.append("file", file);
 
-<<<<<<< HEAD
       const token = await window.Clerk?.session?.getToken();
       const res = await fetch(`${BACKEND_URL}/upload/avatar`, {
         method: "POST",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
-=======
-      const res = await fetch(`${BACKEND_URL}/upload/avatar/${profile.id}`, {
-        method: "POST",
->>>>>>> origin/trustcase_dev_v2
         body: formData,
       });
 

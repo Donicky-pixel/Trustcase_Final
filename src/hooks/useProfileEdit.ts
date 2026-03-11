@@ -72,11 +72,7 @@ export function useProfileEdit(userId: string | undefined, role: string | undefi
             }
 
             if (role === "freelancer") {
-<<<<<<< HEAD
                 const settingsRes = await settingsApi.getServiceSettings().catch(() => null);
-=======
-                const settingsRes = await settingsApi.getServiceSettings(userId).catch(() => null);
->>>>>>> origin/trustcase_dev_v2
                 if (settingsRes) {
                     setServiceSettings(settingsRes);
                 }
@@ -153,7 +149,6 @@ export function useProfileEdit(userId: string | undefined, role: string | undefi
             setSkills((prev) =>
                 prev.map((s) =>
                     s.id === tempId
-<<<<<<< HEAD
                         ? {
                             ...s,
                             id: newSkill.id,
@@ -161,9 +156,6 @@ export function useProfileEdit(userId: string | undefined, role: string | undefi
                             category: newSkill.skills?.category || s.category,
                             skill_name: newSkill.skills?.name || s.skill_name,
                           }
-=======
-                        ? { ...s, id: newSkill.id, skill_id: newSkill.skill_id }
->>>>>>> origin/trustcase_dev_v2
                         : s
                 )
             );
@@ -187,11 +179,7 @@ export function useProfileEdit(userId: string | undefined, role: string | undefi
         if (!userId) return;
         setIsSaving(true);
         try {
-<<<<<<< HEAD
             await settingsApi.updateServiceSettings({ experience_level: level });
-=======
-            await settingsApi.updateServiceSettings(userId, { experience_level: level });
->>>>>>> origin/trustcase_dev_v2
             toast.success("經驗年資已更新");
             await fetchProfileData();
         } catch (error) {
@@ -248,11 +236,7 @@ export function useProfileEdit(userId: string | undefined, role: string | undefi
         if (!userId) return;
         setIsSaving(true);
         try {
-<<<<<<< HEAD
             await settingsApi.updateServiceSettings(data);
-=======
-            await settingsApi.updateServiceSettings(userId, data);
->>>>>>> origin/trustcase_dev_v2
             toast.success("服務資訊已更新");
             await fetchProfileData();
         } catch (error) {
