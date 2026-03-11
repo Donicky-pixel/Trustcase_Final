@@ -289,6 +289,23 @@ class ProjectService:
         )
         return updated
 
+
+    async def cancel_project(self, project_id: str, user_id: str) -> Dict:
+        """申請取消專案（案主或接案者皆可發起）"""
+        existing = await self.get_project(project_id)
+
+        # 只有 client 或 freelancer 可以申請取消
+        if existing.get("client_id") != user_id and existing.get("freelancer_id") != user_id:
+            from core.errors import ForbiddenError
+            raise ForbiddenError("Only project members can request cancellation")
+
+        # 已是終止狀態則不允許重複操作
+        if existing.get("status") in ("cancelled", "completed"):
+            from core.errors import StateConflictError
+            raise StateConflictError(f"Project is already {existing.get('status')}")
+
+        return await self.update_status(project_id, ProjectStatus.CANCELLED, user_id)
+
     async def shortlist_quote(self, project_id: str, quote_id: str, user_id: str = "system") -> Dict:
         """將報價設為 shortlisted，並將專案狀態自動改為 negotiating"""
         # 1. 更新 quotes 資料表狀態
