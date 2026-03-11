@@ -107,6 +107,31 @@ export default function ProjectRoom() {
         </div>
       </div>
 
+      {/* 草稿狀態提示 */}
+      {project.status === "draft" && (
+        <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-between">
+          <div>
+            <p className="font-medium text-amber-800">此案件尚未發布</p>
+            <p className="text-sm text-amber-600 mt-1">請完善案件資訊後發布，讓接案者看到您的需求。</p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" asChild>
+              <Link to={`/projects/create?edit=${id}`}>編輯案件</Link>
+            </Button>
+            <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={async () => {
+              try {
+                await api.post(`/projects/${id}/publish`);
+                window.location.reload();
+              } catch (err: any) {
+                alert(err.response?.data?.detail || "發布失敗");
+              }
+            }}>
+              發布案件
+            </Button>
+          </div>
+        </div>
+      )}
+
       <Tabs value={activeTab} className="mb-6">
         <TabsList className="bg-transparent border-b w-full justify-start rounded-none h-auto flex-wrap gap-1">
           {ROOM_TABS.map((tab) => {
