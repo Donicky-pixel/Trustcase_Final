@@ -514,7 +514,7 @@ export default function RoomMilestones() {
                                     <Download className="w-3 h-3" /> 全部下載 ({allDeliverables.length})
                                   </Button>
                                 )}
-                                {isFreelancer && !isProjectClosed && (
+                                {isFreelancer && !isProjectClosed && (m.status === "funded" || m.status === "revision_requested") && (
                                   <>
                                     <input type="file" className="hidden" ref={(el) => { fileInputRefs.current[m.id] = el; }}
                                       onChange={(e) => { const file = e.target.files?.[0]; if (file) handleUpload(m.id, file); e.target.value = ""; }} />
@@ -565,7 +565,7 @@ export default function RoomMilestones() {
                                     </div>
                                   ))}
                                 </div>
-                                <Button className="w-full bg-green-600 hover:bg-green-700 text-white font-bold" onClick={() => handleSubmitDeliverables(m.id)} disabled={submittingId === m.id}>
+                                <Button className="w-full bg-green-600 hover:bg-green-700 text-white font-bold" onClick={() => handleSubmitDeliverables(m.id)} disabled={submittingId === m.id || !["funded", "revision_requested"].includes(m.status)}>
                                   {submittingId === m.id ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />提交中...</> : <><CheckCircle className="w-4 h-4 mr-2" />正式提交交付物（{newFiles.length} 個檔案）</>}
                                 </Button>
                               </div>
