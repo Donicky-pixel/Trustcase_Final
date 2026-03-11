@@ -131,6 +131,7 @@ export default function ProjectDetail() {
   // 我的投標狀態（接案者用）
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [currentQuoteId, setCurrentQuoteId] = useState<string | null>(null);
+  const [myQuoteStatus, setMyQuoteStatus] = useState<string | null>(null);
 
   // 投標表單
   const [bidAmount, setBidAmount] = useState("");
@@ -180,9 +181,12 @@ export default function ProjectDetail() {
     getToken().then((token) =>
       getMyQuoteAPI(project.id, token)
         .then((quote) => {
-          if (quote && quote.status !== "rejected" && quote.status !== "withdrawn") {
-            setHasSubmitted(true);
-            setCurrentQuoteId(quote.id);
+          if (quote) {
+            setMyQuoteStatus(quote.status);
+            if (quote.status !== "rejected" && quote.status !== "withdrawn") {
+              setHasSubmitted(true);
+              setCurrentQuoteId(quote.id);
+            }
           }
         })
         .catch(() => {/* 查無報價屬正常情況，靜默處理 */ })
@@ -485,9 +489,19 @@ export default function ProjectDetail() {
 
           {/* CTA */}
           <div className="space-y-3">
+            {myQuoteStatus === "rejected" && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700 flex items-center gap-2">
+                <span className="text-red-500">✕</span>
+                <span>您的投標已被案主拒絕，可重新投標或另尋其他案件。</span>
+              </div>
+            )}
             {isOwner ? (
               <Button className="w-full" size="lg" asChild>
                 <Link to={`/projects/${project.id}/room`}>管理此案件</Link>
+              </Button>
+            ) : myQuoteStatus === "rejected" ? (
+              <Button className="w-full" size="lg" onClick={() => setShowBidModal(true)}>
+                重新投標
               </Button>
             ) : !hasSubmitted ? (
               <Button className="w-full" size="lg" onClick={() => setShowBidModal(true)}>
