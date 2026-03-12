@@ -9,10 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Sparkles, ArrowLeft, CheckCircle, Plus, Trash2, Loader2,
+  Sparkles, ArrowLeft, CheckCircle, Plus, Trash2, Loader2, X, CheckSquare,
 } from "lucide-react";
 
-import { useSpecGenerate } from "@/hooks/useSpecs";
+import { useSpecGenerate, useIntake } from "@/hooks/useSpecs";
 import { postProject } from "@/hooks/useProjects";
 import api from "@/lib/axios";
 
@@ -20,6 +20,7 @@ type MilestoneDraft = {
   title: string;
   percentage: number;
   estimated_days: number;
+  deliverables: string[];
 };
 
 type ProjectDraft = {
@@ -43,6 +44,7 @@ export default function CreateAI() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { generate: generateSpec, loading: specLoading } = useSpecGenerate();
+  const { analyze: analyzeIntake, loading: intakeLoading } = useIntake();
   const { directPublish, loading: publishLoading } = postProject();
 
   const [skillSuggestions, setSkillSuggestions] = useState<string[]>([]);
@@ -85,7 +87,13 @@ export default function CreateAI() {
     return true;
   }, [draft, totalMilestonePercentage]);
 
+  const aiLoading = intakeLoading || specLoading;
+
   // ── 呼叫後端 AI 生成規格 ──────────────────────────────────
+  // 正確流程：
+  //   Step 1: POST /ai/intake → AI 補齊完整專案規格（project_name, description, budget, milestones）
+  //   Step 2: POST /ai/generate-spec → 用 intake 的 description 生成 User Stories
+  //   Step 3: 合併兩者結果填入表單
   const generate = async () => {
     if (!goal.trim()) {
       toast({ title: "請先填寫專案目標", variant: "destructive" });
@@ -93,29 +101,67 @@ export default function CreateAI() {
     }
 
     try {
-      const description = `【專案目標】\n${goal}\n\n【需求範圍】\n${scope}`;
-      const data = await generateSpec({
-        description,
-        tech_stack: ["React", "Node.js", "PostgreSQL"],
+      const userInput = scope.trim()
+        ? `${goal.trim()}。${scope.trim()}`
+        : goal.trim();
+
+      // Step 1: 呼叫 intake — AI 補齊完整專案規格
+      const intake = await analyzeIntake(userInput);
+
+      // Step 2: 呼叫 spec generate — 用 intake 展開的 description 生成 User Stories
+      const specData = await generateSpec({
+        description: intake.description,
+        budget_range: intake.budget_range,
+        tech_stack: intake.required_skills?.slice(0, 5),
+        intake_result: intake,
       });
 
-      const specJson = data.spec_json || {};
+      const specJson = specData.spec_json || {};
       const stories = specJson.user_stories || [];
-      const totalHours = specJson.total_estimated_hours || 80;
-      const budgetRange = specJson.suggested_budget_range || {};
 
-      // 從 AI 結果建立里程碑
-      const milestones: MilestoneDraft[] = stories.length > 0
-        ? stories.map((s: any, i: number) => ({
-            title: s.title || `階段 ${i + 1}`,
-            percentage: Math.round((s.estimated_hours / totalHours) * 100),
-            estimated_days: Math.ceil(s.estimated_hours / 8) * 2,
+      // Step 3a: 從 spec user_stories 組裝【交付標準】文字，附加到 description
+      let acceptanceCriteriaText = "";
+      if (stories.length > 0) {
+        const lines = stories.map((s: any) => {
+          const id = s.id || "US-???";
+          const title = s.title || "未命名";
+          const acList = (s.acceptance_criteria || [])
+            .map((ac: string) => {
+              // 取 Scenario 第一行作為摘要
+              const scenarioMatch = ac.match(/Scenario:\s*(.+?)(?:\n|\\n|$)/);
+              const label = scenarioMatch ? scenarioMatch[1].trim() : ac.slice(0, 40);
+              return `  ✓ ${label}`;
+            })
+            .join("\n");
+          return `- ${id} ${title}：\n${acList}`;
+        });
+        acceptanceCriteriaText = `\n\n【交付標準】\n${lines.join("\n")}`;
+      }
+
+      // Step 3b: 用 intake 的 suggested_milestones 建立里程碑（優先使用 intake）
+      const intakeMilestones = intake.suggested_milestones || [];
+      const milestones: MilestoneDraft[] = intakeMilestones.length > 0
+        ? intakeMilestones.map((m: any) => ({
+            title: m.title || "未命名階段",
+            percentage: m.percentage || 0,
+            estimated_days: Math.ceil((m.percentage / 100) * 60),
+            deliverables: Array.isArray(m.deliverables) ? m.deliverables : [],
           }))
-        : [
-            { title: "M1：需求確認", percentage: 15, estimated_days: 5 },
-            { title: "M2：開發", percentage: 65, estimated_days: 14 },
-            { title: "M3：測試上線", percentage: 20, estimated_days: 7 },
-          ];
+        : stories.length > 0
+          ? stories.map((s: any, i: number) => {
+              const totalHours = specJson.total_estimated_hours || 80;
+              return {
+                title: s.title || `階段 ${i + 1}`,
+                percentage: Math.round((s.estimated_hours / totalHours) * 100),
+                estimated_days: Math.ceil(s.estimated_hours / 8) * 2,
+                deliverables: [] as string[],
+              };
+            })
+          : [
+              { title: "M1：需求確認", percentage: 15, estimated_days: 5, deliverables: ["需求文件", "UI 原型"] },
+              { title: "M2：開發", percentage: 65, estimated_days: 14, deliverables: ["核心功能", "API 文件"] },
+              { title: "M3：測試上線", percentage: 20, estimated_days: 7, deliverables: ["測試報告", "部署上線"] },
+            ];
 
       // 修正百分比總和為 100
       const total = milestones.reduce((s: number, m: MilestoneDraft) => s + m.percentage, 0);
@@ -126,16 +172,33 @@ export default function CreateAI() {
       const dt = new Date();
       dt.setDate(dt.getDate() + 30);
 
+      // 技能：優先用 intake.required_skills，fallback 到 spec.tech_recommendations
+      const skills = intake.required_skills?.slice(0, 8)
+        || (specJson.tech_recommendations || [])
+            .slice(0, 5)
+            .map((t: any) => typeof t === "string" ? t : t.technology)
+            .filter(Boolean)
+        || ["React", "Node.js", "PostgreSQL"];
+
+      // 把 intake 技能合併進 skillSuggestions，確保 Badge 會出現並高亮
+      setSkillSuggestions((prev) => {
+        const merged = [...prev];
+        for (const s of skills) {
+          if (!merged.includes(s)) merged.push(s);
+        }
+        return merged;
+      });
+
       setDraft({
-        title: goal.length <= 18 ? goal : goal.slice(0, 18) + "…",
-        description: `${description}\n\n【交付期待】\n1) 可部署運行的系統\n2) README/部署說明\n3) 基本測試與驗收流程`,
-        budget_min: budgetRange.min ? Math.round(budgetRange.min * 31) : 45000,
-        budget_max: budgetRange.max ? Math.round(budgetRange.max * 31) : 70000,
+        title: intake.project_name || (goal.length <= 18 ? goal : goal.slice(0, 18) + "…"),
+        description: intake.description + acceptanceCriteriaText,
+        budget_min: intake.budget_range?.min ?? 45000,
+        budget_max: intake.budget_range?.max ?? 70000,
         is_open_bidding: false,
         deadline: dt.toISOString().slice(0, 10),
-        skills: specJson.tech_recommendations?.slice(0, 5) || ["React", "Node.js", "PostgreSQL"],
+        skills,
         milestones,
-        spec_id: data.id,
+        spec_id: specData.spec_id || specData.id,
       });
 
       setStage("review");
@@ -181,11 +244,12 @@ export default function CreateAI() {
         estimated_end_date: draft.deadline,
         project_type: "web_development",
         skills: draft.skills,
-        milestones: draft.milestones.map((m, idx) => ({
+        milestones: draft.milestones.map((m) => ({
           title: m.title,
           percentage: m.percentage,
           amount: Math.round(budgetMax * (m.percentage / 100)),
           estimated_days: m.estimated_days,
+          deliverables: (m.deliverables || []).filter((d) => d.trim()),
         })),
       });
       toast({ title: "案件發布成功！" });
@@ -221,9 +285,9 @@ export default function CreateAI() {
               <Input value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="例如：開發一個電商後台系統" />
               <Label>需求範圍 *</Label>
               <Textarea value={scope} onChange={(e) => setScope(e.target.value)} rows={8} placeholder="描述具體功能需求..." />
-              <Button onClick={generate} className="w-full" disabled={specLoading}>
-                {specLoading ? (
-                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" />AI 生成中...</>
+              <Button onClick={generate} className="w-full" disabled={aiLoading}>
+                {aiLoading ? (
+                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{intakeLoading ? "AI 分析需求中..." : "AI 生成規格書中..."}</>
                 ) : (
                   "生成草稿"
                 )}
@@ -232,10 +296,10 @@ export default function CreateAI() {
           </Card>
           <Card>
             <CardContent className="flex items-center justify-center h-64 text-gray-400">
-              {specLoading ? (
+              {aiLoading ? (
                 <div className="text-center space-y-3">
                   <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary-600" />
-                  <p>AI 正在分析需求並生成規格書...</p>
+                  <p>{intakeLoading ? "AI 正在分析並補齊專案規格..." : "AI 正在生成 User Stories 規格書..."}</p>
                 </div>
               ) : (
                 "尚未生成草稿"
@@ -311,7 +375,7 @@ export default function CreateAI() {
                 <div className="space-y-4 pt-2">
                   <div className="flex items-center justify-between">
                     <Label className="font-bold text-gray-700">里程碑規劃 *</Label>
-                    <Button variant="outline" size="sm" onClick={() => updateDraft("milestones", [...draft.milestones, { title: "新階段", percentage: 0, estimated_days: 7 }])}><Plus className="w-4 h-4 mr-1" />新增</Button>
+                    <Button variant="outline" size="sm" onClick={() => updateDraft("milestones", [...draft.milestones, { title: "新階段", percentage: 0, estimated_days: 7, deliverables: [] }])}><Plus className="w-4 h-4 mr-1" />新增</Button>
                   </div>
                   {draft.milestones.map((m, idx) => (
                     <div key={idx} className="p-4 rounded-lg bg-gray-50 space-y-3 border border-gray-100">
@@ -322,6 +386,41 @@ export default function CreateAI() {
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1"><Label className="text-[11px] text-gray-400">比例 (%)</Label><Input type="number" value={m.percentage} onChange={(e) => updateMilestone(idx, { percentage: clampInt(Number(e.target.value), 0, 100) })} className="bg-white" /></div>
                         <div className="space-y-1"><Label className="text-[11px] text-gray-400">預計天數</Label><Input type="number" value={m.estimated_days} onChange={(e) => updateMilestone(idx, { estimated_days: clampInt(Number(e.target.value), 1, 365) })} className="bg-white" /></div>
+                      </div>
+                      {/* 交付標準 */}
+                      <div className="space-y-2 pt-1">
+                        <div className="flex items-center justify-between">
+                          <Label className="text-[11px] text-gray-400 flex items-center gap-1"><CheckSquare className="w-3 h-3" />交付標準</Label>
+                          <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px]" onClick={() => {
+                            const next = [...draft.milestones];
+                            next[idx] = { ...next[idx], deliverables: [...(next[idx].deliverables || []), ""] };
+                            updateDraft("milestones", next);
+                          }}><Plus className="w-3 h-3 mr-0.5" />新增</Button>
+                        </div>
+                        {(m.deliverables || []).map((d, dIdx) => (
+                          <div key={dIdx} className="flex items-center gap-1.5">
+                            <CheckSquare className="w-3.5 h-3.5 text-green-500 shrink-0" />
+                            <Input
+                              value={d}
+                              placeholder="輸入交付項目..."
+                              className="bg-white h-7 text-sm"
+                              onChange={(e) => {
+                                const next = [...draft.milestones];
+                                const dels = [...(next[idx].deliverables || [])];
+                                dels[dIdx] = e.target.value;
+                                next[idx] = { ...next[idx], deliverables: dels };
+                                updateDraft("milestones", next);
+                              }}
+                            />
+                            <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => {
+                              const next = [...draft.milestones];
+                              const dels = [...(next[idx].deliverables || [])];
+                              dels.splice(dIdx, 1);
+                              next[idx] = { ...next[idx], deliverables: dels };
+                              updateDraft("milestones", next);
+                            }}><X className="w-3 h-3 text-gray-400 hover:text-red-500" /></Button>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   ))}
@@ -374,12 +473,24 @@ export default function CreateAI() {
                   <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">里程碑</Label>
                   <div className="space-y-3 bg-white/50 p-4 rounded-xl border">
                     {draft.milestones.map((m, i) => (
-                      <div key={i} className="flex justify-between items-center border-b last:border-0 pb-3 last:pb-0">
-                        <span className="font-bold text-gray-700 text-sm">{m.title}</span>
-                        <div className="text-right">
-                          <span className="text-blue-600 font-bold text-sm">{m.percentage}%</span>
-                          <span className="text-gray-400 text-[11px] ml-2">{m.estimated_days}天</span>
+                      <div key={i} className="border-b last:border-0 pb-3 last:pb-0 space-y-1">
+                        <div className="flex justify-between items-center">
+                          <span className="font-bold text-gray-700 text-sm">{m.title}</span>
+                          <div className="text-right">
+                            <span className="text-blue-600 font-bold text-sm">{m.percentage}%</span>
+                            <span className="text-gray-400 text-[11px] ml-2">{m.estimated_days}天</span>
+                          </div>
                         </div>
+                        {m.deliverables?.filter(d => d.trim()).length > 0 && (
+                          <div className="pl-2 space-y-0.5">
+                            {m.deliverables.filter(d => d.trim()).map((d, di) => (
+                              <div key={di} className="flex items-center gap-1 text-[11px] text-gray-500">
+                                <CheckSquare className="w-3 h-3 text-green-400" />
+                                <span>{d}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

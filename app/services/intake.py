@@ -654,8 +654,11 @@ async def analyze(user_id: str, data: dict) -> dict:
 
     _store[intake_id] = final
 
+    # intake_id 是自訂格式 (intk_xxx) 非 UUID，產生臨時 UUID 供 audit DB 使用
+    audit_entity_id = str(uuid.uuid4())
+
     await audit.log_action(
-        intake_id, user_id, "intake.analyze",
+        audit_entity_id, user_id, "intake.analyze",
         {
             "intake_id": intake_id,
             "input_length": len(raw_input),

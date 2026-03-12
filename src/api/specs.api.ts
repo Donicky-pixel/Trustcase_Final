@@ -10,6 +10,7 @@ export const generateSpec = async (payload: {
   project_id?: string;
   budget_range?: { min: number; max: number };
   tech_stack?: string[];
+  intake_result?: Record<string, unknown>;
 }) => {
   const res = await api.post('/ai/generate-spec', payload);
   return res.data;

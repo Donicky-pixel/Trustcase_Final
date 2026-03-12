@@ -169,6 +169,7 @@ class SpecGenerate(BaseModel):
     project_id: Optional[str] = "standalone"
     budget_range: Optional[dict] = None
     tech_stack: Optional[list[str]] = None
+    intake_result: Optional[dict] = None
 
 
 class SpecChat(BaseModel):

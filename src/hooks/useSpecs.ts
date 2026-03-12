@@ -19,6 +19,7 @@ export function useSpecGenerate() {
     project_id?: string;
     budget_range?: { min: number; max: number };
     tech_stack?: string[];
+    intake_result?: Record<string, unknown>;
   }) => {
     setLoading(true);
     setError(null);

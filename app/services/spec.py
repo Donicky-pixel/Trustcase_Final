@@ -450,7 +450,10 @@ async def generate(project_id: str, user_id: str, data: dict) -> dict:
 
     _specs[spec["id"]] = spec
 
-    await audit.log_action(project_id, user_id, "spec_generated", {
+    # 如果 project_id 不是合法 UUID，產生一個臨時 UUID 供 audit 使用
+    audit_entity_id = project_id if _is_valid_uuid(project_id) else str(uuid.uuid4())
+
+    await audit.log_action(audit_entity_id, user_id, "spec_generated", {
         "spec_id": spec["id"],
         "content_hash": content_hash,
         "total_estimated_hours": spec_json.get("total_estimated_hours", 0),
@@ -691,7 +694,10 @@ async def confirm(spec_id: str, user_id: str) -> dict:
     spec["status"] = "confirmed"
     spec["confirmed_at"] = _now()
 
-    await audit.log_action(spec["project_id"], user_id, "spec_confirmed", {
+    # 如果 project_id 不是合法 UUID，產生一個臨時 UUID 供 audit 使用
+    confirm_entity_id = spec["project_id"] if _is_valid_uuid(spec["project_id"]) else str(uuid.uuid4())
+
+    await audit.log_action(confirm_entity_id, user_id, "spec_confirmed", {
         "spec_id": spec["id"],
         "content_hash": spec.get("content_hash", ""),
     })
