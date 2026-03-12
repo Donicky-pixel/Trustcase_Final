@@ -30,9 +30,7 @@ class QuoteService:
         if existing_quote and existing_quote.get("status") not in [QuoteStatus.REJECTED.value, QuoteStatus.WITHDRAWN.value]:
             raise HTTPException(status_code=400, detail="You have already submitted an active quote for this project.")
 
-        # 計算天數
-        duration_weeks = data_dict.get("duration_weeks", 0)
-        duration_days = duration_weeks * 7
+        duration_days = data_dict.get("duration_days") or data_dict.get("duration_weeks", 0)
         
         insert_data = {
             "project_id": project_id,
@@ -54,7 +52,7 @@ class QuoteService:
     async def get_project_quotes(self, project_id: str) -> List[Dict[str, Any]]:
         """取得專案的所有報價 (通常給 Client 看)"""
         try:
-            response = supabase.table("quotes").select("*, freelancer:users!freelancer_id(display_name, avatar_url)").eq("project_id", project_id).execute()
+            response = supabase.table("quotes").select("*, freelancer:users!freelancer_id(id, display_name, avatar_url)").eq("project_id", project_id).execute()
             return response.data
         except Exception as e:
             self._handle_supabase_error(e, "get_project_quotes")

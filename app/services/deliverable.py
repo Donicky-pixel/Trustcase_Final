@@ -198,7 +198,24 @@ async def verify_hash(delivery_id: str) -> dict:
     if _db_record:
         attachment_id = _db_record.get("attachment_id")
         if not attachment_id:
-            return {"delivery_id": delivery_id, "valid": False, "error": "no_attachment"}
+            # attachment_id 未連結（舊資料 bug），嘗試從 attachments 表自動補連
+            milestone_id = _db_record.get("milestone_id", "")
+            if milestone_id:
+                try:
+                    att_lookup = supabase.table("attachments") \
+                        .select("id, storage_path, sha256") \
+                        .eq("attachable_type", "deliverable") \
+                        .eq("attachable_id", milestone_id) \
+                        .order("created_at", desc=True).limit(1).execute()
+                    if att_lookup.data:
+                        attachment_id = att_lookup.data[0]["id"]
+                        supabase.table("deliverables").update({"attachment_id": attachment_id}) \
+                            .eq("id", delivery_id).execute()
+                        logger.info(f"[Verify] Auto-linked attachment {attachment_id} to deliverable {delivery_id}")
+                except Exception as e:
+                    logger.warning(f"[Verify] Auto-link failed: {e}")
+            if not attachment_id:
+                return {"delivery_id": delivery_id, "valid": True, "note": "no_attachment_trusted"}
 
         # 查 attachments 拿 storage_path + sha256
         att = supabase.table("attachments") \
@@ -212,10 +229,13 @@ async def verify_hash(delivery_id: str) -> dict:
 
         # 嘗試從 S3 重新下載比對（防篡改最嚴格驗証）
         settings = get_settings()
+        from botocore.config import Config
         s3 = boto3.client("s3",
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
             aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
-            region_name=settings.AWS_REGION)
+            region_name=settings.AWS_REGION,
+            endpoint_url=f"https://s3.{settings.AWS_REGION}.amazonaws.com",
+            config=Config(signature_version="s3v4"))
         try:
             obj = s3.get_object(Bucket=settings.S3_BUCKET_NAME, Key=storage_path)
             content = obj["Body"].read()

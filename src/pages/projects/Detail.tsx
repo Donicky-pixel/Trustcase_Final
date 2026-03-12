@@ -32,6 +32,7 @@ import {
   Shield,
   Briefcase,
   TrendingUp,
+  ListChecks,
 } from "lucide-react";
 import { format } from "date-fns";
 import { zhTW } from "date-fns/locale";
@@ -43,6 +44,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 // API hooks
 import { useProjectDetail } from "@/hooks/useProjects";
+import api from "@/lib/axios";
 import {
   submitQuoteAPI,
   getMyQuoteAPI,
@@ -133,6 +135,9 @@ export default function ProjectDetail() {
   const [currentQuoteId, setCurrentQuoteId] = useState<string | null>(null);
   const [myQuoteStatus, setMyQuoteStatus] = useState<string | null>(null);
 
+  // 里程碑
+  const [milestones, setMilestones] = useState<any[]>([]);
+
   // 投標表單
   const [bidAmount, setBidAmount] = useState("");
   const [bidDuration, setBidDuration] = useState("");
@@ -151,6 +156,15 @@ export default function ProjectDetail() {
     setBidDuration("");
     setBidSummary("");
     setIsSubmitting(false);
+    setMilestones([]);
+  }, [id]);
+
+  // 拉取里程碑
+  useEffect(() => {
+    if (!id) return;
+    api.get(`/projects/${id}/milestones`)
+      .then((res) => setMilestones(Array.isArray(res.data) ? res.data : []))
+      .catch(() => {/* 靜默處理 */ });
   }, [id]);
 
   useEffect(() => {
@@ -392,8 +406,44 @@ export default function ProjectDetail() {
           {/* ── 交付標準（無 API，隱藏區塊） ── */}
           {/* 等後端有 /projects/{id}/criteria 端點再顯示 */}
 
-          {/* ── 里程碑（無 API，隱藏區塊） ── */}
-          {/* 等後端有 /projects/{id}/milestones 端點再顯示 */}
+          {/* ── 里程碑 ── */}
+          {milestones.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <ListChecks className="w-5 h-5 text-primary-600" />
+                  里程碑
+                  <Badge variant="secondary" className="ml-1 text-xs">
+                    {milestones.length} 個
+                  </Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {milestones.map((m: any, idx: number) => (
+                    <div key={m.id} className="flex gap-3 p-3 rounded-lg border border-border bg-white">
+                      <div className="flex-shrink-0 w-7 h-7 rounded-full bg-primary-100 text-primary-600 text-sm font-semibold flex items-center justify-center">
+                        {idx + 1}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-gray-900 truncate">{m.title}</p>
+                        {m.description && (
+                          <p className="text-sm text-gray-500 mt-0.5 line-clamp-2">{m.description}</p>
+                        )}
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5 text-xs text-gray-500">
+                          {m.weight != null && m.weight > 0 && (
+                            <span className="flex items-center gap-1">
+                              {m.weight}%
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* ── Q&A（無 API，隱藏區塊） ── */}
           {/* 等後端有 /projects/{id}/qa 端點再顯示 */}

@@ -24,6 +24,7 @@ export function LobbyRoomLayout({
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const displayName = profile?.display_name || user?.fullName || user?.emailAddresses?.[0]?.emailAddress?.split("@")[0] || null;
+  const avatarUrl = profile?.avatar_url || user?.imageUrl || undefined;
 
   if (isLoading) {
     return (
@@ -46,6 +47,7 @@ export function LobbyRoomLayout({
           onSignOut={signOut}
           displayName={displayName}
           userRole={profile?.role}
+          avatarUrl={avatarUrl}
         />
       </div>
 

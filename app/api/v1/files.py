@@ -42,3 +42,28 @@ async def get_file(file_id: str, current_user: dict = Depends(get_current_user))
     if not result:
         raise NotFoundError("File")
     return result
+
+
+@router.get("/files/{file_id}/download")
+async def get_download_url(file_id: str, current_user: dict = Depends(get_current_user)):
+    """產生帶時效的下載 URL（S3 presigned 或 Supabase signed）"""
+    return await file_svc.get_download_url(file_id)
+
+
+@router.get("/projects/{project_id}/media")
+async def list_project_media(project_id: str, current_user: dict = Depends(get_current_user)):
+    """
+    媒體庫：列出雙方上傳的交流素材（attachable_type='project'）
+    里程碑交付物不在此顯示，各自歸屬於里程碑。
+    """
+    from core.database import supabase, is_connected
+    if not is_connected():
+        return []
+
+    resp = supabase.table("attachments").select("*") \
+        .eq("attachable_type", "project") \
+        .eq("attachable_id", project_id) \
+        .is_("deleted_at", "null") \
+        .order("created_at", desc=True).execute()
+
+    return resp.data or []

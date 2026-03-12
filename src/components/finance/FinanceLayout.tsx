@@ -28,6 +28,7 @@ export function FinanceLayout({ children, title }: FinanceLayoutProps) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const { user, profile, signOut } = useAuth(true);
   const displayName = profile?.display_name || user?.fullName || user?.emailAddresses?.[0]?.emailAddress?.split("@")[0] || null;
+  const avatarUrl = profile?.avatar_url || user?.imageUrl || undefined;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -39,6 +40,7 @@ export function FinanceLayout({ children, title }: FinanceLayoutProps) {
           onSignOut={signOut}
           displayName={displayName}
           userRole={profile?.role}
+          avatarUrl={avatarUrl}
         />
       </div>
 

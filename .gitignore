@@ -16,6 +16,10 @@ yarn-error.log*
 # --- Docker ---
 .docker/
 
+# --- Python 環境 ---
+uv.lock
+pyproject.toml
+
 # Logs
 logs
 *.log

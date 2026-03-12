@@ -133,6 +133,10 @@ export interface Project {
     display_name: string | null;
     avatar_url: string | null;
   };
+  freelancer?: {
+    display_name: string | null;
+    avatar_url: string | null;
+  };
   bid_count?: number;
   is_favorited?: boolean;
 }

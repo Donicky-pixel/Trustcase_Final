@@ -780,7 +780,8 @@ React / Next.js、Node.js 或 Python、PostgreSQL
 
     try {
       await addProject(payload);
-      toast({ title: "草稿儲存成功！" });
+      toast({ title: "草稿已儲存", description: "已跳轉至我的案件" });
+      navigate("/projects/mine");
     } catch (err: any) {
       // 這裡我們把那兩個 Array(2) 的錯誤印出來看
       console.error("❌ 後端報錯細節：", err.response?.data?.detail);

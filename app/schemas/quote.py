@@ -7,7 +7,7 @@ from models.quote_state import QuoteStatus
 class QuoteCreateRequest(BaseModel):
     """報價/投標請求模型"""
     amount: float = Field(..., gt=0, description="報價金額 (全案金額)")
-    duration_weeks: int = Field(..., gt=0, description="預估工期(週)")
+    duration_days: int = Field(..., gt=0, description="預估工期(天)")
     summary: str = Field(..., min_length=10, description="交付方案摘要 (Cover Letter)")
 
 class QuoteUpdateStatusRequest(BaseModel):
