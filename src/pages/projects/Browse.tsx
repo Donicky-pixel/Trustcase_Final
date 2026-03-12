@@ -109,7 +109,7 @@ export default function ProjectsBrowse() {
       </div>
 
       {/* 推薦區塊：僅在非搜尋狀態且非載入中顯示 */}
-      {!isLoading && Object.keys(filters).length === 0 && recommendedProjects.length > 0 && (
+      {!(isLoading && page === 1) && Object.keys(filters).length === 0 && recommendedProjects.length > 0 && (
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-4">
             <Sparkles className="w-5 h-5 text-primary-600" />
@@ -145,7 +145,7 @@ export default function ProjectsBrowse() {
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-gray-900">
             所有案件
-            {!isLoading && (
+            {!(isLoading && page === 1) && (
               <span className="text-sm font-normal text-gray-500 ml-2">
                 ({filteredProjects.length} 個)
               </span>
@@ -153,7 +153,7 @@ export default function ProjectsBrowse() {
           </h2>
         </div>
 
-        {isLoading ? (
+        {isLoading && page === 1 ? (
           // 載入中的骨架屏
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[1, 2, 3, 4].map((i) => (
