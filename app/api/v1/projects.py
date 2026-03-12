@@ -277,3 +277,50 @@ async def cancel_project(
     """
     updated = await project_service.cancel_project(project_id, current_user["id"])
     return updated
+
+@api_router_projects.get("/projects/{project_id}/messages")
+async def get_project_messages(project_id: str = Path(...)):
+    """
+    取得專案討論區訊息 (修正 405 與 500 欄位問題)
+    """
+    from core.database import supabase
+    try:
+        # 使用 !messages_sender_id_fkey 解決歧義，並使用資料庫正確的 real_name 欄位
+        response = supabase.table("messages") \
+            .select("*, user:users!messages_sender_id_fkey(display_name, avatar_url, real_name)") \
+            .eq("project_id", project_id) \
+            .order("created_at", desc=False) \
+            .execute()
+        return response.data
+    except Exception as e:
+        logger.error(f"Failed to fetch messages for project {project_id}: {e}")
+        raise HTTPException(status_code=500, detail="無法讀取訊息")
+
+@api_router_projects.post("/projects/{project_id}/messages")
+async def send_project_message(
+    data: dict,
+    project_id: str = Path(...),
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    在專案討論區發送訊息 (修正 405 與 recipient_id 必填問題)
+    """
+    from core.database import supabase
+    content = data.get("content")
+    if not content:
+        raise HTTPException(status_code=400, detail="Content is required")
+
+    try:
+        # 為了避免 recipient_id 的 NOT NULL 限制導致失敗，
+        # 如果你還沒去 Supabase 執行 ALTER TABLE，我們先暫時塞入 sender_id 作為收件者
+        row = {
+            "project_id": project_id,
+            "sender_id": current_user["id"],
+            "content": content,
+            "recipient_id": current_user["id"]  # 暫時解決資料庫 constraint 問題
+        }
+        response = supabase.table("messages").insert(row).execute()
+        return response.data[0]
+    except Exception as e:
+        logger.error(f"Failed to send message for project {project_id}: {e}")
+        raise HTTPException(status_code=500, detail="訊息發送失敗")
