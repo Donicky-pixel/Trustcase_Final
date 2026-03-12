@@ -328,6 +328,12 @@ export default function CreateAI() {
                   <div className="flex justify-between items-center text-sm">
                     <span className="font-medium text-gray-500">比例總和：<span className={totalMilestonePercentage === 100 ? "text-green-600 font-bold" : "text-red-600 font-bold"}>{totalMilestonePercentage}%</span></span>
                   </div>
+                  {draft.milestones.length < 2 && (
+                    <p className="text-xs text-red-500 font-bold animate-pulse">※ 至少需要 2 個里程碑才能發布</p>
+                  )}
+                  {totalMilestonePercentage !== 100 && draft.milestones.length >= 2 && (
+                    <p className="text-xs text-red-500 font-bold">※ 比例總和必須等於 100%</p>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -384,7 +390,17 @@ export default function CreateAI() {
                     {publishLoading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : null}
                     確認發布此案件
                   </Button>
-                  {!canPublish && !publishLoading && <p className="text-center text-xs text-red-500 font-bold mt-3 animate-pulse">※ 請先修正左側紅字提示部分</p>}
+                  {!canPublish && !publishLoading && (
+                    <p className="text-center text-xs text-red-500 font-bold mt-3 animate-pulse">
+                      {!draft.title.trim() ? "※ 請填寫案件標題" :
+                       draft.description.trim().length < 30 ? "※ 案件描述至少 30 字" :
+                       !draft.deadline ? "※ 請選擇截止日期" :
+                       draft.skills.length === 0 ? "※ 請選擇至少一個技能" :
+                       draft.milestones.length < 2 ? "※ 至少需要 2 個里程碑" :
+                       totalMilestonePercentage !== 100 ? `※ 里程碑比例總和需為 100%（目前 ${totalMilestonePercentage}%）` :
+                       "※ 請先修正左側紅字提示部分"}
+                    </p>
+                  )}
                 </div>
               </CardContent>
             </Card>

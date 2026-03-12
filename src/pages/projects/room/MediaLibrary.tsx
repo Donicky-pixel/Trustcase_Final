@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
-import { useUser } from "@clerk/clerk-react"; // 使用 Clerk 獲取當前使用者
+import { useUser } from "@clerk/clerk-react";
+import { useAuth } from "@/hooks/useAuth";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -20,18 +21,16 @@ interface MediaFile {
 export default function MediaLibrary() {
   const { project } = useOutletContext<{ project: Project }>();
   const { user } = useUser();
+  const { profile } = useAuth();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
 
-  // 模擬初始資料
-  const [files, setFiles] = useState<MediaFile[]>([
-    { id: "1", name: "專案需求說明書.pdf", size: "2.4 MB", date: "2026-02-01", uploadedBy: "client", url: "#" },
-    { id: "2", name: "切版原始碼初步確認.zip", size: "45.2 MB", date: "2026-02-10", uploadedBy: "freelancer", url: "#" },
-  ]);
+  // 媒體檔案（未來串接 Supabase Storage）
+  const [files, setFiles] = useState<MediaFile[]>([]);
 
-  // --- 關鍵核心：判斷當前使用者身分 ---
-  const isClient = user?.id === project.client_id;
+  // --- 關鍵核心：用 Supabase UUID 判斷身分（不是 Clerk ID）---
+  const isClient = !!(profile?.id && project.client_id && profile.id === project.client_id);
   const userRoleLabel = isClient ? "業主" : "接案者";
 
   // 處理上傳按鈕點擊
@@ -47,10 +46,10 @@ export default function MediaLibrary() {
     setIsUploading(true);
 
     try {
-      // 這裡未來應替換為 Supabase Storage 的上傳邏輯
-      // const { data, error } = await supabase.storage.from('media').upload(...)
+      // TODO: 串接 Supabase Storage 或後端 file API
+      // const resp = await api.post('/files/upload', formData);
       
-      await new Promise((resolve) => setTimeout(resolve, 1500)); // 模擬上傳延遲
+      await new Promise((resolve) => setTimeout(resolve, 500)); // 暫時保留短延遲做 UX
 
       const newFile: MediaFile = {
         id: Math.random().toString(36).substr(2, 9),

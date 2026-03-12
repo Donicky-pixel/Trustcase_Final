@@ -142,7 +142,7 @@ async def upload(
                 file_options={"content-type": mime_type},
             )
             file_url = supabase.storage.from_(bucket).get_public_url(storage_path)
-            logger.info(f"[File] ✅ Uploaded to Supabase Storage: {storage_path}")
+            logger.info(f"[File] ✅ Uploaded to Storage: {storage_path}")
         except Exception as e:
             logger.warning(f"[File] ⚠️ Supabase Storage upload failed: {e}")
 

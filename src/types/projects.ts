@@ -16,7 +16,7 @@ export type RankTier = Database["public"]["Enums"]["rank_tier"];
  */
 // 採用新版 BidStatus，增加 submitted 與 viewed 以利流程追蹤
 export type BidStatus = "pending" | "submitted" | "viewed" | "shortlisted" | "accepted" | "rejected" | "withdrawn";
-export type MilestoneStatus = "pending" | "funded" | "in_progress" | "submitted" | "revision_requested" | "accepted" | "released" | "disputed" | "cancelled" | "delivered" | "approved" | "paid";
+export type MilestoneStatus = "pending" | "funded" | "in_progress" | "submitted" | "revision_requested" | "accepted" | "released" | "disputed" | "cancelled";
 export type DeliveryStatus = "pending" | "submitted" | "approved" | "rejected";
 export type ChangeRequestStatus = "pending" | "approved" | "rejected";
 export type DisputeStatus = "open" | "under_review" | "resolved" | "escalated";
@@ -81,9 +81,6 @@ export const milestoneStatusLabels: Record<MilestoneStatus, string> = {
   released: "已放款",
   disputed: "爭議中",
   cancelled: "已取消",
-  delivered: "已交付",
-  approved: "已驗收",
-  paid: "已放款",
 };
 
 export const difficultyLabels: Record<ProjectDifficulty, string> = {

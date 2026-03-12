@@ -39,6 +39,7 @@ import { cn } from "@/lib/utils";
 import { projectTypeLabels, projectCategoryLabels } from "@/types/projects";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth as useClerkAuth } from "@clerk/clerk-react";
+import { useAuth } from "@/hooks/useAuth";
 
 // API hooks
 import { useProjectDetail } from "@/hooks/useProjects";
@@ -114,9 +115,11 @@ export default function ProjectDetail() {
   const location = useLocation();
   const { toast } = useToast();
   const { getToken } = useClerkAuth();
+  const { profile } = useAuth();
 
   // 真實專案資料
   const { project, loading: isLoading, error } = useProjectDetail(id);
+  const isOwner = !!(profile?.id && project?.client_id && profile.id === project.client_id);
 
   const [isFavorited, setIsFavorited] = useState(false);
   const [showBidModal, setShowBidModal] = useState(false);
@@ -128,6 +131,7 @@ export default function ProjectDetail() {
   // 我的投標狀態（接案者用）
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [currentQuoteId, setCurrentQuoteId] = useState<string | null>(null);
+  const [myQuoteStatus, setMyQuoteStatus] = useState<string | null>(null);
 
   // 投標表單
   const [bidAmount, setBidAmount] = useState("");
@@ -156,9 +160,9 @@ export default function ProjectDetail() {
     }
   }, [project]);
 
-  // 當專案狀態為 matching 或 published，以案主身分拉取投標清單
+  // 當專案狀態為 matching 或 published，以案主身分拉取投標清單（只有 isOwner 才呼叫）
   useEffect(() => {
-    if (!project?.id) return;
+    if (!project?.id || !isOwner) return;
     const showBids = project.status === "matching" || project.status === "published" || project.status === "negotiating";
     if (!showBids) return;
 
@@ -169,7 +173,7 @@ export default function ProjectDetail() {
         .catch((err) => console.error("取得投標清單失敗", err))
         .finally(() => setQuotesLoading(false))
     );
-  }, [project?.id, project?.status, getToken]);
+  }, [project?.id, project?.status, isOwner, getToken]);
 
   // 檢查接案者是否已對此專案投標
   useEffect(() => {
@@ -177,9 +181,12 @@ export default function ProjectDetail() {
     getToken().then((token) =>
       getMyQuoteAPI(project.id, token)
         .then((quote) => {
-          if (quote && quote.status !== "rejected" && quote.status !== "withdrawn") {
-            setHasSubmitted(true);
-            setCurrentQuoteId(quote.id);
+          if (quote) {
+            setMyQuoteStatus(quote.status);
+            if (quote.status !== "rejected" && quote.status !== "withdrawn") {
+              setHasSubmitted(true);
+              setCurrentQuoteId(quote.id);
+            }
           }
         })
         .catch(() => {/* 查無報價屬正常情況，靜默處理 */ })
@@ -296,7 +303,7 @@ export default function ProjectDetail() {
   }
 
   // 是否顯示投標清單（案主視角，專案處於配對中）
-  const showBidsSection = project.status === "matching" || project.status === "published" || project.status === "negotiating";
+  const showBidsSection = isOwner && (project.status === "matching" || project.status === "published" || project.status === "negotiating");
 
   return (
     <ProjectsLayout>
@@ -482,7 +489,21 @@ export default function ProjectDetail() {
 
           {/* CTA */}
           <div className="space-y-3">
-            {!hasSubmitted ? (
+            {myQuoteStatus === "rejected" && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700 flex items-center gap-2">
+                <span className="text-red-500">✕</span>
+                <span>您的投標已被案主拒絕，可重新投標或另尋其他案件。</span>
+              </div>
+            )}
+            {isOwner ? (
+              <Button className="w-full" size="lg" asChild>
+                <Link to={`/projects/${project.id}/room`}>管理此案件</Link>
+              </Button>
+            ) : myQuoteStatus === "rejected" ? (
+              <Button className="w-full" size="lg" onClick={() => setShowBidModal(true)}>
+                重新投標
+              </Button>
+            ) : !hasSubmitted ? (
               <Button className="w-full" size="lg" onClick={() => setShowBidModal(true)}>
                 立即投標
               </Button>

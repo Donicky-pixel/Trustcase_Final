@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -37,8 +37,10 @@ export default function RoomCandidates() {
   const [selectedBid, setSelectedBid] = useState<any | null>(null);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [acceptModalOpen, setAcceptModalOpen] = useState(false);
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
   const { updateStatus, isUpdating } = useQuoteMutation(project.id);
   const { getToken } = useClerkAuth();
+  const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
@@ -119,6 +121,8 @@ export default function RoomCandidates() {
       }
     }
     // TO DO: show details modal
+    setSelectedBid(bid);
+    setDetailModalOpen(true);
   };
 
   return (
@@ -206,7 +210,7 @@ export default function RoomCandidates() {
                       <Eye className="w-4 h-4 mr-1" />
                       詳情
                     </Button>
-                    <Button variant="outline" size="sm">
+                    <Button variant="outline" size="sm" onClick={() => navigate(`/projects/${project.id}/room/messages`)}>
                       <MessageSquare className="w-4 h-4 mr-1" />
                       訊息
                     </Button>
@@ -395,6 +399,57 @@ export default function RoomCandidates() {
             <Button className="bg-green-600 hover:bg-green-700 text-white" onClick={handleConfirmAccept} disabled={isUpdating}>
               {isUpdating ? "處理中..." : "確認接受"}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bid Detail Modal */}
+      <Dialog open={detailModalOpen} onOpenChange={setDetailModalOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>投標詳情</DialogTitle>
+          </DialogHeader>
+          {selectedBid && (
+            <div className="space-y-4 py-2">
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <p className="text-gray-500">投標者</p>
+                  <p className="font-medium">{selectedBid.freelancer?.display_name || selectedBid.freelancer_name || "匿名"}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">狀態</p>
+                  <p className="font-medium">{selectedBid.status}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">報價金額</p>
+                  <p className="font-medium text-primary-600">NT$ {selectedBid.full_project_amount?.toLocaleString() || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">預計工期</p>
+                  <p className="font-medium">{selectedBid.full_project_duration_days ? `${Math.ceil(selectedBid.full_project_duration_days / 7)} 週` : "-"}</p>
+                </div>
+              </div>
+              {selectedBid.cover_letter && (
+                <div>
+                  <p className="text-gray-500 text-sm mb-1">自我介紹 / 提案說明</p>
+                  <div className="p-3 bg-gray-50 rounded-lg text-sm whitespace-pre-wrap max-h-48 overflow-y-auto">
+                    {selectedBid.cover_letter}
+                  </div>
+                </div>
+              )}
+              {selectedBid.summary && (
+                <div>
+                  <p className="text-gray-500 text-sm mb-1">摘要</p>
+                  <div className="p-3 bg-gray-50 rounded-lg text-sm whitespace-pre-wrap">
+                    {selectedBid.summary}
+                  </div>
+                </div>
+              )}
+              <p className="text-xs text-gray-400">投標時間：{selectedBid.created_at ? new Date(selectedBid.created_at).toLocaleString("zh-TW") : "-"}</p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDetailModalOpen(false)}>關閉</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -107,19 +107,27 @@ export const useProjectDetail = (id: string | undefined) => {
   useEffect(() => {
     if (!id) return;
 
+    const controller = new AbortController();
     setLoading(true);
-    getProjectById(id)
+    getProjectById(id, controller.signal)
       .then((data) => {
-        // 後端取得專案詳情通常直接回傳該物件
-        setProject(data);
+        if (!controller.signal.aborted) {
+          setProject(data);
+        }
       })
       .catch((err) => {
-        console.error("獲取專案詳情失敗:", err);
-        setError(err);
+        if (!controller.signal.aborted && err?.code !== "ERR_CANCELED") {
+          console.error("獲取專案詳情失敗:", err);
+          setError(err);
+        }
       })
       .finally(() => {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       });
+
+    return () => controller.abort();
   }, [id]);
 
   return { project, loading, error };

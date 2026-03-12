@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext, useNavigate } from "react-router-dom";
+import { useAuth as useClerkAuth } from "@clerk/clerk-react";
+import { cancelProjectAPI } from "@/components/projects/projects.api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -43,20 +45,8 @@ interface ProjectMember {
   email: string;
 }
 
-const mockMembers: ProjectMember[] = [
-  {
-    id: "1",
-    display_name: "TechCorp",
-    role: "owner",
-    email: "contact@techcorp.com",
-  },
-  {
-    id: "2",
-    display_name: "王小明",
-    role: "executor",
-    email: "xiaoming@example.com",
-  },
-];
+// 專案成員（未來串接後端 API）
+const EMPTY_MEMBERS: ProjectMember[] = [];
 
 const roleLabels = {
   owner: "管理者",
@@ -66,7 +56,10 @@ const roleLabels = {
 
 export default function RoomSettings() {
   const { project } = useOutletContext<{ project: Project }>();
-  const [members, setMembers] = useState(mockMembers);
+  const [members, setMembers] = useState(EMPTY_MEMBERS);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const { getToken } = useClerkAuth();
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState({
     milestone_status: true,
     new_message: true,
@@ -78,6 +71,21 @@ export default function RoomSettings() {
   const [inviteEmail, setInviteEmail] = useState("");
 
   // 已移除 handleRemoveMember 函式
+
+  const handleCancelProject = async () => {
+    setIsCancelling(true);
+    try {
+      const token = await getToken();
+      await cancelProjectAPI(project.id, token);
+      setCancelDialogOpen(false);
+      navigate("/projects/mine");
+    } catch (err: any) {
+      console.error("取消專案失敗", err);
+      alert(err?.response?.data?.detail || "取消專案失敗，請重試");
+    } finally {
+      setIsCancelling(false);
+    }
+  };
 
   const handleInvite = () => {
     if (!inviteEmail.trim()) return;
@@ -315,8 +323,8 @@ export default function RoomSettings() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>返回</AlertDialogCancel>
-            <AlertDialogAction className="bg-red-600 hover:bg-red-700">
-              確認申請取消
+            <AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={handleCancelProject} disabled={isCancelling}>
+              {isCancelling ? "處理中..." : "確認申請取消"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

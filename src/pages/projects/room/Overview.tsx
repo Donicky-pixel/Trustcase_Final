@@ -33,7 +33,7 @@ function mapDbToMilestone(raw: any): Milestone {
 
 function getMilestoneProgress(milestones: Milestone[]) {
   if (!milestones.length) return 0;
-  const completed = milestones.filter((m) => m.status === "paid" || m.status === "approved" || m.status === "accepted" || m.status === "released").length;
+  const completed = milestones.filter((m) => m.status === "accepted" || m.status === "released").length;
   return Math.round((completed / milestones.length) * 100);
 }
 
@@ -44,7 +44,7 @@ function getCurrentMilestone(milestones: Milestone[]) {
 function MilestoneProgressBar({ milestones }: { milestones: Milestone[] }) {
   const total = Math.max(1, milestones.length);
   const completed = milestones.filter(
-    (m) => m.status === "paid" || m.status === "approved" || m.status === "accepted" || m.status === "released"
+    (m) => m.status === "accepted" || m.status === "released"
   ).length;
   const percent = Math.round((completed / total) * 100);
 
@@ -57,7 +57,7 @@ function MilestoneProgressBar({ milestones }: { milestones: Milestone[] }) {
       />
       <div className="absolute inset-0 flex items-center justify-between">
         {milestones.map((m) => {
-          const isDone = m.status === "paid" || m.status === "approved" || m.status === "accepted" || m.status === "released";
+          const isDone = m.status === "accepted" || m.status === "released";
           const isActive = m.status === "in_progress" || m.status === "submitted" || m.status === "revision_requested" || m.status === "funded";
           return (
             <div
@@ -93,7 +93,7 @@ export default function RoomOverview() {
   // 結案相關
   const [completionLoading, setCompletionLoading] = useState(false);
   const allMilestonesCompleted = milestones.length > 0 && milestones.every(
-    (m) => m.status === "released" || m.status === "paid"
+    (m) => m.status === "released"
   );
 
   const handleRequestCompletion = async () => {
@@ -125,7 +125,7 @@ export default function RoomOverview() {
   };
 
   const paidAmount = milestones
-    .filter((m) => m.status === "released" || m.status === "paid")
+    .filter((m) => m.status === "released")
     .reduce((sum, m) => sum + (m.amount ?? 0), 0);
   const acceptedAmount = milestones
     .filter((m) => m.status === "accepted")
@@ -261,14 +261,14 @@ export default function RoomOverview() {
                       <div key={m.id} className="flex items-center gap-4">
                         <div
                           className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                            m.status === "paid" || m.status === "approved" || m.status === "accepted" || m.status === "released"
+                            m.status === "accepted" || m.status === "released"
                               ? "bg-green-500 text-white"
                               : m.status === "in_progress" || m.status === "submitted" || m.status === "funded"
                               ? "bg-primary-500 text-white"
                               : "bg-gray-200 text-gray-600"
                           }`}
                         >
-                          {m.status === "paid" || m.status === "approved" || m.status === "accepted" || m.status === "released" ? (
+                          {m.status === "accepted" || m.status === "released" ? (
                             <CheckCircle className="w-4 h-4" />
                           ) : (
                             index + 1
@@ -284,9 +284,9 @@ export default function RoomOverview() {
                         <Badge
                           variant="outline"
                           className={
-                            m.status === "paid" || m.status === "released"
+                            m.status === "released"
                               ? "bg-green-100 text-green-700"
-                              : m.status === "approved" || m.status === "accepted"
+                              : m.status === "accepted"
                               ? "bg-blue-100 text-blue-700"
                               : m.status === "in_progress" || m.status === "submitted" || m.status === "funded"
                               ? "bg-amber-100 text-amber-700"

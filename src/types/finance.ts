@@ -37,7 +37,7 @@ export interface EscrowProjectStatus {
     id: string;
     title: string;
     amount: number;
-    status: "pending" | "in_progress" | "delivered" | "approved" | "paid";
+    status: "pending" | "funded" | "in_progress" | "submitted" | "revision_requested" | "accepted" | "released" | "disputed" | "cancelled";
   }[];
 }
 

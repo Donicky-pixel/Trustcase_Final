@@ -50,7 +50,7 @@ const freelancerStatusTabs: { value: BidStatus | "all" | "completed"; label: str
   { value: "all", label: "全部" },
   { value: "pending", label: "待審核" },
   { value: "shortlisted", label: "入選" },
-  { value: "accepted", label: "已選定" },
+  { value: "accepted", label: "進行中" },
   { value: "completed", label: "已結案" },
   { value: "rejected", label: "已拒絕" },
 ];

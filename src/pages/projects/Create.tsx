@@ -753,7 +753,16 @@ React / Next.js、Node.js 或 Python、PostgreSQL
       description: formData.description,
       budget_min: Number(formData.budget_min || 0),
       budget_max: budgetMax,
-      project_type: formData.category || "web_development",
+      project_type: ({
+        web_development: "web_development",
+        app_development: "app_development",
+        ui_ux: "ui_ux_design",
+        backend_api: "web_development",
+        database: "sql_design",
+        devops: "devops",
+        ai_ml: "ai_ml",
+        other: "other",
+      } as Record<string, string>)[formData.category] || "other",
       budget_type: "fixed",
       currency: "TWD",
       skills: formData.skills,
@@ -767,7 +776,7 @@ React / Next.js、Node.js 或 Python、PostgreSQL
       })),
     };
 
-    console.log("🚀 大哥大幫你檢查最後要送出的資料：", payload);
+    console.log("🚀 送出資料：", payload);
 
     try {
       await addProject(payload);
@@ -842,7 +851,16 @@ React / Next.js、Node.js 或 Python、PostgreSQL
       budget_max: budgetMax,
       budget_type: "fixed",
       currency: "TWD",
-      project_type: formData.category || "web_development",
+      project_type: ({
+        web_development: "web_development",
+        app_development: "app_development",
+        ui_ux: "ui_ux_design",
+        backend_api: "web_development",
+        database: "sql_design",
+        devops: "devops",
+        ai_ml: "ai_ml",
+        other: "other",
+      } as Record<string, string>)[formData.category] || "other",
       skills: formData.skills,
       milestones: formData.milestones.map((m) => ({
         title: m.title,

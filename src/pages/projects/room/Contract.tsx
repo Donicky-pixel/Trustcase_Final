@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext, Link, useParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +28,7 @@ const statusLabels = ["草稿", "待簽署", "已生效", "已完成"];
 
 export default function RoomContract() {
   const { project } = useOutletContext<{ project: Project }>();
+  const { id: projectId } = useParams<{ id: string }>();
   const { profile } = useAuth();
   const { toast } = useToast();
   const {
@@ -214,6 +215,23 @@ export default function RoomContract() {
           )}
         </CardContent>
       </Card>
+
+      {/* 合約生效後的下一步提示 */}
+      {contract?.status === "active" && (
+        <Card className="border-green-200 bg-green-50/50">
+          <CardContent className="py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium text-green-800">合約已生效！</p>
+                <p className="text-sm text-green-600 mt-1">下一步：前往里程碑頁面，為第一個里程碑進行入金託管。</p>
+              </div>
+              <Button asChild className="bg-green-600 hover:bg-green-700">
+                <Link to={`/projects/${projectId}/room/milestones`}>前往里程碑</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* 簽署 Modal */}
       <Dialog open={signModalOpen} onOpenChange={setSignModalOpen}>

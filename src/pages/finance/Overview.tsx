@@ -153,7 +153,7 @@ export default function FinanceOverview() {
   // Build pending actions from escrow projects
   const pendingActions = escrowProjects.flatMap((p) =>
     p.milestones
-      .filter((m) => m.status === "delivered")
+      .filter((m) => m.status === "submitted")
       .map((m) => ({
         id: m.id,
         type: (isClient ? "release" : "claim") as "release" | "claim",
@@ -166,7 +166,7 @@ export default function FinanceOverview() {
   // Build claimable items from escrow projects (delivered/approved milestones)
   const claimableItems = escrowProjects.flatMap((p) =>
     p.milestones
-      .filter((m) => m.status === "delivered" || m.status === "approved")
+      .filter((m) => m.status === "submitted" || m.status === "approved")
       .map((m) => ({
         id: m.id,
         projectTitle: p.projectTitle,
