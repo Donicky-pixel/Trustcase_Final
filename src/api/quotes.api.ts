@@ -31,13 +31,13 @@ export const getProjectQuotesAPI = async (projectId: string, token: string | nul
 export const submitQuoteAPI = async (
   projectId: string,
   amount: number,
-  duration_weeks: number,
+  duration_days: number,
   summary: string,
   token: string | null
 ) => {
   const response = await api.post(
     `/projects/${projectId}/quotes`,
-    { amount, duration_weeks, summary },
+    { amount, duration_days, summary },
     {
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),

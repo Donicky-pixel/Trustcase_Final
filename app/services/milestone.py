@@ -483,6 +483,16 @@ async def approve_milestone(milestone_id: str, user_id: str) -> dict:
         "amount": ms["amount"],
     })
 
+    # 更新接案者統計
+    freelancer_id = project.get("freelancer_id")
+    if freelancer_id:
+        try:
+            from api.v1.utils_freelancer_stats import update_freelancer_stats
+            from core.database import supabase
+            await update_freelancer_stats(supabase, freelancer_id)
+        except Exception as e:
+            logger.warning(f"[Milestone] update_freelancer_stats failed: {e}")
+
     return ms
 
 
@@ -517,6 +527,16 @@ async def release_milestone(milestone_id: str, user_id: str) -> dict:
         "amount": ms["amount"],
         "escrow_id": escrow_record["id"],
     })
+
+    # 更新接案者統計
+    freelancer_id = project.get("freelancer_id")
+    if freelancer_id:
+        try:
+            from api.v1.utils_freelancer_stats import update_freelancer_stats
+            from core.database import supabase
+            await update_freelancer_stats(supabase, freelancer_id)
+        except Exception as e:
+            logger.warning(f"[Milestone] update_freelancer_stats failed: {e}")
 
     return ms
 
