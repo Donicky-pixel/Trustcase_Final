@@ -314,6 +314,37 @@ function BudgetEvaluationPanel(props: BudgetEvaluationPanelProps) {
 
   const r = estimateBudget(formData);
 
+  // ── ML 定價預測 ──────────────────────────────────────────
+  const [mlPrediction, setMlPrediction] = useState<{
+    predicted_price_usd: number;
+    price_bucket: string;
+    features_detected: { subtypes: string[]; [key: string]: any };
+  } | null>(null);
+
+  useEffect(() => {
+    const title = (formData.title || "").trim();
+    const desc = (formData.description || "").trim();
+    if (!title || desc.length < 20) {
+      setMlPrediction(null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .post("/predict", {
+        title,
+        description: desc,
+        skills: formData.skills || [],
+        currency: "USD",
+      })
+      .then((res) => {
+        if (!cancelled) setMlPrediction(res.data);
+      })
+      .catch(() => {
+        if (!cancelled) setMlPrediction(null);
+      });
+    return () => { cancelled = true; };
+  }, [formData.title, formData.description, formData.skills]);
+
   const badgeVariant =
     r.status === "low"
       ? "destructive"
@@ -477,6 +508,25 @@ function BudgetEvaluationPanel(props: BudgetEvaluationPanelProps) {
           <li>工期太短通常會有趕工溢價（預算要更高）</li>
         </ul>
       </div>
+
+      {/* ML 定價模型預測結果（僅平面設計專案顯示） */}
+      {mlPrediction &&
+        mlPrediction.features_detected.subtypes.length > 0 && (
+          <div className="p-4 bg-violet-50 rounded-lg border border-violet-200">
+            <div className="flex items-center gap-2 mb-2">
+              <Sparkles className="w-4 h-4 text-violet-600" />
+              <span className="text-sm font-semibold text-violet-900">
+                AI 定價模型預測（平面設計）
+              </span>
+            </div>
+            <div className="text-xl font-bold text-violet-700">
+              US$ {mlPrediction.predicted_price_usd.toLocaleString()}
+            </div>
+            <Badge variant="secondary" className="mt-1">
+              {mlPrediction.price_bucket}
+            </Badge>
+          </div>
+        )}
     </div>
   );
 }

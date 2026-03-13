@@ -263,6 +263,31 @@ export default function CreateAI() {
     }
   };
 
+  // ── ML 定價預測 ──────────────────────────────────────────
+  const [mlPrediction, setMlPrediction] = useState<{
+    predicted_price_usd: number;
+    price_bucket: string;
+    features_detected: { subtypes: string[]; [key: string]: any };
+  } | null>(null);
+
+  useEffect(() => {
+    if (!draft) { setMlPrediction(null); return; }
+    const title = (draft.title || "").trim();
+    const desc = (draft.description || "").trim();
+    if (!title || desc.length < 20) { setMlPrediction(null); return; }
+    let cancelled = false;
+    api
+      .post("/predict", {
+        title,
+        description: desc,
+        skills: draft.skills || [],
+        currency: "USD",
+      })
+      .then((res) => { if (!cancelled) setMlPrediction(res.data); })
+      .catch(() => { if (!cancelled) setMlPrediction(null); });
+    return () => { cancelled = true; };
+  }, [draft?.title, draft?.description, draft?.skills]);
+
   const today = new Date().toISOString().slice(0, 10);
 
   return (
@@ -447,6 +472,18 @@ export default function CreateAI() {
                     {draft.budget_min && draft.budget_max ? `NT$ ${draft.budget_min.toLocaleString()} ~ ${draft.budget_max.toLocaleString()}` : "面議"}
                   </p>
                   <h3 className="text-xl font-bold text-gray-900">{draft.title}</h3>
+                  {/* ML 定價模型預測（僅平面設計專案顯示） */}
+                  {mlPrediction &&
+                    mlPrediction.features_detected.subtypes.length > 0 && (
+                      <div className="mt-2 p-3 bg-violet-50 rounded-lg border border-violet-200">
+                        <div className="flex items-center gap-2 mb-1">
+                          <Sparkles className="w-3.5 h-3.5 text-violet-600" />
+                          <span className="text-xs font-semibold text-violet-900">AI 定價模型預測（平面設計）</span>
+                        </div>
+                        <span className="text-lg font-bold text-violet-700">US$ {mlPrediction.predicted_price_usd.toLocaleString()}</span>
+                        <Badge variant="secondary" className="ml-2">{mlPrediction.price_bucket}</Badge>
+                      </div>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-6">

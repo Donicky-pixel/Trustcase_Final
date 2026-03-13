@@ -35,6 +35,7 @@ from .webhooks_payment import router as webhooks_payment_router
 from .finance import router as finance_router
 from .dashboard import router as dashboard_router
 from .messages import router as messages_router
+from .api import router as ml_router
 
 # ── Hub ──────────────────────────────────────────────────────
 
@@ -70,3 +71,4 @@ router.include_router(webhooks_payment_router, tags=["藍新金流 Webhook"])
 router.include_router(finance_router, tags=["金流總覽"])
 router.include_router(dashboard_router, tags=["Dashboard"])
 router.include_router(messages_router, tags=["專案討論區"])
+router.include_router(ml_router, tags=["ML 定價模型"])
