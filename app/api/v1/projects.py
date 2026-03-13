@@ -71,6 +71,14 @@ async def _save_milestones(project_id: str, user_id: str, milestones: list):
     from core.database import supabase
     for idx, m in enumerate(milestones):
         try:
+            # 把前端傳來的 deliverables: string[] 轉成 checklist 格式
+            deliverables = m.get("deliverables") or m.get("checklist") or []
+            checklist_items = [
+                {"item": (d if isinstance(d, str) else d.get("item", "")), "checked": False}
+                for d in deliverables
+                if (isinstance(d, str) and d.strip()) or (isinstance(d, dict) and d.get("item", "").strip())
+            ]
+
             row = {
                 "project_id": project_id,
                 "seq": idx + 1,
@@ -82,7 +90,13 @@ async def _save_milestones(project_id: str, user_id: str, milestones: list):
                 "due_date": m.get("due_date") or m.get("deadline_at"),
                 "timeout_days": m.get("estimated_days"),
             }
-            supabase.table("milestones").insert(row).execute()
+
+            # checklist 欄位可能尚未建立，先嘗試包含再 fallback
+            try:
+                row_with_cl = {**row, "checklist": checklist_items}
+                supabase.table("milestones").insert(row_with_cl).execute()
+            except Exception:
+                supabase.table("milestones").insert(row).execute()
         except Exception as e:
             logger.warning(f"[Milestone] Failed to create milestone {idx+1} for project {project_id}: {e}")
 

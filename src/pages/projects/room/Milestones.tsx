@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   FileText, Download, Calendar, DollarSign, Upload, Loader2,
-  Pencil, Trash2, Check, X, Plus, GripVertical, CheckCircle, AlertTriangle, ChevronDown, ChevronUp,
+  Pencil, Trash2, Check, X, Plus, GripVertical, CheckCircle, CheckSquare, AlertTriangle, ChevronDown, ChevronUp,
 } from "lucide-react";
 import type { Project, Milestone } from "@/types/projects";
 import { milestoneStatusLabels } from "@/types/projects";
@@ -496,15 +496,35 @@ export default function RoomMilestones() {
                             </div>
                           </div>
                         ) : (
-                          <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-xl border border-gray-100">
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 bg-white rounded-lg text-blue-600 shadow-sm"><DollarSign className="w-4 h-4" /></div>
-                              <div><p className="text-[10px] text-gray-400 font-bold uppercase">託管金額</p><p className="font-bold text-gray-900">NT$ {m.amount?.toLocaleString()}</p></div>
+                          <div className="space-y-3">
+                            <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-xl border border-gray-100">
+                              <div className="flex items-center gap-3">
+                                <div className="p-2 bg-white rounded-lg text-blue-600 shadow-sm"><DollarSign className="w-4 h-4" /></div>
+                                <div><p className="text-[10px] text-gray-400 font-bold uppercase">託管金額</p><p className="font-bold text-gray-900">NT$ {m.amount?.toLocaleString()}</p></div>
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <div className="p-2 bg-white rounded-lg text-orange-600 shadow-sm"><Calendar className="w-4 h-4" /></div>
+                                <div><p className="text-[10px] text-gray-400 font-bold uppercase">截止日期</p><p className="font-bold text-gray-900">{m.deadline_at || "未設定"}</p></div>
+                              </div>
                             </div>
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 bg-white rounded-lg text-orange-600 shadow-sm"><Calendar className="w-4 h-4" /></div>
-                              <div><p className="text-[10px] text-gray-400 font-bold uppercase">截止日期</p><p className="font-bold text-gray-900">{m.deadline_at || "未設定"}</p></div>
-                            </div>
+                            {/* 交付標準 */}
+                            {((m.checklist && m.checklist.length > 0) || (m.deliverables && m.deliverables.length > 0)) && (
+                              <div className="space-y-1 px-1">
+                                <p className="text-[10px] text-gray-400 font-bold uppercase">交付標準</p>
+                                {(m.checklist || []).map((c: any, i: number) => (
+                                  <div key={`cl-${i}`} className="flex items-center gap-2 text-sm text-gray-600">
+                                    <CheckSquare className="w-3 h-3 text-green-500 flex-shrink-0" />
+                                    <span>{typeof c === "string" ? c : c.item}</span>
+                                  </div>
+                                ))}
+                                {(m.deliverables || []).filter((d: any) => typeof d === "string" && d.trim()).map((d: string, i: number) => (
+                                  <div key={`dl-${i}`} className="flex items-center gap-2 text-sm text-gray-600">
+                                    <CheckSquare className="w-3 h-3 text-green-500 flex-shrink-0" />
+                                    <span>{d}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         )}
 

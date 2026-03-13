@@ -30,6 +30,7 @@ import {
   Info,
   Pencil,
   Check,
+  CheckSquare,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -56,10 +57,10 @@ import api from "@/lib/axios";
  */
 const STEPS = [
   { id: 1, title: "基本資料", description: "標題、描述、預算、技能" },
-  { id: 2, title: "預算評估", description: "檢查預算是否合理" },
-  { id: 3, title: "交付標準", description: "驗收標準設定" },
-  { id: 4, title: "類型設定", description: "Solo 或 Team" },
-  { id: 5, title: "里程碑", description: "規劃階段進度" },
+  { id: 2, title: "交付標準", description: "驗收標準設定" },
+  { id: 3, title: "里程碑", description: "規劃階段進度" },
+  { id: 4, title: "預算評估", description: "檢查預算是否合理" },
+  { id: 5, title: "類型設定", description: "Solo 或 Team" },
   { id: 6, title: "託管設定", description: "確認付款方式" },
   { id: 7, title: "發布", description: "確認並發布" },
 ];
@@ -98,6 +99,7 @@ const DEFAULT_MILESTONES = [
     estimated_days: 5,
     order_index: 0,
     deadline_at: null as string | null,
+    deliverable_items: [] as string[],
   },
   {
     title: "M2: UI/UX 設計",
@@ -107,6 +109,7 @@ const DEFAULT_MILESTONES = [
     estimated_days: 10,
     order_index: 1,
     deadline_at: null as string | null,
+    deliverable_items: [] as string[],
   },
   {
     title: "M3: 開發",
@@ -116,6 +119,7 @@ const DEFAULT_MILESTONES = [
     estimated_days: 14,
     order_index: 2,
     deadline_at: null as string | null,
+    deliverable_items: [] as string[],
   },
   {
     title: "M4: 測試與上線",
@@ -125,6 +129,7 @@ const DEFAULT_MILESTONES = [
     estimated_days: 7,
     order_index: 3,
     deadline_at: null as string | null,
+    deliverable_items: [] as string[],
   },
 ];
 
@@ -528,6 +533,13 @@ export default function ProjectCreate() {
   const [isGeneratingCriteria, setIsGeneratingCriteria] = useState(false);
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
 
+  // ✅ AI intake 回傳暫存（供後續步驟自動帶入）
+  const [aiIntake, setAiIntake] = useState<{
+    suggested_milestones?: any[];
+    budget_range?: { min: number; max: number };
+    required_skills?: string[];
+  } | null>(null);
+
   // useEffect(() => {
   //   document.title = "發布案件 - TrustCase";
   // }, []);
@@ -556,57 +568,97 @@ export default function ProjectCreate() {
     updateForm("skills", newSkills);
   };
 
-  // ✅ 你原本的 AI 驗收標準生成（保留）
+  // ✅ AI 驗收標準生成（呼叫真實 API）
   const generateCriteria = async () => {
-    if (!formData.description) {
-      toast({ title: "請先填寫案件描述", variant: "destructive" });
+    if (!formData.title && !formData.description) {
+      toast({ title: "請先填寫案件標題或描述", variant: "destructive" });
       return;
     }
     setIsGeneratingCriteria(true);
-    await new Promise((r) => setTimeout(r, 1500));
-    updateForm("acceptance_criteria", [
-      "使用者可透過後台新增、編輯、刪除商品",
-      "使用者可查看訂單列表，並更新訂單狀態",
-      "系統支援商品庫存管理，庫存不足時自動提醒",
-      "支援匯出訂單報表為 CSV 格式",
-      "RWD 適配，支援桌機與平板瀏覽",
-    ]);
-    setIsGeneratingCriteria(false);
-    toast({ title: "驗收標準已生成！" });
+    try {
+      const resp = await api.post("/ai/intake", {
+        input: `${formData.title} ${formData.description}`.trim(),
+      });
+      const intake = resp.data;
+
+      // 把所有里程碑的 deliverables 合併成交付標準列表
+      const allDeliverables: string[] = (intake.suggested_milestones ?? [])
+        .flatMap((ms: any) => ms.deliverables ?? [])
+        .filter((d: string) => d && d.trim());
+
+      // 去除重複
+      const unique = [...new Set(allDeliverables)];
+      updateForm("acceptance_criteria", unique);
+
+      // 儲存 intake 結果供後續步驟使用
+      setAiIntake(intake);
+
+      // 自動帶入里程碑（如果有）
+      if (intake.suggested_milestones?.length) {
+        updateForm(
+          "milestones",
+          intake.suggested_milestones.map((ms: any, i: number) => ({
+            title: ms.title || "",
+            description: ms.description || "",
+            percentage: ms.percentage || 0,
+            amount: 0,
+            estimated_days: ms.estimated_days || 5,
+            order_index: i,
+            deadline_at: null,
+            deliverable_items: Array.isArray(ms.deliverables) ? ms.deliverables : [],
+          }))
+        );
+      }
+
+      // 自動帶入預算（如果有）
+      if (intake.budget_range) {
+        updateForm("budget_min", intake.budget_range.min);
+        updateForm("budget_max", intake.budget_range.max);
+      }
+
+      // 自動帶入技能（如果有且目前為空）
+      if (intake.required_skills?.length && formData.skills.length === 0) {
+        updateForm("skills", intake.required_skills);
+      }
+
+      toast({ title: "驗收標準已生成！" });
+    } catch (err) {
+      console.error("AI intake 生成失敗:", err);
+      toast({ title: "AI 生成失敗，請稍後再試", variant: "destructive" });
+    } finally {
+      setIsGeneratingCriteria(false);
+    }
   };
 
-  // ✅ 你原本的 AI 描述生成（保留）
+  // ✅ AI 描述生成（呼叫真實 API）
   const generateDescription = async () => {
     if (!formData.title) {
-      toast({
-        title: "建議先填案件標題，AI 會更好產生描述",
-        variant: "destructive",
-      });
+      toast({ title: "請先填寫案件標題", variant: "destructive" });
       return;
     }
 
     setIsGeneratingDescription(true);
-    await new Promise((r) => setTimeout(r, 1200));
+    try {
+      const resp = await api.post("/ai/intake", {
+        input: formData.title.trim(),
+      });
+      const intake = resp.data;
 
-    const aiDraft = `【專案目標】
-希望開發一套電商後台管理系統，協助管理商品、訂單與庫存。
+      // 填入 AI 生成的描述
+      if (intake.description) {
+        updateForm("description", intake.description);
+      }
 
-【主要功能】
-1. 商品管理（新增 / 編輯 / 刪除）
-2. 訂單管理（狀態更新）
-3. 庫存管理（低庫存提醒）
-4. 訂單報表匯出（CSV）
+      // 儲存整個 intake 結果供後續步驟使用
+      setAiIntake(intake);
 
-【技術需求】
-React / Next.js、Node.js 或 Python、PostgreSQL
-
-【交付內容】
-可執行原始碼 + README`;
-
-    updateForm("description", aiDraft);
-
-    setIsGeneratingDescription(false);
-    toast({ title: "AI 已產生案件描述草稿" });
+      toast({ title: "AI 已產生案件描述草稿" });
+    } catch (err) {
+      console.error("AI 描述生成失敗:", err);
+      toast({ title: "AI 生成失敗，請稍後再試", variant: "destructive" });
+    } finally {
+      setIsGeneratingDescription(false);
+    }
   };
 
   const addCriteria = () => {
@@ -684,24 +736,13 @@ React / Next.js、Node.js 或 Python、PostgreSQL
         return true;
 
       case 2:
-        // 預算評估：不強制卡關
-        return true;
-
-      case 3:
         if (formData.acceptance_criteria.length === 0) {
           toast({ title: "請至少填寫一項驗收標準", variant: "destructive" });
           return false;
         }
         return true;
 
-      case 4:
-        if (formData.project_type === "team" && formData.team_roles.length === 0) {
-          toast({ title: "Team 專案需要至少一個角色", variant: "destructive" });
-          return false;
-        }
-        return true;
-
-      case 5: {
+      case 3: {
         const totalPercentage = formData.milestones.reduce((sum, m) => sum + m.percentage, 0);
         if (totalPercentage !== 100) {
           toast({ title: "里程碑比例總和需為 100%", variant: "destructive" });
@@ -709,6 +750,17 @@ React / Next.js、Node.js 或 Python、PostgreSQL
         }
         return true;
       }
+
+      case 4:
+        // 預算評估：不強制卡關
+        return true;
+
+      case 5:
+        if (formData.project_type === "team" && formData.team_roles.length === 0) {
+          toast({ title: "Team 專案需要至少一個角色", variant: "destructive" });
+          return false;
+        }
+        return true;
 
       case 6:
         if (!formData.escrow_confirmed) {
@@ -725,7 +777,7 @@ React / Next.js、Node.js 或 Python、PostgreSQL
   const nextStep = () => {
     if (!validateStep()) return;
 
-    if (currentStep === 5) {
+    if (currentStep === 3) {
       calculateMilestoneAmounts();
     }
 
@@ -773,6 +825,7 @@ React / Next.js、Node.js 或 Python、PostgreSQL
         amount: m.amount || Math.round(budgetMax * (m.percentage / 100)),
         estimated_days: m.estimated_days,
         due_date: m.deadline_at || undefined,
+        deliverables: (m.deliverable_items || []).filter((d) => d.trim()),
       })),
     };
 
@@ -870,6 +923,7 @@ React / Next.js、Node.js 或 Python、PostgreSQL
         amount: m.amount || Math.round(budgetMax * (m.percentage / 100)),
         estimated_days: m.estimated_days,
         due_date: m.deadline_at || undefined,
+        deliverables: (m.deliverable_items || []).filter((d) => d.trim()),
       })),
     };
 
@@ -1064,14 +1118,14 @@ React / Next.js、Node.js 或 Python、PostgreSQL
               <div className="flex items-start gap-2 p-3 bg-amber-50 rounded-lg">
                 <Info className="w-4 h-4 text-amber-600 mt-0.5" />
                 <p className="text-sm text-amber-700">
-                  建議下一步先看「預算評估」，確認你填的預算是否符合市場，再繼續設定驗收標準。
+                  建議填完基本資料後，先設定「交付標準」，再規劃里程碑與預算。
                 </p>
               </div>
             </div>
           )}
 
-          {/* ✅ Step 2：只渲染元件（不在 JSX 裡寫 const/return） */}
-          {currentStep === 2 && (
+          {/* ✅ Step 4：預算評估 */}
+          {currentStep === 4 && (
             <BudgetEvaluationPanel
               formData={formData}
               isEditingBudget={isEditingBudget}
@@ -1126,8 +1180,8 @@ React / Next.js、Node.js 或 Python、PostgreSQL
             />
           )}
 
-          {/* ✅ Step 3 */}
-          {currentStep === 3 && (
+          {/* ✅ Step 2：交付標準 */}
+          {currentStep === 2 && (
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -1179,8 +1233,8 @@ React / Next.js、Node.js 或 Python、PostgreSQL
             </div>
           )}
 
-          {/* ✅ Step 4 */}
-          {currentStep === 4 && (
+          {/* ✅ Step 5：類型設定 */}
+          {currentStep === 5 && (
             <div className="space-y-6">
               <div className="space-y-2">
                 <Label>專案類型 *</Label>
@@ -1307,71 +1361,128 @@ React / Next.js、Node.js 或 Python、PostgreSQL
             </div>
           )}
 
-          {/* ✅ Step 5 */}
-          {currentStep === 5 && (
+          {/* ✅ Step 3：里程碑 */}
+          {currentStep === 3 && (
             <div className="space-y-6">
               <div className="space-y-4">
                 {formData.milestones.map((m, index) => (
                   <div
                     key={index}
-                    className="grid grid-cols-12 gap-3 items-end p-3 bg-gray-50 rounded-lg"
+                    className="p-3 bg-gray-50 rounded-lg space-y-3"
                   >
-                    <div className="col-span-4">
-                      <Label className="text-xs">階段名稱</Label>
-                      <Input
-                        value={m.title}
-                        onChange={(e) => updateMilestone(index, "title", e.target.value)}
-                      />
+                    <div className="grid grid-cols-12 gap-3 items-end">
+                      <div className="col-span-4">
+                        <Label className="text-xs">階段名稱</Label>
+                        <Input
+                          value={m.title}
+                          onChange={(e) => updateMilestone(index, "title", e.target.value)}
+                        />
+                      </div>
+
+                      <div className="col-span-2">
+                        <Label className="text-xs">比例 (%)</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={m.percentage}
+                          onChange={(e) =>
+                            updateMilestone(index, "percentage", Number(e.target.value))
+                          }
+                        />
+                      </div>
+
+                      <div className="col-span-2">
+                        <Label className="text-xs">天數</Label>
+                        <Input
+                          type="number"
+                          min={1}
+                          value={m.estimated_days || ""}
+                          onChange={(e) =>
+                            updateMilestone(index, "estimated_days", Number(e.target.value))
+                          }
+                        />
+                      </div>
+
+                      <div className="col-span-3">
+                        <Label className="text-xs">金額 (下一步自動計算)</Label>
+                        <Input
+                          value={`NT$ ${m.amount.toLocaleString()}`}
+                          disabled
+                          className="bg-white"
+                        />
+                      </div>
+
+                      <div className="col-span-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() =>
+                            updateForm(
+                              "milestones",
+                              formData.milestones.filter((_, i) => i !== index)
+                            )
+                          }
+                          disabled={formData.milestones.length <= 2}
+                        >
+                          <Trash2 className="w-4 h-4 text-gray-400" />
+                        </Button>
+                      </div>
                     </div>
 
-                    <div className="col-span-2">
-                      <Label className="text-xs">比例 (%)</Label>
-                      <Input
-                        type="number"
-                        min={0}
-                        max={100}
-                        value={m.percentage}
-                        onChange={(e) =>
-                          updateMilestone(index, "percentage", Number(e.target.value))
-                        }
-                      />
-                    </div>
-
-                    <div className="col-span-2">
-                      <Label className="text-xs">天數</Label>
-                      <Input
-                        type="number"
-                        min={1}
-                        value={m.estimated_days || ""}
-                        onChange={(e) =>
-                          updateMilestone(index, "estimated_days", Number(e.target.value))
-                        }
-                      />
-                    </div>
-
-                    <div className="col-span-3">
-                      <Label className="text-xs">金額 (Step6 前自動計算)</Label>
-                      <Input
-                        value={`NT$ ${m.amount.toLocaleString()}`}
-                        disabled
-                        className="bg-white"
-                      />
-                    </div>
-
-                    <div className="col-span-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() =>
-                          updateForm(
-                            "milestones",
-                            formData.milestones.filter((_, i) => i !== index)
-                          )
-                        }
-                        disabled={formData.milestones.length <= 2}
-                      >
-                        <Trash2 className="w-4 h-4 text-gray-400" />
-                      </Button>
+                    {/* 交付標準 */}
+                    <div className="space-y-2 pl-1">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-[11px] text-gray-400 flex items-center gap-1">
+                          <CheckSquare className="w-3 h-3" />交付標準
+                        </Label>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-2 text-[11px]"
+                          onClick={() => {
+                            const next = [...formData.milestones];
+                            next[index] = {
+                              ...next[index],
+                              deliverable_items: [...(next[index].deliverable_items || []), ""],
+                            };
+                            updateForm("milestones", next);
+                          }}
+                        >
+                          <Plus className="w-3 h-3 mr-0.5" />新增
+                        </Button>
+                      </div>
+                      {(m.deliverable_items || []).map((d, dIdx) => (
+                        <div key={dIdx} className="flex items-center gap-1.5">
+                          <CheckSquare className="w-3.5 h-3.5 text-green-500 shrink-0" />
+                          <Input
+                            value={d}
+                            placeholder="輸入交付項目..."
+                            className="bg-white h-7 text-sm"
+                            onChange={(e) => {
+                              const next = [...formData.milestones];
+                              const dels = [...(next[index].deliverable_items || [])];
+                              dels[dIdx] = e.target.value;
+                              next[index] = { ...next[index], deliverable_items: dels };
+                              updateForm("milestones", next);
+                            }}
+                          />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 shrink-0"
+                            onClick={() => {
+                              const next = [...formData.milestones];
+                              const dels = [...(next[index].deliverable_items || [])];
+                              dels.splice(dIdx, 1);
+                              next[index] = { ...next[index], deliverable_items: dels };
+                              updateForm("milestones", next);
+                            }}
+                          >
+                            <X className="w-3 h-3 text-gray-400" />
+                          </Button>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 ))}
@@ -1391,6 +1502,7 @@ React / Next.js、Node.js 或 Python、PostgreSQL
                         estimated_days: 5,
                         order_index: formData.milestones.length,
                         deadline_at: null,
+                        deliverable_items: [],
                       },
                     ])
                   }
@@ -1462,104 +1574,165 @@ React / Next.js、Node.js 或 Python、PostgreSQL
             </div>
           )}
 
-          {/* ✅ Step 7 */}
+          {/* ✅ Step 7：左右兩欄佈局 */}
           {currentStep === 7 && (
-            <div className="space-y-6">
-              <div className="p-4 bg-gray-50 rounded-lg space-y-4">
-                <div>
-                  <p className="text-sm text-gray-500">案件標題</p>
-                  <p className="font-semibold text-gray-900">{formData.title}</p>
-                </div>
-
-                <div>
-                  <p className="text-sm text-gray-500">案件描述</p>
-
-                  <div
-                    className="
-                      mt-1
-                      text-gray-900
-                      whitespace-pre-line
-                      max-h-40
-                      overflow-y-auto
-                      rounded-md
-                      border
-                      border-gray-200
-                      bg-white
-                      p-3
-                      text-sm
-                    "
-                  >
-                    {formData.description || "-"}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* 左欄：確認摘要 */}
+              <div className="space-y-4">
+                <div className="p-4 bg-gray-50 rounded-lg space-y-4">
+                  <div>
+                    <p className="text-sm text-gray-500">案件標題</p>
+                    <p className="font-semibold text-gray-900">{formData.title}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">類型</p>
+                    <p className="text-gray-900">
+                      {projectCategoryLabels[formData.category]} ·{" "}
+                      {projectTypeLabels[formData.project_type]}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">預算</p>
+                    <p className="text-gray-900">
+                      {formData.is_open_pricing
+                        ? "開放報價"
+                        : `NT$ ${formData.budget_min?.toLocaleString()} - ${formData.budget_max?.toLocaleString()}`}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">工期</p>
+                    <p className="text-gray-900">{formData.duration_weeks} 週</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">技能需求</p>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {formData.skills.map((skill) => (
+                        <Badge key={skill} variant="secondary">{skill}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">驗收標準</p>
+                    <ul className="mt-1 space-y-1">
+                      {formData.acceptance_criteria.map((c, i) => (
+                        <li key={i} className="text-sm text-gray-700 flex items-start gap-2">
+                          <CheckCircle className="w-4 h-4 text-green-500 mt-0.5" />{c}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">里程碑</p>
+                    <div className="mt-1 space-y-1">
+                      {formData.milestones.map((m, i) => (
+                        <p key={i} className="text-sm text-gray-700">
+                          {m.title} - {m.percentage}% (NT$ {m.amount.toLocaleString()})
+                        </p>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
-                <div>
-                  <p className="text-sm text-gray-500">類型</p>
-                  <p className="text-gray-900">
-                    {projectCategoryLabels[formData.category]} ·{" "}
-                    {projectTypeLabels[formData.project_type]}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-sm text-gray-500">預算</p>
-                  <p className="text-gray-900">
-                    {formData.is_open_pricing
-                      ? "開放報價"
-                      : `NT$ ${formData.budget_min?.toLocaleString()} - ${formData.budget_max?.toLocaleString()}`}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-sm text-gray-500">工期</p>
-                  <p className="text-gray-900">{formData.duration_weeks} 週</p>
-                </div>
-
-                <div>
-                  <p className="text-sm text-gray-500">技能需求</p>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {formData.skills.map((skill) => (
-                      <Badge key={skill} variant="secondary">
-                        {skill}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-sm text-gray-500">驗收標準</p>
-                  <ul className="mt-1 space-y-1">
-                    {formData.acceptance_criteria.map((c, i) => (
-                      <li key={i} className="text-sm text-gray-700 flex items-start gap-2">
-                        <CheckCircle className="w-4 h-4 text-green-500 mt-0.5" />
-                        {c}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div>
-                  <p className="text-sm text-gray-500">里程碑</p>
-                  <div className="mt-1 space-y-1">
-                    {formData.milestones.map((m, i) => (
-                      <p key={i} className="text-sm text-gray-700">
-                        {m.title} - {m.percentage}% (NT$ {m.amount.toLocaleString()})
-                      </p>
-                    ))}
-                  </div>
+                {/* 發布按鈕串接 */}
+                <div className="flex items-center justify-center gap-4">
+                  <Button variant="outline" onClick={saveDraft}>
+                    <Save className="w-4 h-4 mr-2" />
+                    存為草稿
+                  </Button>
+                  <Button onClick={handlePublish} disabled={isSubmitting}>
+                    {isSubmitting ? "發布中..." : "確認發布"}
+                  </Button>
                 </div>
               </div>
 
-              {/* //// 發布按鈕串接*/}
-              <div className="flex items-center justify-center gap-4">
-                <Button variant="outline" onClick={saveDraft}>
-                  <Save className="w-4 h-4 mr-2" />
-                  存為草稿
-                </Button>
-                <Button onClick={handlePublish} disabled={isSubmitting}>
-                  {isSubmitting ? "發布中..." : "確認發布"}
-                </Button>
-              </div>
+              {/* 右欄：發布預覽（與 CreateAI 同樣式） */}
+              <Card className="bg-gray-50/30 border-gray-200 sticky top-4 h-fit shadow-md">
+                <CardHeader className="pb-4 border-b border-gray-100 bg-white/50 rounded-t-xl">
+                  <CardTitle className="text-lg font-bold">發布預覽</CardTitle>
+                </CardHeader>
+                <CardContent className="p-6 space-y-8">
+                  {/* 預算 + 標題 */}
+                  <div className="space-y-3">
+                    <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">預算</Label>
+                    <p className="text-2xl font-black text-blue-600">
+                      {formData.is_open_pricing
+                        ? "面議"
+                        : formData.budget_min && formData.budget_max
+                          ? `NT$ ${formData.budget_min.toLocaleString()} ~ ${formData.budget_max.toLocaleString()}`
+                          : "面議"}
+                    </p>
+                    <h3 className="text-xl font-bold text-gray-900">{formData.title}</h3>
+                  </div>
+
+                  {/* 工期 + 技能 */}
+                  <div className="grid grid-cols-2 gap-6">
+                    <div>
+                      <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">工期</Label>
+                      <p className="text-base font-bold text-gray-800 mt-1">{formData.duration_weeks} 週</p>
+                    </div>
+                    <div>
+                      <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">需求技能</Label>
+                      <div className="flex flex-wrap gap-1.5 mt-2">
+                        {formData.skills.map((s) => (
+                          <Badge key={s} variant="secondary" className="bg-white border-gray-200 text-gray-600 px-2 py-0.5 text-xs font-medium">{s}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 描述 */}
+                  <div className="space-y-3">
+                    <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">描述</Label>
+                    <div className="text-base text-gray-800 bg-white p-5 rounded-xl border max-h-[400px] overflow-y-auto whitespace-pre-wrap">
+                      {formData.description || "-"}
+                    </div>
+                  </div>
+
+                  {/* 交付標準 */}
+                  {formData.acceptance_criteria.length > 0 && (
+                    <div className="space-y-3">
+                      <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">交付標準</Label>
+                      <div className="space-y-1.5 bg-white/50 p-4 rounded-xl border">
+                        {formData.acceptance_criteria.map((c, i) => (
+                          <div key={i} className="flex items-center gap-1.5 text-sm text-gray-700">
+                            <CheckSquare className="w-3.5 h-3.5 text-green-500 shrink-0" />
+                            <span>{c}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 里程碑 */}
+                  <div className="space-y-4">
+                    <Label className="text-xs text-gray-400 uppercase tracking-widest font-bold">里程碑</Label>
+                    <div className="space-y-3 bg-white/50 p-4 rounded-xl border">
+                      {formData.milestones.map((m, i) => (
+                        <div key={i} className="border-b last:border-0 pb-3 last:pb-0 space-y-1">
+                          <div className="flex justify-between items-center">
+                            <span className="font-bold text-gray-700 text-sm">{m.title}</span>
+                            <div className="text-right">
+                              <span className="text-blue-600 font-bold text-sm">{m.percentage}%</span>
+                              <span className="text-gray-400 text-[11px] ml-2">NT$ {m.amount.toLocaleString()}</span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 發布按鈕 */}
+                  <div className="pt-4">
+                    <Button
+                      onClick={handlePublish}
+                      disabled={isSubmitting}
+                      className="w-full h-16 text-xl font-black shadow-xl bg-blue-600 hover:bg-blue-700 transition-all hover:scale-[1.02] active:scale-95 rounded-xl"
+                    >
+                      {isSubmitting ? "發布中..." : "確認發布此案件"}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           )}
         </CardContent>

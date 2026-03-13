@@ -187,6 +187,8 @@ export interface Milestone {
     url: string;
     size: string;
   }[];
+  // 交付標準描述（建立時使用，存入 DB checklist）
+  deliverable_items?: string[];
 }
 
 export interface AcceptanceCriteria {

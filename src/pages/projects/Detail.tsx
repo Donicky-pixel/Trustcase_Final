@@ -33,6 +33,7 @@ import {
   Briefcase,
   TrendingUp,
   ListChecks,
+  CheckSquare,
 } from "lucide-react";
 import { format } from "date-fns";
 import { zhTW } from "date-fns/locale";
@@ -437,6 +438,23 @@ export default function ProjectDetail() {
                             </span>
                           )}
                         </div>
+                        {/* 交付標準（checklist 或 deliverables） */}
+                        {((m.checklist && m.checklist.length > 0) || (m.deliverables && m.deliverables.length > 0)) && (
+                          <div className="mt-2 space-y-1">
+                            {(m.checklist || []).map((c: any, i: number) => (
+                              <div key={`cl-${i}`} className="flex items-center gap-2 text-sm text-gray-600">
+                                <CheckSquare className="w-3 h-3 text-green-500 flex-shrink-0" />
+                                <span>{typeof c === "string" ? c : c.item}</span>
+                              </div>
+                            ))}
+                            {(m.deliverables || []).filter((d: any) => typeof d === "string" && d.trim()).map((d: string, i: number) => (
+                              <div key={`dl-${i}`} className="flex items-center gap-2 text-sm text-gray-600">
+                                <CheckSquare className="w-3 h-3 text-green-500 flex-shrink-0" />
+                                <span>{d}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}
