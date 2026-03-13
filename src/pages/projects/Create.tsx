@@ -312,6 +312,10 @@ function BudgetEvaluationPanel(props: BudgetEvaluationPanelProps) {
     onApplySuggestedBudget,
   } = props;
 
+  // 鎖定使用者進入 Step 4 時的原始預算，不隨「套用建議區間」變動
+  const [originalBudgetMin] = useState(formData.budget_min);
+  const [originalBudgetMax] = useState(formData.budget_max);
+
   const r = estimateBudget(formData);
 
   // ── ML 定價預測 ──────────────────────────────────────────
@@ -389,15 +393,15 @@ function BudgetEvaluationPanel(props: BudgetEvaluationPanelProps) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* 左：你的預算 */}
+        {/* 左：你的預算（鎖定 Step 1 原始輸入） */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-gray-700">你的預算</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-xl font-bold text-gray-900">
-              {formData.budget_min != null && formData.budget_max != null
-                ? `NT$ ${formData.budget_min.toLocaleString()} ~ ${formData.budget_max.toLocaleString()}`
+              {originalBudgetMin != null && originalBudgetMax != null
+                ? `NT$ ${originalBudgetMin.toLocaleString()} ~ ${originalBudgetMax.toLocaleString()}`
                 : "尚未填寫"}
             </div>
             <p className="text-xs text-gray-500 mt-2">
