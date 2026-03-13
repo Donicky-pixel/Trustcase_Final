@@ -661,10 +661,15 @@ export default function ProjectCreate() {
         );
       }
 
-      // 自動帶入預算（如果有）
+      // 自動帶入預算（僅在使用者尚未填寫時才套用）
       if (intake.budget_range) {
-        updateForm("budget_min", intake.budget_range.min);
-        updateForm("budget_max", intake.budget_range.max);
+        const userAlreadyFilledBudget =
+          (formData.budget_min != null && formData.budget_min !== 0) ||
+          (formData.budget_max != null && formData.budget_max !== 0);
+        if (!userAlreadyFilledBudget) {
+          updateForm("budget_min", intake.budget_range.min);
+          updateForm("budget_max", intake.budget_range.max);
+        }
       }
 
       // 自動帶入技能（如果有且目前為空）
