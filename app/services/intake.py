@@ -658,7 +658,7 @@ async def analyze(user_id: str, data: dict) -> dict:
     audit_entity_id = str(uuid.uuid4())
 
     await audit.log_action(
-        audit_entity_id, user_id, "intake.analyze",
+        None, user_id, "intake.analyze",
         {
             "intake_id": intake_id,
             "input_length": len(raw_input),
