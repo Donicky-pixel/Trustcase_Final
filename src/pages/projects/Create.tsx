@@ -389,18 +389,19 @@ function BudgetEvaluationPanel(props: BudgetEvaluationPanelProps) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* 左：建議區間 */}
+        {/* 左：你的預算 */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-gray-700">建議區間</CardTitle>
+            <CardTitle className="text-sm text-gray-700">你的預算</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-xl font-bold text-gray-900">
-              NT$ {r.recommendedMin.toLocaleString()} ~{" "}
-              {r.recommendedMax.toLocaleString()}
+              {formData.budget_min != null && formData.budget_max != null
+                ? `NT$ ${formData.budget_min.toLocaleString()} ~ ${formData.budget_max.toLocaleString()}`
+                : "尚未填寫"}
             </div>
             <p className="text-xs text-gray-500 mt-2">
-              這是以目前 Step1 的內容粗估；你之後在 Step3(交付標準) /
+              這是你在 Step1 填寫的預算範圍；你之後在 Step3(交付標準) /
               Step5(里程碑) 越清楚，價格越穩。
             </p>
           </CardContent>
