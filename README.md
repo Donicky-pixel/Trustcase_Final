@@ -1,10 +1,22 @@
-# TrustCase API Backend
+# TrustCase
 
-> AI 驅動的軟體交付託管平台 — 後端 API
-
-## 概覽
+> AI 驅動的軟體交付託管平台 — 解決台灣自由接案市場的信任問題
 
 TrustCase 是一個專為台灣自由接案市場設計的專案交付託管平台。透過 AI 規格生成、里程碑狀態機、藍新金流託管、SHA-256 防篡改審計，解決「付了錢拿不到東西」或「做了東西拿不到錢」的信任問題。
+
+## 技術架構
+
+| 層級 | 技術 |
+|------|------|
+| 前端 | React 18、TypeScript、Vite、Tailwind CSS、Shadcn UI |
+| 後端 | FastAPI、Python 3.12 |
+| 資料庫 | Supabase（PostgreSQL）、Prisma ORM |
+| 身份驗證 | Clerk |
+| 金流 | 藍新金流（MPG）|
+| AI | OpenAI GPT-4o、Chain-of-Thought Prompting |
+| ML | Random Forest、SBERT、scikit-learn |
+| 儲存 | AWS S3 |
+| 部署 | Docker Compose |
 
 ### 核心功能
 
@@ -27,18 +39,6 @@ TrustCase 是一個專為台灣自由接案市場設計的專案交付託管平�
 
 ---
 
-## 技術架構
-
-```
-FastAPI  ─── Python 3.12
-    │
-    ├── Clerk        (認證 JWT 驗證)
-    ├── Supabase     (PostgreSQL + Storage)
-    ├── 藍新金流      (AES-256-CBC MPG 信用卡/ATM)
-    ├── OpenAI       (GPT-4o 規格生成)
-    └── AWS S3       (大頭貼/檔案上傳)
-```
-
 ### Router Hub 架構
 
 所有 API route 統一由 `app/api/v1/router.py` 集中管理，`main.py` 只有一行 include：
@@ -52,36 +52,106 @@ app.include_router(api_v1_router, prefix="/api/v1")
 
 ---
 
-## 快速開始
+## 快速啟動（Docker）
 
-### 1. 安裝
-
+**前置需求**：安裝 [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 ```bash
+# 1. Clone 專案
 git clone https://github.com/benben83922/trustcase.git
-cd trustcase && git checkout trustcase_backend_dev
-python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-```
+cd trustcase
 
-### 2. 環境設定
-
-```bash
+# 2. 建立環境變數檔案
 cp .env.example .env
-# 填入 SUPABASE_URL, SUPABASE_KEY, CLERK_ISSUER_URL
+# 填入必要的 API 金鑰（見下方說明）
+
+# 3. 啟動服務
+docker compose up --build
+
+# 前端：http://localhost:4567
+# 後端：http://localhost:8000
+# API 文件：http://localhost:8000/api/docs
 ```
 
-### 3. 啟動
+## 環境變數設定
 
+複製 `.env.example` 並填入以下金鑰：
+```env
+# Supabase
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+SUPABASE_KEY=
+DATABASE_URL=
+
+# Clerk 身份驗證
+CLERK_SECRET_KEY=
+CLERK_PUBLISHABLE_KEY=
+CLERK_ISSUER_URL=
+CLERK_WEBHOOK_SECRET=
+VITE_CLERK_PUBLISHABLE_KEY=
+
+# OpenAI
+OPENAI_API_KEY=
+
+# AWS S3
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+S3_BUCKET_NAME=
+
+# 藍新金流
+NEWEBPAY_MERCHANT_ID=
+NEWEBPAY_HASH_KEY=
+NEWEBPAY_HASH_IV=
+```
+
+## 本地開發（無 Docker 備案）
+
+> 建議使用 Docker Compose 啟動，以下為無法使用 Docker 時的備案。
+
+**後端：**
 ```bash
-cd app && uvicorn main:app --reload --port 8000
+python -m venv venv
+venv\Scripts\activate      # Windows
+source venv/bin/activate   # Mac/Linux
+pip install -r requirements.txt
+cd app
+uvicorn main:app --reload --port 8000
 ```
 
-Swagger UI: http://localhost:8000/api/docs
+**前端（另開終端機）：**
+```bash
+npm install
+npm run dev
+# 開啟 http://localhost:4567
+```
 
-### 4. 跑測試
+> 注意：本地開發模式下，vite.config.ts 的 proxy target 需改回 http://localhost:8000
+
+### 跑測試
 
 ```bash
 pytest -v   # 81 cases, < 1 秒
+```
+
+## 專案結構
+
+```
+trustcase/
+├── app/                  # FastAPI 後端
+│   ├── api/v1/           # API 路由
+│   ├── services/         # 業務邏輯（AI、金流、審計）
+│   ├── schemas/          # Pydantic Schema
+│   └── main.py
+├── src/                  # React 前端
+│   ├── features/         # 功能模組
+│   ├── pages/            # 頁面元件
+│   └── components/       # 共用元件
+├── supabase/             # Supabase migrations
+├── tests/                # 測試
+├── Dockerfile            # 後端 Docker
+├── Dockerfile.frontend   # 前端 Docker
+├── docker-compose.yml    # Docker Compose
+├── vite.config.ts        # Vite 設定
+└── .env.example          # 環境變數範本
 ```
 
 ---
