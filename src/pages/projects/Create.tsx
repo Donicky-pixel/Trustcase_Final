@@ -525,7 +525,7 @@ function BudgetEvaluationPanel(props: BudgetEvaluationPanelProps) {
               </span>
             </div>
             <div className="text-xl font-bold text-violet-700">
-              US$ {mlPrediction.predicted_price_usd.toLocaleString()}
+              NT$ {mlPrediction.predicted_price_usd.toLocaleString()}
             </div>
             <Badge variant="secondary" className="mt-1">
               {mlPrediction.price_bucket}
