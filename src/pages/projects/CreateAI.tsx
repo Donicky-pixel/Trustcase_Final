@@ -480,7 +480,7 @@ export default function CreateAI() {
                           <Sparkles className="w-3.5 h-3.5 text-violet-600" />
                           <span className="text-xs font-semibold text-violet-900">AI 定價模型預測（平面設計）</span>
                         </div>
-                        <span className="text-lg font-bold text-violet-700">US$ {mlPrediction.predicted_price_usd.toLocaleString()}</span>
+                        <span className="text-lg font-bold text-violet-700">NT$ {mlPrediction.predicted_price_usd.toLocaleString()}</span>
                         <Badge variant="secondary" className="ml-2">{mlPrediction.price_bucket}</Badge>
                       </div>
                     )}
