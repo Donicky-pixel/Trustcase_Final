@@ -1693,14 +1693,11 @@ export default function ProjectCreate() {
                   </div>
                 </div>
 
-                {/* 發布按鈕串接 */}
+                {/* 存為草稿 */}
                 <div className="flex items-center justify-center gap-4">
                   <Button variant="outline" onClick={saveDraft}>
                     <Save className="w-4 h-4 mr-2" />
                     存為草稿
-                  </Button>
-                  <Button onClick={handlePublish} disabled={isSubmitting}>
-                    {isSubmitting ? "發布中..." : "確認發布"}
                   </Button>
                 </div>
               </div>
